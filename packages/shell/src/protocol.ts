@@ -22,6 +22,6 @@ export type ClientMsg =
 
 export type HostMsg =
   | { t: 'seat'; seat: SeatId | null; seats: SeatId[]; game: { pack: string; packVersion: string; packHash: string } }
-  | { t: 'view'; view: SeatView; hash: string; names?: Record<SeatId, string>; sealed?: SealedState }
+  | { t: 'view'; view: SeatView; hash: string; names?: Record<SeatId, string>; colours?: Record<SeatId, string>; sealed?: SealedState }
   | { t: 'rejected'; reason: string }
   | { t: 'pong' };

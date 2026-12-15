@@ -18,6 +18,8 @@ export class SeatClient {
   view: SeatView | null = null;
   /** Player names by seat, as the table knows them. */
   names: Record<SeatId, string> = {};
+  /** Colours the players chose, by seat. */
+  colours: Record<SeatId, string> = {};
   /** This seat's sealed state, when the device asked for it (capabilities.engine). */
   sealed: SealedState | null = null;
   /** The game the table is running (pack id, version and graph hash). */
@@ -78,6 +80,7 @@ export class SeatClient {
         }
         this.view = msg.view;
         this.names = msg.names ?? this.names;
+        this.colours = msg.colours ?? this.colours;
         this.sealed = msg.sealed ?? null;
         break;
       case 'rejected':

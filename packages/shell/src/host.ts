@@ -125,9 +125,10 @@ export class TableHost {
     const viewer: Viewer = peer.seat ?? TABLE;
     const view = this.session.view(viewer);
     const names = Object.fromEntries([...this.owners].map(([seat, o]) => [seat, o.name]));
+    const colours = Object.fromEntries([...this.owners].filter(([, o]) => o.colour).map(([seat, o]) => [seat, o.colour!]));
     // Devices that run the Core get their sealed state too (never anything they may not see).
     const sealed = peer.caps?.engine && peer.seat ? seal(this.session.rt, this.session.state, peer.seat) : undefined;
-    this.send(peer, { t: 'view', view, hash: hashOf(view), names, sealed });
+    this.send(peer, { t: 'view', view, hash: hashOf(view), names, colours, sealed });
   }
 
   private changed(gameChanged: boolean): void {

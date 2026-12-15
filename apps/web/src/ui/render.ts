@@ -125,7 +125,7 @@ export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
     return h('span', { class: 'counter' }, `${seat ? `${seatName(seat, o)} ` : ''}${name} ${v}`);
   }));
 
-  const root = h('div', { class: `view${o.large ? ' large' : ''}`, 'data-viewer': view.viewer });
+  const root = h('div', { class: `view${o.large ? ' large' : ''}`, 'data-viewer': view.viewer, style: o.colours?.[view.viewer] ? `--me:${o.colours[view.viewer]}` : '' });
   root.append(h('div', { class: 'status', role: 'status', 'aria-live': 'polite' }, status), counters);
   if (view.prompts.length) root.append(...view.prompts.map((p) => promptEl(p, view, o)));
   if (own.length) root.append(h('div', { class: 'area own' }, ...own.map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));

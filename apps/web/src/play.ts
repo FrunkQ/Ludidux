@@ -18,6 +18,9 @@ const ID_KEY = 'ludidux.player.id';
 const NAME_KEY = 'ludidux.player.name';
 const LARGE_KEY = 'ludidux.player.large';
 const SCAN_KEY = 'ludidux.player.scan';
+const COLOUR_KEY = 'ludidux.player.colour';
+// Players keep their own colour in every game. Names go with colours so no one relies on colour alone.
+const COLOURS: [string, string][] = [['red', '#d64545'], ['blue', '#3b6fd8'], ['green', '#2f9e4f'], ['yellow', '#e0b020'], ['purple', '#8a4fd0'], ['orange', '#e07a20'], ['teal', '#1f9e9e'], ['pink', '#d955a0']];
 const app = document.getElementById('app')!;
 // ?local joins a table in another window of this browser (mockups and tests).
 // Each window is its own player then, so ids live in per-tab storage.
@@ -38,14 +41,17 @@ function ask() {
   nameIn.value = store.getItem(NAME_KEY) ?? '';
   const codeIn = h('input', { type: 'text', 'aria-label': 'room code', placeholder: 'room code, e.g. amber-otter-lamp' }) as HTMLInputElement;
   codeIn.value = parseJoinUrl(location.href)?.roomCode ?? '';
+  const colourSel = h('select', { 'aria-label': 'your colour' }, ...COLOURS.map(([n, hex]) => h('option', { value: hex }, n)));
+  colourSel.value = store.getItem(COLOUR_KEY) ?? COLOURS[Math.floor(Math.random() * COLOURS.length)][1];
   const go = h('button', {}, 'Join the table');
-  const form = h('form', { class: 'join-form' }, nameIn, codeIn, go);
+  const form = h('form', { class: 'join-form' }, nameIn, colourSel, codeIn, go);
   form.onsubmit = (e) => {
     e.preventDefault();
     const name = nameIn.value.trim() || 'Player';
     const code = codeIn.value.trim().toLowerCase();
     if (!code) return codeIn.focus();
     store.setItem(NAME_KEY, name);
+    store.setItem(COLOUR_KEY, colourSel.value);
     if (location.hash.slice(1) !== code) history.replaceState(null, '', `${location.pathname}${location.search}#${encodeURIComponent(code)}`);
     join(code, name);
   };
@@ -81,7 +87,7 @@ function join(code: string, name: string) {
   const guest = local
     ? new LocalGuest({ room: code, clientId: playerId() }, events)
     : new PeerGuest({ createPeer: (id, o) => (id ? new Peer(id, o) : new Peer(o)) as never, clientId: playerId(), ice: info?.ice ?? null }, events);
-  const client = new SeatClient(guest.link, { playerId: playerId(), name }, { ...detectCapabilities(), engine: true });
+  const client = new SeatClient(guest.link, { playerId: playerId(), name, colour: store.getItem(COLOUR_KEY) ?? undefined }, { ...detectCapabilities(), engine: true });
   client.onUpdate(render);
   if (guest instanceof PeerGuest) {
     guest.watchVisibility(document);
@@ -148,7 +154,7 @@ function join(code: string, name: string) {
     if (hintBtn) hintBtn.onclick = suggest;
     if (hintBtn) head.append(hintBtn);
     const body = v
-      ? renderView(v, { names: client.names, large, hint, onChoose: (p, choice) => client.answer(p.id, choice) })
+      ? renderView(v, { names: client.names, colours: client.colours, large, hint, onChoose: (p, choice) => client.answer(p.id, choice) })
       : h('p', {}, 'Waiting for the table...');
     app.replaceChildren(head, hintNote ? h('p', { class: 'net', role: 'status' }, hintNote) : '', client.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, client.lastRejection) : '', body);
     // Buzz when it becomes this player's turn.
