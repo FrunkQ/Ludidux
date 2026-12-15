@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyedInt } from '@ludidux/graph';
-import { canSee, type SaveFile } from '@ludidux/core';
+import { canSee, Session, type SaveFile } from '@ludidux/core';
 import pack from '../../../packs/eight-ranks/pack.js';
 import { memoryLinkPair, SeatClient, TableHost, type HostMsg, type Link } from './index.js';
 
@@ -96,5 +96,20 @@ describe('table host and seat clients', () => {
     expect(d.client.view!.prompts).toEqual([]);
     d.client.answer('p1', 'c1');
     expect(d.client.lastRejection).toMatch(/watching/);
+  });
+
+  it('keeps seats and names across a table restart', () => {
+    const host = new TableHost({ pack, seats: 3, seed: 'restart' });
+    join(host, 'peer-a', 'alice');
+    join(host, 'peer-b', 'bob');
+    const saved = host.session.save();
+    const owners = host.exportOwners();
+    // The table reloads: same game, same owners, phones reconnect in a different order.
+    const again = new TableHost(Session.load(pack, saved), { owners });
+    const b = join(again, 'peer-b2', 'bob');
+    const a = join(again, 'peer-a2', 'alice');
+    const c = join(again, 'peer-c2', 'cara');
+    expect([a.client.seat, b.client.seat, c.client.seat]).toEqual(['s1', 's2', 's3']);
+    expect(c.client.names).toEqual({ s1: 'alice', s2: 'bob', s3: 'cara' });
   });
 });

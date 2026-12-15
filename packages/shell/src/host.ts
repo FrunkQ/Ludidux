@@ -21,6 +21,14 @@ interface Peer {
 export interface HostOptions {
   /** Called after every change with a save file, for persistence (IndexedDB on the table). */
   persist?: (file: SaveFile) => void;
+  /** Seat owners from an earlier run (see exportOwners), so phones get their seats back after the table reloads. */
+  owners?: Record<SeatId, SeatOwner>;
+}
+
+export interface SeatOwner {
+  playerId: string;
+  name: string;
+  colour?: string;
 }
 
 export interface SeatInfo {
@@ -35,11 +43,24 @@ export class TableHost {
   readonly session: Session;
   private peers = new Map<string, Peer>();
   /** Seat ownership survives disconnects, so a phone that sleeps gets its seat back. */
-  private owners = new Map<SeatId, { playerId: string; name: string; colour?: string }>();
+  private owners = new Map<SeatId, SeatOwner>();
   private listeners = new Set<() => void>();
 
   constructor(game: Session | { pack: GamePack; seats: number; seed: string }, private readonly opts: HostOptions = {}) {
     this.session = game instanceof Session ? game : new Session(game.pack, game.seed, game.seats);
+    for (const [seat, o] of Object.entries(opts.owners ?? {})) if (this.session.state.seats.includes(seat)) this.owners.set(seat, o);
+  }
+
+  /** Who holds which seat, for saving alongside the game. */
+  exportOwners(): Record<SeatId, SeatOwner> {
+    return Object.fromEntries(this.owners);
+  }
+
+  /** Free a seat (a player left for good); the next new device takes it. */
+  releaseSeat(seat: SeatId): void {
+    this.owners.delete(seat);
+    for (const [id, p] of this.peers) if (p.seat === seat) this.disconnect(id);
+    this.changed(false);
   }
 
   /** A device connected. The host waits for it to identify before giving it a seat. */
@@ -103,7 +124,8 @@ export class TableHost {
   private sendView(peer: Peer): void {
     const viewer: Viewer = peer.seat ?? TABLE;
     const view = this.session.view(viewer);
-    this.send(peer, { t: 'view', view, hash: hashOf(view) });
+    const names = Object.fromEntries([...this.owners].map(([seat, o]) => [seat, o.name]));
+    this.send(peer, { t: 'view', view, hash: hashOf(view), names });
   }
 
   private changed(gameChanged: boolean): void {
@@ -155,7 +177,8 @@ export class TableHost {
     peer.seat = seat;
     const rt = this.session.rt;
     this.send(peer, { t: 'seat', seat, seats: [...this.session.state.seats], game: { pack: rt.graph.id, packVersion: rt.graph.version, packHash: rt.hash } });
-    this.sendView(peer);
+    // Everyone gets a fresh view, so the new player's name shows on every device.
+    for (const p of this.peers.values()) if (p.playerId) this.sendView(p);
     this.changed(false);
   }
 }

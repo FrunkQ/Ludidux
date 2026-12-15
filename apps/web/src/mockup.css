@@ -27,3 +27,18 @@ body.wide main { max-width: none; width: 100%; box-sizing: border-box; }
 .time { font-size: 0.85rem; opacity: 0.85; }
 input[type='range'] { flex: 1; min-width: 12rem; }
 .counters { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+/* table and phone apps */
+.table-top { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; margin-bottom: 1rem; }
+.join { display: flex; gap: 1rem; align-items: center; }
+.qr { width: 11rem; height: 11rem; background: #fff; padding: 0.25rem; border-radius: 0.5rem; }
+.qr svg { width: 100%; height: 100%; }
+.room { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.03em; }
+.net { font-size: 0.85rem; opacity: 0.8; }
+.seat-list { list-style: none; padding: 0; margin: 0.5rem 0; }
+.seat-list li { display: flex; gap: 0.5rem; align-items: center; margin: 0.3rem 0; }
+.dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #999; display: inline-block; }
+.dot.on { background: #2a2; }
+body.play main { padding: 0.75rem; }
+.phone-head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem; }
+.join-form { display: flex; flex-direction: column; gap: 0.75rem; max-width: 22rem; }
+.join-form input, .join-form button { font: inherit; padding: 0.6rem; }

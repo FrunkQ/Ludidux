@@ -1,0 +1,116 @@
+// The seat app: a phone (or tablet, PC, accessible controller) joins the
+// table by room code and shows only the view the table sends it. It keeps a
+// stable player id, so after sleep, a dropped connection or a reload it gets
+// the same seat back.
+
+import { Peer } from 'peerjs';
+import { LocalGuest, PeerGuest, parseJoinUrl } from 'nuntidux/transport';
+import { SeatClient } from '@ludidux/shell';
+import { ChoiceNavigator, detectCapabilities, gamepadPlugin, keyboardPlugin } from './ui/input.js';
+import { keepAwake } from './ui/persist.js';
+import { h, renderView } from './ui/render.js';
+
+const ID_KEY = 'ludidux.player.id';
+const NAME_KEY = 'ludidux.player.name';
+const LARGE_KEY = 'ludidux.player.large';
+const app = document.getElementById('app')!;
+// ?local joins a table in another window of this browser (mockups and tests).
+// Each window is its own player then, so ids live in per-tab storage.
+const LOCAL = new URLSearchParams(location.search).has('local');
+const store = LOCAL ? sessionStorage : localStorage;
+
+function playerId(): string {
+  let id = store.getItem(ID_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    store.setItem(ID_KEY, id);
+  }
+  return id;
+}
+
+function ask() {
+  const nameIn = h('input', { type: 'text', 'aria-label': 'your name', placeholder: 'Your name', autocomplete: 'nickname' }) as HTMLInputElement;
+  nameIn.value = store.getItem(NAME_KEY) ?? '';
+  const codeIn = h('input', { type: 'text', 'aria-label': 'room code', placeholder: 'room code, e.g. amber-otter-lamp' }) as HTMLInputElement;
+  codeIn.value = parseJoinUrl(location.href)?.roomCode ?? '';
+  const go = h('button', {}, 'Join the table');
+  const form = h('form', { class: 'join-form' }, nameIn, codeIn, go);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const name = nameIn.value.trim() || 'Player';
+    const code = codeIn.value.trim().toLowerCase();
+    if (!code) return codeIn.focus();
+    store.setItem(NAME_KEY, name);
+    if (location.hash.slice(1) !== code) history.replaceState(null, '', `${location.pathname}${location.search}#${encodeURIComponent(code)}`);
+    join(code, name);
+  };
+  app.replaceChildren(h('h2', {}, 'Join a table'), form);
+  (nameIn.value ? codeIn.value ? go : codeIn : nameIn).focus();
+}
+
+function join(code: string, name: string) {
+  const info = parseJoinUrl(location.href);
+  let conn = 'connecting';
+  const local = LOCAL;
+  const events = {
+    onOpen: () => {
+      conn = 'connected';
+      client.start();
+      render();
+    },
+    onClose: () => {
+      conn = 'connection lost, reconnecting';
+      render();
+    },
+    onReconnecting: (n: number, ms: number) => {
+      conn = `reconnecting (try ${n}, in ${Math.round(ms / 1000)} s)`;
+      render();
+    },
+    onIceState: (s: 'ice-failed' | null) => {
+      if (s) {
+        conn = 'cannot reach the table directly on this network (a relay may be needed)';
+        render();
+      }
+    },
+  };
+  const guest = local
+    ? new LocalGuest({ room: code, clientId: playerId() }, events)
+    : new PeerGuest({ createPeer: (id, o) => (id ? new Peer(id, o) : new Peer(o)) as never, clientId: playerId(), ice: info?.ice ?? null }, events);
+  const client = new SeatClient(guest.link, { playerId: playerId(), name }, detectCapabilities());
+  client.onUpdate(render);
+  if (guest instanceof PeerGuest) {
+    guest.watchVisibility(document);
+    guest.connect(code);
+  } else guest.connect();
+  keepAwake();
+
+  let large = localStorage.getItem(LARGE_KEY) === '1';
+  const dispatch = (a: Parameters<ChoiceNavigator['act']>[0]) => new ChoiceNavigator(app).act(a);
+  keyboardPlugin.start(dispatch);
+  gamepadPlugin.start(dispatch);
+
+  function render() {
+    const v = client.view;
+    const big = h('button', { 'aria-pressed': String(large) }, large ? 'Normal size' : 'Bigger');
+    big.onclick = () => {
+      large = !large;
+      localStorage.setItem(LARGE_KEY, large ? '1' : '0');
+      render();
+    };
+    const head = h('div', { class: 'phone-head' }, h('strong', {}, client.seat ? `${name} (${client.seat})` : client.view ? `${name}, watching` : name), h('span', { class: 'net' }, conn), big);
+    const body = v
+      ? renderView(v, { names: client.names, large, onChoose: (p, choice) => client.answer(p.id, choice) })
+      : h('p', {}, 'Waiting for the table...');
+    app.replaceChildren(head, client.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, client.lastRejection) : '', body);
+    // Buzz when it becomes this player's turn.
+    if (v?.prompts.length && !wasMyTurn) navigator.vibrate?.(80);
+    wasMyTurn = !!v?.prompts.length;
+  }
+  let wasMyTurn = false;
+  render();
+}
+
+const saved = store.getItem(NAME_KEY);
+const code = parseJoinUrl(location.href)?.roomCode;
+if (saved && code) join(code, saved);
+else ask();

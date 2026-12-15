@@ -16,6 +16,8 @@ export interface Identity {
 export class SeatClient {
   seat: SeatId | null = null;
   view: SeatView | null = null;
+  /** Player names by seat, as the table knows them. */
+  names: Record<SeatId, string> = {};
   lastRejection: string | null = null;
   /** Views whose hash did not match (should stay 0; each one is logged as a bug and resynced). */
   hashMismatches = 0;
@@ -70,6 +72,7 @@ export class SeatClient {
           return;
         }
         this.view = msg.view;
+        this.names = msg.names ?? this.names;
         break;
       case 'rejected':
         this.lastRejection = msg.reason;
