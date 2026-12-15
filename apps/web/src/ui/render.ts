@@ -43,7 +43,13 @@ export function describeComponent(c: CompView | HiddenView): string {
   return `${c.type} ${c.slot}${props ? `: ${props}` : ''}`;
 }
 
-function componentEl(c: CompView | HiddenView, legal: Map<string, Prompt>, o: RenderOptions): HTMLElement {
+/** A legal answer reachable by clicking a card. */
+interface Pick {
+  p: Prompt;
+  choice: Json;
+}
+
+function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: RenderOptions): HTMLElement {
   if ('hidden' in c) return h('div', { class: `comp ${c.type} back`, role: 'img', 'aria-label': describeComponent(c) });
   const main = Object.values(c.props)[0];
   const el = h(
@@ -53,17 +59,18 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Prompt>, o: Re
     h('span', { class: 'props' }, Object.entries(c.props).slice(1).map(([k, v]) => `${k} ${v}`).join(' · ')),
     h('span', { class: 'slot' }, c.slot),
   );
-  const p = legal.get(c.id);
-  if (p) {
-    const btn = h('button', { ...answerAttrs(p, c.id, o, 'comp-choice choice'), 'aria-label': `choose ${describeComponent(c)}` });
+  const hit = legal.get(c.id);
+  if (hit) {
+    const { p, choice } = hit;
+    const btn = h('button', { ...answerAttrs(p, choice, o, 'comp-choice choice'), 'aria-label': `choose ${describeComponent(c)}` });
     btn.append(el);
-    btn.onclick = () => o.onChoose?.(p, c.id);
+    btn.onclick = () => o.onChoose?.(p, choice);
     return btn;
   }
   return el;
 }
 
-function zoneEl(id: string, z: ZoneView, legal: Map<string, Prompt>, legalZones: Map<string, Prompt>, o: RenderOptions): HTMLElement {
+function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: Map<string, Prompt>, o: RenderOptions): HTMLElement {
   const title = z.owner ? `${z.name} (${seatName(z.owner, o)})` : z.name;
   const body = h('div', { class: `zone-items shape-${z.shape}` });
   if (!z.items) body.append(h('span', { class: 'count-only' }, `${z.count} (size only)`));
@@ -90,6 +97,7 @@ function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
         if (c) return describeComponent(c);
       }
     }
+    if (Array.isArray(v)) return v.length === 0 ? 'done' : v.map(label).join(' + ');
     return typeof v === 'string' ? v : JSON.stringify(v);
   };
   const box = h('div', { class: 'prompt', role: 'group', 'aria-label': `Your choice: ${p.label ?? p.kind}` }, h('strong', {}, `${p.label ?? p.kind}`));
@@ -103,10 +111,15 @@ function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
 
 /** Render one viewer's view: a seat device, a spectator, or the table. */
 export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
-  const legal = new Map<string, Prompt>();
+  const legal = new Map<string, Pick>();
   const legalZones = new Map<string, Prompt>();
   for (const p of view.prompts) {
-    if (p.kind === 'chooseComponent') for (const opt of p.options) if (typeof opt === 'string') legal.set(opt, p);
+    // A card is clickable when choosing it alone is an answer (a single pick, or a one-card list).
+    if (p.kind === 'chooseComponent')
+      for (const opt of p.options) {
+        if (typeof opt === 'string') legal.set(opt, { p, choice: opt });
+        else if (Array.isArray(opt) && opt.length === 1 && typeof opt[0] === 'string') legal.set(opt[0], { p, choice: opt });
+      }
     if (p.kind === 'chooseZone') for (const opt of p.options) if (typeof opt === 'string') legalZones.set(opt, p);
   }
   const mine = (z: ZoneView) => z.owner !== null && z.owner === view.viewer;

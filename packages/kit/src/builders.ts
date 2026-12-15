@@ -22,7 +22,7 @@ export type Maybe<V> = V | null;
 
 type Prim = number | string | boolean | null;
 /** An expression of type V, or a plain literal of that type (any literal when V cannot be inferred). */
-type Val<V> = E<V> | (unknown extends V ? Prim : [V] extends [undefined] ? Prim : V extends number ? number : V extends string ? string : V extends boolean ? boolean : V extends null ? null : never);
+export type Val<V> = E<V> | (unknown extends V ? Prim : [V] extends [undefined] ? Prim : V extends number ? number : V extends string ? string : V extends boolean ? boolean : V extends null ? null : never);
 
 function x<V>(v: Val<V> | E<V>): Expr {
   if (typeof v === 'object' && v !== null) return v as Expr;

@@ -267,7 +267,9 @@ function stepStack(ctx: Ctx, stack: Frame[], chain: Chain, branch: SeatId | null
     case 'if': {
       stack.pop();
       const branchNode = truthy(ev(n.c)) ? n.then : n.else;
-      if (branchNode) push(stack, childRef(rt, f.node, branchNode), {}, f.rule);
+      // The if frame is gone, so its own bindings (for example a seat bound by
+      // eachSeat when the body is a bare if) move down to the branch.
+      if (branchNode) push(stack, childRef(rt, f.node, branchNode), { ...f.env }, f.rule);
       return 'ok';
     }
 
@@ -301,7 +303,7 @@ function stepStack(ctx: Ctx, stack: Frame[], chain: Chain, branch: SeatId | null
       const comp = ev(n.comp);
       if (comp === null) return 'ok';
       const fx = rt.effectBlockId(s.components[comp as string].slot);
-      if (fx) push(stack, fx, { self: comp }, f.rule);
+      if (fx) push(stack, fx, { ...f.env, self: comp }, f.rule);
       return 'ok';
     }
 
@@ -313,7 +315,7 @@ function stepStack(ctx: Ctx, stack: Frame[], chain: Chain, branch: SeatId | null
       const before = rt.options.checkHookPurity ? hashOf(s) : '';
       const out = hook(makeHookApi(rt, s, chain), ...args);
       if (rt.options.checkHookPurity && hashOf(s) !== before) throw new EngineError(`script block "${n.name}" changed state directly`, c.block);
-      if (out) push(stack, { inline: Array.isArray(out) ? { k: 'seq', body: out } : out }, {}, f.rule);
+      if (out) push(stack, { inline: Array.isArray(out) ? { k: 'seq', body: out } : out }, { ...f.env }, f.rule);
       return 'ok';
     }
 

@@ -82,6 +82,13 @@ export class Scenario {
       if (match === undefined) throw new Error(`${seat}: "${choice}" is not a legal choice; options ${JSON.stringify(this.describe(p.options))}`);
       value = match;
     }
+    if (Array.isArray(choice) && !p.options.some((o) => JSON.stringify(o) === JSON.stringify(choice))) {
+      // A list of slots picks a list option holding components with those slots, in order.
+      const slotOf = (o: Json) => (typeof o === 'string' && this.state.components[o] ? this.state.components[o].slot : o);
+      const match = p.options.find((o) => Array.isArray(o) && o.length === choice.length && o.every((x, i) => x === choice[i] || slotOf(x) === choice[i]));
+      if (match === undefined) throw new Error(`${seat}: ${JSON.stringify(choice)} is not a legal choice; options ${JSON.stringify(this.describe(p.options))}`);
+      value = match;
+    }
     this.session.answer({ seat, prompt: p.id, choice: value });
     return this;
   }
@@ -115,6 +122,7 @@ export class Scenario {
   }
 
   private describe(options: Json[]): Json[] {
-    return options.map((o) => (typeof o === 'string' && this.state.components[o] ? this.state.components[o].slot : o));
+    const one = (o: Json): Json => (typeof o === 'string' && this.state.components[o] ? this.state.components[o].slot : o);
+    return options.map((o) => (Array.isArray(o) ? o.map(one) : one(o)));
   }
 }

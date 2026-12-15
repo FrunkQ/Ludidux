@@ -25,6 +25,7 @@ Start with `docs/ARCHITECTURE.md`; to encode a game, `docs/ENCODING.md`.
 | --- | --- | --- |
 | `ldx.eight-ranks` | 2-4 | Love Letter (classic 16-card edition) |
 | `ldx.hundred-four` | 2-10 | 6 nimmt! |
+| `ldx.seventeen-piles` | 2-4 | Dominion (second edition base, recommended first-game set) |
 
 Rule packs hold raw rules only: no names, card text or art from the games.
 
