@@ -76,6 +76,20 @@ function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: M
   if (!z.items) body.append(h('span', { class: 'count-only' }, `${z.count} (size only)`));
   else if (z.shape === 'stack' && z.items.length > 1 && z.items.every((i) => 'hidden' in i)) {
     body.append(h('div', { class: `comp ${z.items[0].type} back stack`, role: 'img', 'aria-label': `${z.count} face-down` }, h('span', { class: 'big' }, String(z.count))));
+  } else if (z.shape === 'grid' && z.items.length && z.items.every((i) => 'at' in i && i.at)) {
+    // Grid zones lay components out by the first two numbers of their position; the rest (a rotation, a feature) shows in the label.
+    const placed = z.items as CompView[];
+    const minX = Math.min(...placed.map((c) => c.at![0])), minY = Math.min(...placed.map((c) => c.at![1]));
+    body.classList.add('grid-board');
+    for (const c of placed) {
+      const el = componentEl(c, legal, o);
+      el.style.gridColumn = String(c.at![0] - minX + 1);
+      el.style.gridRow = String(c.at![1] - minY + 1);
+      el.title = `${c.slot} at ${c.at!.join(',')}`;
+      const extra = c.at!.slice(2);
+      if (extra.length) el.querySelector('.slot')?.append(` /${extra.join(',')}`);
+      body.append(el);
+    }
   } else for (const item of z.items) body.append(componentEl(item, legal, o));
   const zoneChoice = legalZones.get(id);
   const head = h('div', { class: 'zone-head' }, h('span', {}, title), h('span', { class: 'count' }, String(z.count)));
