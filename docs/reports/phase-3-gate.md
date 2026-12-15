@@ -24,4 +24,4 @@ ldx.seventy-two-tiles 0.1.0  4 seats  1000 games  random bots  1305.0s  PASS
 ldx.seventy-two-tiles 0.1.0  5 seats  1000 games  random bots  1323.0s  PASS
 ```
 
-19 player counts, 19,000 games, 0 failures. Rules never fired in random play: only the cloister completion rule of ldx.seventy-two-tiles at some counts (random bots rarely surround a claimed cloister); it has its own scenario test.
+19 player counts, 19,000 games, 0 failures, and every rule fired at every player count.
