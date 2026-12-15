@@ -21,6 +21,8 @@ export interface SimOptions {
   maxAnswers?: number;
   /** Stop collecting after this many failing games. */
   maxFailures?: number;
+  /** Called after each game with the number of games played so far. */
+  onProgress?: (gamesDone: number) => void;
 }
 
 export interface FailedGame {
@@ -142,6 +144,7 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
       add([{ invariant: 'engine', message: (e as Error).message }]);
     }
 
+    opts.onProgress?.(g + 1);
     if (violations.length) {
       failures++;
       for (const v of violations) byInvariant[v.invariant] = (byInvariant[v.invariant] ?? 0) + 1;

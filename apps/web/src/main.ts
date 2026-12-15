@@ -4,7 +4,6 @@
 // page, not the table app (that is build phase 2).
 
 import { Session, TABLE, type SeatView, type Viewer } from '@ludidux/core';
-import { formatReport, simulate } from '@ludidux/referee';
 import { packs } from '../../../packs/registry.js';
 
 const app = document.getElementById('app')!;
@@ -86,13 +85,23 @@ function randomMove() {
   render();
 }
 
+let worker: Worker | null = null;
 function playouts() {
+  worker?.terminate();
+  worker = new Worker(new URL('./playouts.worker.ts', import.meta.url), { type: 'module' });
   const games = 200;
-  out.textContent = 'Running…';
-  setTimeout(() => {
-    const r = simulate(packs[packSel.value], { seats: Number(seatsSel.value), games, seed: `web-${Date.now()}`, secrecyEvery: 5 });
-    out.textContent = formatReport(r);
-  }, 20);
+  out.textContent = `Running 0 of ${games} games…`;
+  worker.onmessage = (e: MessageEvent<{ progress?: number; games?: number; text?: string }>) => {
+    if (e.data.text) {
+      out.textContent = e.data.text;
+      worker?.terminate();
+      worker = null;
+    } else if (e.data.progress) out.textContent = `Running ${e.data.progress} of ${e.data.games} games…`;
+  };
+  worker.onerror = (e) => {
+    out.textContent = `Playouts failed: ${e.message}`;
+  };
+  worker.postMessage({ pack: packSel.value, seats: Number(seatsSel.value), games, seed: `web-${Date.now()}` });
 }
 
 const newBtn = el('button', {}, 'New game');
