@@ -24,6 +24,14 @@ export interface RuntimeOptions {
   ruling?: Ruling;
   /** Hard stop on blocks run per answer, to catch infinite loops. */
   maxStepsPerAnswer?: number;
+  /**
+   * How random results are drawn. 'keyed' (default): per zone and stream, as
+   * in play. 'content': a shuffle depends only on which slots are shuffled (and
+   * how often that same set was shuffled before), and a roll only on the dice
+   * and its count; so two different encodings of one game, given the same seed,
+   * deal the same cards. Used by the fidelity check.
+   */
+  draws?: 'keyed' | 'content';
 }
 
 export class Runtime {
@@ -46,6 +54,7 @@ export class Runtime {
     this.options = {
       checkHookPurity: options.checkHookPurity ?? false,
       maxStepsPerAnswer: options.maxStepsPerAnswer ?? 200_000,
+      draws: options.draws ?? 'keyed',
       ruling: options.ruling,
     };
     this.hash = graphHash(this.graph);

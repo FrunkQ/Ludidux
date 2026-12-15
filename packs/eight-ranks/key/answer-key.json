@@ -1,0 +1,23 @@
+{
+  "pack": "ldx.eight-ranks",
+  "game": "eight-ranks",
+  "status": "draft by the build agent, matching the hand encoding; Alex to confirm or change",
+  "rulings": [
+    { "ambiguity": "A1", "reading": "fizzle", "ref": "Card reference: targeting and protection", "reason": "When every other seat is protected or out, a targeting card is played with no effect (rank 5 may still target its own player)." },
+    { "ambiguity": "A2", "reading": "self-allowed", "ref": "Card reference (ranks 1 to 8): rank 5", "reason": "Rank 5 may target its own player." },
+    { "ambiguity": "A3", "reading": "aside-card", "ref": "Card reference (ranks 1 to 8): rank 5", "reason": "If the deck is empty when rank 5 makes a seat draw, it takes the card set aside at the start." },
+    { "ambiguity": "A4", "reading": "no-one-out", "ref": "Card reference (ranks 1 to 8): rank 3", "reason": "Equal ranks on a rank 3 comparison: nobody is out." },
+    { "ambiguity": "A5", "reading": "forced-7", "ref": "Turn ¶2", "reason": "Holding rank 7 with rank 5 or 6, the player must play rank 7." },
+    { "ambiguity": "A6", "reading": "discard-sum", "ref": "End of a round ¶2 (ties)", "reason": "Equal highest hands: the higher total of discarded ranks wins; still equal, all tied seats win the round." },
+    { "ambiguity": "A7", "reading": "winner-starts", "ref": "Setup ¶1", "reason": "The winner of the previous round starts the next round." }
+  ],
+  "ambiguities": [
+    { "id": "A1", "question": "What happens when a targeting card has no legal target?", "readings": [{ "id": "fizzle", "text": "Played with no effect" }, { "id": "cannot-play", "text": "It cannot be played" }] },
+    { "id": "A2", "question": "May rank 5 target its own player?", "readings": [{ "id": "self-allowed", "text": "Yes" }, { "id": "others-only", "text": "Only other seats" }] },
+    { "id": "A3", "question": "Rank 5 when the deck is empty?", "readings": [{ "id": "aside-card", "text": "Take the set-aside card" }, { "id": "no-card", "text": "The seat is left with no card" }] },
+    { "id": "A4", "question": "Rank 3 with equal ranks?", "readings": [{ "id": "no-one-out", "text": "Nobody is out" }, { "id": "both-out", "text": "Both are out" }] },
+    { "id": "A5", "question": "Is the rank 7 constraint forced?", "readings": [{ "id": "forced-7", "text": "Must play rank 7" }, { "id": "may-play", "text": "May play either" }] },
+    { "id": "A6", "question": "Tie for highest hand at the end of a round?", "readings": [{ "id": "discard-sum", "text": "Higher discard total wins, then share" }, { "id": "share", "text": "All tied seats win" }] },
+    { "id": "A7", "question": "Who starts a new round?", "readings": [{ "id": "winner-starts", "text": "The last round's winner" }, { "id": "rotate", "text": "Next seat clockwise" }] }
+  ]
+}

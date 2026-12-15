@@ -1,0 +1,21 @@
+{
+  "pack": "ldx.seventeen-piles",
+  "game": "seventeen-piles",
+  "status": "draft by the build agent, matching the hand encoding; Alex to confirm or change",
+  "rulings": [
+    { "ambiguity": "A1", "reading": "play-all", "ref": "Buy phase: playing treasures", "reason": "Simplification: every treasure in hand is played at once (never worse with this set of piles)." },
+    { "ambiguity": "A2", "reading": "any-pile", "ref": "End of the game and winning (ties)", "reason": "Any three empty supply piles end the game, the minus-point pile included." },
+    { "ambiguity": "A3", "reading": "fewer-turns", "ref": "End of the game and winning (ties)", "reason": "Tied points: the seat with fewer turns wins; still tied, they share." },
+    { "ambiguity": "A4", "reading": "per-card", "ref": "Card reference: a-c1a1-t2bonus", "reason": "Each a-c1a1-t2bonus played adds +1 coin on the first t2 played that turn (two of them give +2)." },
+    { "ambiguity": "A5", "reading": "before-attack", "ref": "Card reference: a-c2-guard (reaction)", "reason": "The guard is revealed when the attack is played, before it resolves, and only protects its holder." },
+    { "ambiguity": "A6", "reading": "end-of-turn", "ref": "End of the game and winning (ties)", "reason": "The end condition is checked at the end of a turn." }
+  ],
+  "ambiguities": [
+    { "id": "A1", "question": "Must every treasure be played?", "readings": [{ "id": "play-all", "text": "All at once" }, { "id": "choose", "text": "The player chooses which" }] },
+    { "id": "A2", "question": "Do all supply piles count for the three-empty-piles end?", "readings": [{ "id": "any-pile", "text": "Any pile" }, { "id": "kingdom-only", "text": "Only action piles" }] },
+    { "id": "A3", "question": "Tie on points?", "readings": [{ "id": "fewer-turns", "text": "Fewer turns wins" }, { "id": "share", "text": "Shared" }] },
+    { "id": "A4", "question": "Do several a-c1a1-t2bonus add up?", "readings": [{ "id": "per-card", "text": "Yes, +1 each" }, { "id": "once", "text": "Only +1 in total" }] },
+    { "id": "A5", "question": "When can the guard be revealed?", "readings": [{ "id": "before-attack", "text": "When the attack is played" }, { "id": "any-time", "text": "Any time during the attack" }] },
+    { "id": "A6", "question": "When is the end checked?", "readings": [{ "id": "end-of-turn", "text": "End of a turn" }, { "id": "immediately", "text": "As soon as it happens" }] }
+  ]
+}

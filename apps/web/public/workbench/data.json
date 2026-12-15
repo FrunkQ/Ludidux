@@ -1,0 +1,6868 @@
+{
+ "generated": "2026-12-15T22:01:48.228Z",
+ "games": 100,
+ "runs": [
+  {
+   "id": "eight-ranks-2-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.eight-ranks",
+    "version": "0.1.0",
+    "hash": "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+   },
+   "game": "eight-ranks",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 3527
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-eight-ranks-2-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 3535
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.43,
+     "s2": 0.57
+    },
+    "baseWinShare": 0.5,
+    "tieRate": 0,
+    "answers": {
+     "mean": 85.6,
+     "min": 32,
+     "max": 139
+    },
+    "turns": {
+     "mean": 44,
+     "min": 19,
+     "max": 71
+    },
+    "slotWins": {
+     "rank-1": {
+      "n": 199,
+      "wins": 100
+     },
+     "rank-2": {
+      "n": 188,
+      "wins": 92
+     },
+     "rank-4": {
+      "n": 183,
+      "wins": 96
+     },
+     "rank-5": {
+      "n": 185,
+      "wins": 92
+     },
+     "rank-3": {
+      "n": 193,
+      "wins": 97
+     },
+     "rank-8": {
+      "n": 172,
+      "wins": 77
+     },
+     "rank-6": {
+      "n": 132,
+      "wins": 66
+     },
+     "rank-7": {
+      "n": 151,
+      "wins": 81
+     }
+    },
+    "choices": {
+     "rank-1": 1358,
+     "rank-2": 556,
+     "rank-3": 633,
+     "rank-6": 227,
+     "rank-4": 494,
+     "rank-5": 502,
+     "rank-8": 346,
+     "rank-7": 282
+    },
+    "ruleFires": {
+     "R1": 2190,
+     "R2": 2190,
+     "R3": 1095,
+     "R4": 8796,
+     "R5": 8796,
+     "R6": 4398,
+     "R8": 3276,
+     "R7": 4398,
+     "R9": 1004,
+     "R10": 2190,
+     "R11": 1095
+    }
+   },
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Card reference: targeting and protection",
+     "question": "What happens when a targeting card has no legal target?",
+     "readings": [
+      {
+       "id": "fizzle",
+       "text": "Played with no effect"
+      },
+      {
+       "id": "cannot-play",
+       "text": "It cannot be played"
+      }
+     ],
+     "decision": {
+      "choice": "fizzle",
+      "by": "answer-key",
+      "reason": "When every other seat is protected or out, a targeting card is played with no effect (rank 5 may still target its own player)."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "Card reference (ranks 1 to 8): rank 5",
+     "question": "May rank 5 target its own player?",
+     "readings": [
+      {
+       "id": "self-allowed",
+       "text": "Yes"
+      },
+      {
+       "id": "others-only",
+       "text": "Only other seats"
+      }
+     ],
+     "decision": {
+      "choice": "self-allowed",
+      "by": "answer-key",
+      "reason": "Rank 5 may target its own player."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Card reference (ranks 1 to 8): rank 5",
+     "question": "Rank 5 when the deck is empty?",
+     "readings": [
+      {
+       "id": "aside-card",
+       "text": "Take the set-aside card"
+      },
+      {
+       "id": "no-card",
+       "text": "The seat is left with no card"
+      }
+     ],
+     "decision": {
+      "choice": "aside-card",
+      "by": "answer-key",
+      "reason": "If the deck is empty when rank 5 makes a seat draw, it takes the card set aside at the start."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Card reference (ranks 1 to 8): rank 3",
+     "question": "Rank 3 with equal ranks?",
+     "readings": [
+      {
+       "id": "no-one-out",
+       "text": "Nobody is out"
+      },
+      {
+       "id": "both-out",
+       "text": "Both are out"
+      }
+     ],
+     "decision": {
+      "choice": "no-one-out",
+      "by": "answer-key",
+      "reason": "Equal ranks on a rank 3 comparison: nobody is out."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Turn ¶2",
+     "question": "Is the rank 7 constraint forced?",
+     "readings": [
+      {
+       "id": "forced-7",
+       "text": "Must play rank 7"
+      },
+      {
+       "id": "may-play",
+       "text": "May play either"
+      }
+     ],
+     "decision": {
+      "choice": "forced-7",
+      "by": "answer-key",
+      "reason": "Holding rank 7 with rank 5 or 6, the player must play rank 7."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "End of a round ¶2 (ties)",
+     "question": "Tie for highest hand at the end of a round?",
+     "readings": [
+      {
+       "id": "discard-sum",
+       "text": "Higher discard total wins, then share"
+      },
+      {
+       "id": "share",
+       "text": "All tied seats win"
+      }
+     ],
+     "decision": {
+      "choice": "discard-sum",
+      "by": "answer-key",
+      "reason": "Equal highest hands: the higher total of discarded ranks wins; still equal, all tied seats win the round."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "Setup ¶1",
+     "question": "Who starts a new round?",
+     "readings": [
+      {
+       "id": "winner-starts",
+       "text": "The last round's winner"
+      },
+      {
+       "id": "rotate",
+       "text": "Next seat clockwise"
+      }
+     ],
+     "decision": {
+      "choice": "winner-starts",
+      "by": "answer-key",
+      "reason": "The winner of the previous round starts the next round."
+     }
+    }
+   ]
+  },
+  {
+   "id": "eight-ranks-2-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.eight-ranks",
+    "version": "0.1.0",
+    "hash": "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+   },
+   "game": "eight-ranks",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 1157
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-eight-ranks-2-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 1159
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.2,
+     "s2": 0.8
+    },
+    "baseWinShare": 0.5,
+    "tieRate": 0,
+    "answers": {
+     "mean": 104,
+     "min": 71,
+     "max": 127
+    },
+    "turns": {
+     "mean": 54.1,
+     "min": 35,
+     "max": 66
+    },
+    "slotWins": {
+     "rank-1": {
+      "n": 20,
+      "wins": 10
+     },
+     "rank-3": {
+      "n": 20,
+      "wins": 10
+     },
+     "rank-6": {
+      "n": 15,
+      "wins": 9
+     },
+     "rank-5": {
+      "n": 19,
+      "wins": 9
+     },
+     "rank-7": {
+      "n": 18,
+      "wins": 9
+     },
+     "rank-4": {
+      "n": 20,
+      "wins": 10
+     },
+     "rank-2": {
+      "n": 20,
+      "wins": 10
+     }
+    },
+    "choices": {
+     "rank-1": 174,
+     "rank-2": 66,
+     "rank-3": 83,
+     "rank-4": 87,
+     "rank-6": 29,
+     "rank-5": 64,
+     "rank-7": 38
+    },
+    "ruleFires": {
+     "R1": 224,
+     "R2": 224,
+     "R3": 112,
+     "R4": 1082,
+     "R5": 1082,
+     "R6": 541,
+     "R8": 416,
+     "R7": 541,
+     "R9": 95,
+     "R10": 224,
+     "R11": 112
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "eight-ranks-3-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.eight-ranks",
+    "version": "0.1.0",
+    "hash": "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+   },
+   "game": "eight-ranks",
+   "tier": "hand",
+   "config": {
+    "seats": 3,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 7798
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-eight-ranks-3-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 7801
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.35,
+     "s2": 0.35,
+     "s3": 0.3
+    },
+    "baseWinShare": 0.333,
+    "tieRate": 0,
+    "answers": {
+     "mean": 145.3,
+     "min": 68,
+     "max": 222
+    },
+    "turns": {
+     "mean": 73.5,
+     "min": 34,
+     "max": 114
+    },
+    "slotWins": {
+     "rank-3": {
+      "n": 296,
+      "wins": 98
+     },
+     "rank-2": {
+      "n": 284,
+      "wins": 97
+     },
+     "rank-5": {
+      "n": 285,
+      "wins": 96
+     },
+     "rank-1": {
+      "n": 300,
+      "wins": 100
+     },
+     "rank-8": {
+      "n": 258,
+      "wins": 78
+     },
+     "rank-4": {
+      "n": 280,
+      "wins": 97
+     },
+     "rank-7": {
+      "n": 252,
+      "wins": 90
+     },
+     "rank-6": {
+      "n": 221,
+      "wins": 73
+     }
+    },
+    "choices": {
+     "rank-3": 1066,
+     "rank-5": 872,
+     "rank-7": 499,
+     "rank-4": 870,
+     "rank-1": 2208,
+     "rank-6": 408,
+     "rank-2": 853,
+     "rank-8": 576
+    },
+    "ruleFires": {
+     "R1": 1962,
+     "R2": 1962,
+     "R3": 981,
+     "R4": 14704,
+     "R5": 14704,
+     "R6": 7352,
+     "R8": 5407,
+     "R9": 1719,
+     "R7": 7352,
+     "R10": 1962,
+     "R11": 981
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "eight-ranks-3-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.eight-ranks",
+    "version": "0.1.0",
+    "hash": "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+   },
+   "game": "eight-ranks",
+   "tier": "hand",
+   "config": {
+    "seats": 3,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 2401
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-eight-ranks-3-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 2404
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.5,
+     "s2": 0.1,
+     "s3": 0.4
+    },
+    "baseWinShare": 0.333,
+    "tieRate": 0,
+    "answers": {
+     "mean": 185.5,
+     "min": 97,
+     "max": 220
+    },
+    "turns": {
+     "mean": 92.5,
+     "min": 46,
+     "max": 112
+    },
+    "slotWins": {
+     "rank-4": {
+      "n": 30,
+      "wins": 10
+     },
+     "rank-7": {
+      "n": 28,
+      "wins": 9
+     },
+     "rank-2": {
+      "n": 29,
+      "wins": 10
+     },
+     "rank-3": {
+      "n": 28,
+      "wins": 10
+     },
+     "rank-5": {
+      "n": 30,
+      "wins": 10
+     },
+     "rank-1": {
+      "n": 30,
+      "wins": 10
+     },
+     "rank-6": {
+      "n": 28,
+      "wins": 10
+     }
+    },
+    "choices": {
+     "rank-4": 156,
+     "rank-5": 101,
+     "rank-7": 69,
+     "rank-1": 303,
+     "rank-2": 110,
+     "rank-3": 126,
+     "rank-6": 60
+    },
+    "ruleFires": {
+     "R1": 206,
+     "R2": 206,
+     "R3": 103,
+     "R4": 1850,
+     "R5": 1850,
+     "R6": 925,
+     "R7": 925,
+     "R8": 700,
+     "R9": 169,
+     "R10": 206,
+     "R11": 103
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "eight-ranks-4-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.eight-ranks",
+    "version": "0.1.0",
+    "hash": "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+   },
+   "game": "eight-ranks",
+   "tier": "hand",
+   "config": {
+    "seats": 4,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 6000
+       },
+       "findings": [
+        "add4c6c38aa2"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-eight-ranks-4-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 6002
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "add4c6c38aa2",
+     "band": "observation",
+     "kind": "component.win-association",
+     "title": "Seats that chose rank-8 won 18.9% of the time (baseline 25%), 302 seat-games, random bots",
+     "detail": "An association in bot play, not a cause: strong players may pick it, or it may be strong. It may be intended.",
+     "rules": [],
+     "strength": {
+      "n": 302,
+      "z": -2.5
+     },
+     "evidence": [
+      {
+       "kind": "stat",
+       "label": "wins after choosing rank-8",
+       "value": 0.18874172185430463,
+       "n": 302,
+       "baseline": 0.25
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.2,
+     "s2": 0.29,
+     "s3": 0.28,
+     "s4": 0.23
+    },
+    "baseWinShare": 0.25,
+    "tieRate": 0,
+    "answers": {
+     "mean": 152.5,
+     "min": 76,
+     "max": 239
+    },
+    "turns": {
+     "mean": 76.3,
+     "min": 37,
+     "max": 119
+    },
+    "slotWins": {
+     "rank-1": {
+      "n": 398,
+      "wins": 100
+     },
+     "rank-4": {
+      "n": 364,
+      "wins": 96
+     },
+     "rank-5": {
+      "n": 363,
+      "wins": 93
+     },
+     "rank-7": {
+      "n": 294,
+      "wins": 87
+     },
+     "rank-6": {
+      "n": 264,
+      "wins": 76
+     },
+     "rank-3": {
+      "n": 368,
+      "wins": 93
+     },
+     "rank-2": {
+      "n": 355,
+      "wins": 90
+     },
+     "rank-8": {
+      "n": 302,
+      "wins": 57
+     }
+    },
+    "choices": {
+     "rank-1": 2280,
+     "rank-7": 549,
+     "rank-5": 966,
+     "rank-3": 981,
+     "rank-4": 940,
+     "rank-6": 440,
+     "rank-2": 929,
+     "rank-8": 541
+    },
+    "ruleFires": {
+     "R1": 1662,
+     "R2": 1662,
+     "R3": 831,
+     "R4": 15252,
+     "R5": 15252,
+     "R6": 7626,
+     "R8": 5596,
+     "R7": 7626,
+     "R9": 1664,
+     "R10": 1662,
+     "R11": 831
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "eight-ranks-4-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.eight-ranks",
+    "version": "0.1.0",
+    "hash": "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+   },
+   "game": "eight-ranks",
+   "tier": "hand",
+   "config": {
+    "seats": 4,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 2334
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-eight-ranks-4-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 2338
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.2,
+     "s2": 0.2,
+     "s3": 0.4,
+     "s4": 0.2
+    },
+    "baseWinShare": 0.25,
+    "tieRate": 0,
+    "answers": {
+     "mean": 192.4,
+     "min": 164,
+     "max": 238
+    },
+    "turns": {
+     "mean": 93.9,
+     "min": 80,
+     "max": 115
+    },
+    "slotWins": {
+     "rank-1": {
+      "n": 40,
+      "wins": 10
+     },
+     "rank-3": {
+      "n": 38,
+      "wins": 9
+     },
+     "rank-4": {
+      "n": 40,
+      "wins": 10
+     },
+     "rank-6": {
+      "n": 30,
+      "wins": 8
+     },
+     "rank-5": {
+      "n": 39,
+      "wins": 10
+     },
+     "rank-2": {
+      "n": 39,
+      "wins": 10
+     },
+     "rank-7": {
+      "n": 35,
+      "wins": 10
+     },
+     "rank-8": {
+      "n": 1,
+      "wins": 0
+     }
+    },
+    "choices": {
+     "rank-1": 288,
+     "rank-2": 120,
+     "rank-3": 118,
+     "rank-4": 158,
+     "rank-7": 67,
+     "rank-6": 61,
+     "rank-5": 126,
+     "rank-8": 1
+    },
+    "ruleFires": {
+     "R1": 202,
+     "R2": 202,
+     "R3": 101,
+     "R4": 1878,
+     "R5": 1878,
+     "R6": 939,
+     "R8": 713,
+     "R9": 175,
+     "R7": 939,
+     "R10": 202,
+     "R11": 101
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "eight-ranks-fidelity-self",
+   "kind": "fidelity",
+   "pack": {
+    "id": "ldx.eight-ranks",
+    "version": "0.1.0",
+    "hash": "55b875629f4a906eb6a2ab4adca9f99d43f2e891843d2672fdcc35c3e95c8f4f"
+   },
+   "game": "eight-ranks",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 10,
+    "against": "ldx.eight-ranks"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "fidelity",
+       "pass": true,
+       "metrics": {
+        "agreed": 10,
+        "positions": 930
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "hundred-four-2-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.hundred-four",
+    "version": "0.1.0",
+    "hash": "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+   },
+   "game": "hundred-four",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 14504
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-hundred-four-2-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 14505
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.49,
+     "s2": 0.51
+    },
+    "baseWinShare": 0.5,
+    "tieRate": 0,
+    "answers": {
+     "mean": 135.1,
+     "min": 71,
+     "max": 198
+    },
+    "turns": {
+     "mean": 113,
+     "min": 60,
+     "max": 160
+    },
+    "slotWins": {
+     "card-31": {
+      "n": 79,
+      "wins": 44
+     },
+     "card-43": {
+      "n": 81,
+      "wins": 38
+     },
+     "card-88": {
+      "n": 79,
+      "wins": 37
+     },
+     "card-64": {
+      "n": 85,
+      "wins": 44
+     },
+     "card-4": {
+      "n": 90,
+      "wins": 41
+     },
+     "card-87": {
+      "n": 89,
+      "wins": 42
+     },
+     "card-84": {
+      "n": 88,
+      "wins": 54
+     },
+     "card-57": {
+      "n": 85,
+      "wins": 43
+     },
+     "card-56": {
+      "n": 98,
+      "wins": 46
+     },
+     "card-6": {
+      "n": 85,
+      "wins": 38
+     },
+     "card-20": {
+      "n": 85,
+      "wins": 39
+     },
+     "card-42": {
+      "n": 73,
+      "wins": 36
+     },
+     "card-12": {
+      "n": 97,
+      "wins": 43
+     },
+     "card-30": {
+      "n": 73,
+      "wins": 34
+     },
+     "card-76": {
+      "n": 89,
+      "wins": 50
+     },
+     "card-75": {
+      "n": 79,
+      "wins": 43
+     },
+     "card-69": {
+      "n": 86,
+      "wins": 39
+     },
+     "card-71": {
+      "n": 91,
+      "wins": 47
+     },
+     "card-24": {
+      "n": 89,
+      "wins": 42
+     },
+     "card-16": {
+      "n": 87,
+      "wins": 43
+     },
+     "card-99": {
+      "n": 91,
+      "wins": 50
+     },
+     "card-65": {
+      "n": 77,
+      "wins": 37
+     },
+     "card-14": {
+      "n": 84,
+      "wins": 44
+     },
+     "card-101": {
+      "n": 81,
+      "wins": 43
+     },
+     "card-83": {
+      "n": 98,
+      "wins": 49
+     },
+     "card-34": {
+      "n": 86,
+      "wins": 40
+     },
+     "card-26": {
+      "n": 78,
+      "wins": 39
+     },
+     "card-10": {
+      "n": 89,
+      "wins": 43
+     },
+     "card-73": {
+      "n": 87,
+      "wins": 40
+     },
+     "card-53": {
+      "n": 95,
+      "wins": 49
+     },
+     "card-23": {
+      "n": 102,
+      "wins": 55
+     },
+     "card-21": {
+      "n": 79,
+      "wins": 41
+     },
+     "card-51": {
+      "n": 80,
+      "wins": 38
+     },
+     "card-72": {
+      "n": 89,
+      "wins": 35
+     },
+     "card-40": {
+      "n": 97,
+      "wins": 47
+     },
+     "card-96": {
+      "n": 80,
+      "wins": 44
+     },
+     "card-74": {
+      "n": 86,
+      "wins": 40
+     },
+     "card-5": {
+      "n": 92,
+      "wins": 36
+     },
+     "card-46": {
+      "n": 78,
+      "wins": 44
+     },
+     "card-17": {
+      "n": 76,
+      "wins": 35
+     },
+     "card-85": {
+      "n": 89,
+      "wins": 45
+     },
+     "card-63": {
+      "n": 83,
+      "wins": 44
+     },
+     "card-89": {
+      "n": 89,
+      "wins": 45
+     },
+     "card-58": {
+      "n": 73,
+      "wins": 37
+     },
+     "card-79": {
+      "n": 96,
+      "wins": 45
+     },
+     "card-36": {
+      "n": 88,
+      "wins": 50
+     },
+     "card-68": {
+      "n": 90,
+      "wins": 52
+     },
+     "card-11": {
+      "n": 85,
+      "wins": 39
+     },
+     "card-55": {
+      "n": 91,
+      "wins": 51
+     },
+     "card-61": {
+      "n": 89,
+      "wins": 46
+     },
+     "card-82": {
+      "n": 87,
+      "wins": 45
+     },
+     "card-27": {
+      "n": 86,
+      "wins": 34
+     },
+     "card-41": {
+      "n": 98,
+      "wins": 49
+     },
+     "card-13": {
+      "n": 80,
+      "wins": 39
+     },
+     "card-49": {
+      "n": 75,
+      "wins": 33
+     },
+     "card-66": {
+      "n": 95,
+      "wins": 53
+     },
+     "card-100": {
+      "n": 83,
+      "wins": 40
+     },
+     "card-91": {
+      "n": 77,
+      "wins": 40
+     },
+     "card-97": {
+      "n": 92,
+      "wins": 48
+     },
+     "card-70": {
+      "n": 80,
+      "wins": 47
+     },
+     "card-54": {
+      "n": 107,
+      "wins": 52
+     },
+     "card-9": {
+      "n": 92,
+      "wins": 44
+     },
+     "card-103": {
+      "n": 91,
+      "wins": 44
+     },
+     "card-47": {
+      "n": 85,
+      "wins": 43
+     },
+     "card-18": {
+      "n": 92,
+      "wins": 43
+     },
+     "card-8": {
+      "n": 77,
+      "wins": 35
+     },
+     "card-86": {
+      "n": 74,
+      "wins": 44
+     },
+     "card-98": {
+      "n": 86,
+      "wins": 47
+     },
+     "card-35": {
+      "n": 77,
+      "wins": 38
+     },
+     "card-32": {
+      "n": 85,
+      "wins": 46
+     },
+     "card-77": {
+      "n": 89,
+      "wins": 53
+     },
+     "card-95": {
+      "n": 87,
+      "wins": 47
+     },
+     "card-39": {
+      "n": 90,
+      "wins": 44
+     },
+     "card-80": {
+      "n": 93,
+      "wins": 48
+     },
+     "card-19": {
+      "n": 89,
+      "wins": 45
+     },
+     "card-33": {
+      "n": 83,
+      "wins": 43
+     },
+     "card-78": {
+      "n": 91,
+      "wins": 44
+     },
+     "card-93": {
+      "n": 85,
+      "wins": 44
+     },
+     "card-67": {
+      "n": 88,
+      "wins": 44
+     },
+     "card-92": {
+      "n": 93,
+      "wins": 53
+     },
+     "card-50": {
+      "n": 83,
+      "wins": 40
+     },
+     "card-45": {
+      "n": 95,
+      "wins": 48
+     },
+     "card-44": {
+      "n": 89,
+      "wins": 45
+     },
+     "card-7": {
+      "n": 81,
+      "wins": 34
+     },
+     "card-102": {
+      "n": 97,
+      "wins": 50
+     },
+     "card-3": {
+      "n": 81,
+      "wins": 39
+     },
+     "card-104": {
+      "n": 86,
+      "wins": 47
+     },
+     "card-48": {
+      "n": 80,
+      "wins": 44
+     },
+     "card-52": {
+      "n": 92,
+      "wins": 49
+     },
+     "card-25": {
+      "n": 92,
+      "wins": 39
+     },
+     "card-37": {
+      "n": 84,
+      "wins": 39
+     },
+     "card-29": {
+      "n": 75,
+      "wins": 40
+     },
+     "card-15": {
+      "n": 92,
+      "wins": 43
+     },
+     "card-94": {
+      "n": 84,
+      "wins": 42
+     },
+     "card-60": {
+      "n": 77,
+      "wins": 41
+     },
+     "card-62": {
+      "n": 77,
+      "wins": 40
+     },
+     "card-59": {
+      "n": 87,
+      "wins": 43
+     },
+     "card-22": {
+      "n": 81,
+      "wins": 38
+     },
+     "card-28": {
+      "n": 88,
+      "wins": 46
+     },
+     "card-2": {
+      "n": 67,
+      "wins": 32
+     },
+     "card-38": {
+      "n": 82,
+      "wins": 43
+     },
+     "card-81": {
+      "n": 86,
+      "wins": 37
+     },
+     "card-1": {
+      "n": 79,
+      "wins": 32
+     },
+     "card-90": {
+      "n": 83,
+      "wins": 39
+     }
+    },
+    "choices": {
+     "card-31": 98,
+     "card-100": 110,
+     "card-43": 103,
+     "card-75": 97,
+     "card-88": 105,
+     "card-91": 98,
+     "card-64": 105,
+     "card-97": 112,
+     "card-4": 115,
+     "card-74": 104,
+     "card-87": 115,
+     "card-70": 98,
+     "card-84": 111,
+     "card-36": 111,
+     "card-57": 107,
+     "card-54": 137,
+     "card-56": 120,
+     "card-9": 111,
+     "card-6": 114,
+     "card-103": 116,
+     "card-46": 102,
+     "card-47": 104,
+     "card-20": 107,
+     "card-42": 85,
+     "card-18": 120,
+     "card-12": 125,
+     "card-30": 90,
+     "card-8": 104,
+     "card-76": 111,
+     "card-86": 88,
+     "card-98": 116,
+     "card-69": 114,
+     "card-35": 101,
+     "card-71": 115,
+     "card-24": 112,
+     "card-32": 103,
+     "card-16": 103,
+     "card-77": 111,
+     "card-99": 114,
+     "card-63": 103,
+     "card-65": 101,
+     "card-14": 117,
+     "card-61": 113,
+     "card-101": 107,
+     "card-79": 129,
+     "card-58": 80,
+     "card-83": 120,
+     "card-34": 113,
+     "card-26": 98,
+     "card-10": 120,
+     "card-95": 109,
+     "card-73": 108,
+     "card-39": 111,
+     "card-53": 124,
+     "card-80": 120,
+     "card-23": 124,
+     "card-41": 136,
+     "card-21": 97,
+     "card-51": 94,
+     "card-19": 113,
+     "card-72": 120,
+     "card-40": 122,
+     "card-96": 101,
+     "card-33": 107,
+     "card-5": 107,
+     "card-78": 109,
+     "card-93": 102,
+     "card-67": 111,
+     "card-17": 97,
+     "card-92": 117,
+     "card-85": 113,
+     "card-50": 107,
+     "card-89": 123,
+     "card-45": 122,
+     "card-68": 116,
+     "card-11": 105,
+     "card-55": 110,
+     "card-82": 111,
+     "card-44": 116,
+     "card-27": 110,
+     "card-7": 101,
+     "card-13": 100,
+     "card-49": 99,
+     "card-102": 130,
+     "card-3": 99,
+     "card-66": 122,
+     "card-94": 105,
+     "card-104": 111,
+     "card-48": 95,
+     "card-52": 122,
+     "card-62": 94,
+     "card-59": 106,
+     "card-25": 115,
+     "card-22": 106,
+     "card-37": 103,
+     "card-29": 92,
+     "card-28": 114,
+     "card-15": 116,
+     "card-2": 80,
+     "card-60": 101,
+     "card-38": 109,
+     "card-81": 99,
+     "card-1": 101,
+     "card-90": 105
+    },
+    "ruleFires": {
+     "R1": 2260,
+     "R2": 5650,
+     "R3": 11300,
+     "R6": 6627,
+     "R4": 18182,
+     "R5": 9091,
+     "R7": 565,
+     "R8": 565
+    }
+   },
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Placing cards: rule 3 (card too low)",
+     "question": "Who chooses the row when a card is lower than every row?",
+     "readings": [
+      {
+       "id": "player-chooses",
+       "text": "Its player"
+      },
+      {
+       "id": "fewest-heads",
+       "text": "Automatically the row with fewest penalty points"
+      }
+     ],
+     "decision": {
+      "choice": "player-chooses",
+      "by": "answer-key",
+      "reason": "A card lower than every row: its player chooses which row to take."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "Placing cards: rule 3 (card too low)",
+     "question": "When is that row chosen?",
+     "readings": [
+      {
+       "id": "after-reveal",
+       "text": "When the card is placed"
+      },
+      {
+       "id": "before-reveal",
+       "text": "Before cards are revealed"
+      }
+     ],
+     "decision": {
+      "choice": "after-reveal",
+      "by": "answer-key",
+      "reason": "The row is chosen when that card is placed, after all cards are revealed, in placing order."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "End of the game (66 points)",
+     "question": "When does the game end?",
+     "readings": [
+      {
+       "id": "end-of-round",
+       "text": "At the end of the round where 66 is reached"
+      },
+      {
+       "id": "immediately",
+       "text": "As soon as 66 is reached"
+      }
+     ],
+     "decision": {
+      "choice": "end-of-round",
+      "by": "answer-key",
+      "reason": "The game ends at the end of the round in which a seat reaches 66 or more; lowest total wins, ties share."
+     }
+    }
+   ]
+  },
+  {
+   "id": "hundred-four-2-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.hundred-four",
+    "version": "0.1.0",
+    "hash": "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+   },
+   "game": "hundred-four",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 18696
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-hundred-four-2-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 18699
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.2,
+     "s2": 0.8
+    },
+    "baseWinShare": 0.5,
+    "tieRate": 0,
+    "answers": {
+     "mean": 175.4,
+     "min": 123,
+     "max": 222
+    },
+    "turns": {
+     "mean": 144,
+     "min": 100,
+     "max": 180
+    },
+    "slotWins": {
+     "card-91": {
+      "n": 7,
+      "wins": 2
+     },
+     "card-96": {
+      "n": 9,
+      "wins": 5
+     },
+     "card-38": {
+      "n": 12,
+      "wins": 5
+     },
+     "card-4": {
+      "n": 12,
+      "wins": 7
+     },
+     "card-40": {
+      "n": 10,
+      "wins": 4
+     },
+     "card-88": {
+      "n": 10,
+      "wins": 6
+     },
+     "card-64": {
+      "n": 12,
+      "wins": 6
+     },
+     "card-58": {
+      "n": 12,
+      "wins": 6
+     },
+     "card-76": {
+      "n": 12,
+      "wins": 4
+     },
+     "card-47": {
+      "n": 13,
+      "wins": 8
+     },
+     "card-104": {
+      "n": 7,
+      "wins": 5
+     },
+     "card-100": {
+      "n": 10,
+      "wins": 6
+     },
+     "card-3": {
+      "n": 7,
+      "wins": 2
+     },
+     "card-55": {
+      "n": 13,
+      "wins": 8
+     },
+     "card-28": {
+      "n": 10,
+      "wins": 4
+     },
+     "card-50": {
+      "n": 11,
+      "wins": 6
+     },
+     "card-82": {
+      "n": 9,
+      "wins": 4
+     },
+     "card-16": {
+      "n": 15,
+      "wins": 7
+     },
+     "card-43": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-97": {
+      "n": 11,
+      "wins": 4
+     },
+     "card-25": {
+      "n": 9,
+      "wins": 5
+     },
+     "card-59": {
+      "n": 13,
+      "wins": 7
+     },
+     "card-101": {
+      "n": 11,
+      "wins": 5
+     },
+     "card-78": {
+      "n": 13,
+      "wins": 6
+     },
+     "card-27": {
+      "n": 12,
+      "wins": 6
+     },
+     "card-53": {
+      "n": 7,
+      "wins": 3
+     },
+     "card-17": {
+      "n": 9,
+      "wins": 5
+     },
+     "card-85": {
+      "n": 12,
+      "wins": 6
+     },
+     "card-54": {
+      "n": 9,
+      "wins": 5
+     },
+     "card-95": {
+      "n": 8,
+      "wins": 4
+     },
+     "card-1": {
+      "n": 8,
+      "wins": 3
+     },
+     "card-90": {
+      "n": 11,
+      "wins": 6
+     },
+     "card-9": {
+      "n": 10,
+      "wins": 5
+     },
+     "card-46": {
+      "n": 11,
+      "wins": 5
+     },
+     "card-24": {
+      "n": 15,
+      "wins": 6
+     },
+     "card-45": {
+      "n": 8,
+      "wins": 2
+     },
+     "card-33": {
+      "n": 11,
+      "wins": 3
+     },
+     "card-41": {
+      "n": 11,
+      "wins": 4
+     },
+     "card-23": {
+      "n": 10,
+      "wins": 3
+     },
+     "card-6": {
+      "n": 10,
+      "wins": 5
+     },
+     "card-61": {
+      "n": 12,
+      "wins": 6
+     },
+     "card-26": {
+      "n": 9,
+      "wins": 5
+     },
+     "card-51": {
+      "n": 12,
+      "wins": 5
+     },
+     "card-79": {
+      "n": 10,
+      "wins": 2
+     },
+     "card-83": {
+      "n": 8,
+      "wins": 4
+     },
+     "card-62": {
+      "n": 13,
+      "wins": 7
+     },
+     "card-7": {
+      "n": 10,
+      "wins": 4
+     },
+     "card-68": {
+      "n": 11,
+      "wins": 6
+     },
+     "card-13": {
+      "n": 11,
+      "wins": 3
+     },
+     "card-86": {
+      "n": 9,
+      "wins": 5
+     },
+     "card-42": {
+      "n": 8,
+      "wins": 3
+     },
+     "card-21": {
+      "n": 10,
+      "wins": 8
+     },
+     "card-30": {
+      "n": 9,
+      "wins": 6
+     },
+     "card-94": {
+      "n": 12,
+      "wins": 7
+     },
+     "card-36": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-77": {
+      "n": 11,
+      "wins": 6
+     },
+     "card-37": {
+      "n": 10,
+      "wins": 6
+     },
+     "card-2": {
+      "n": 11,
+      "wins": 7
+     },
+     "card-75": {
+      "n": 12,
+      "wins": 6
+     },
+     "card-93": {
+      "n": 10,
+      "wins": 5
+     },
+     "card-56": {
+      "n": 12,
+      "wins": 7
+     },
+     "card-71": {
+      "n": 11,
+      "wins": 7
+     },
+     "card-12": {
+      "n": 9,
+      "wins": 4
+     },
+     "card-5": {
+      "n": 12,
+      "wins": 6
+     },
+     "card-20": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-18": {
+      "n": 9,
+      "wins": 4
+     },
+     "card-63": {
+      "n": 10,
+      "wins": 5
+     },
+     "card-39": {
+      "n": 14,
+      "wins": 8
+     },
+     "card-102": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-31": {
+      "n": 11,
+      "wins": 6
+     },
+     "card-15": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-19": {
+      "n": 11,
+      "wins": 8
+     },
+     "card-92": {
+      "n": 12,
+      "wins": 6
+     },
+     "card-10": {
+      "n": 11,
+      "wins": 6
+     },
+     "card-49": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-72": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-52": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-67": {
+      "n": 11,
+      "wins": 5
+     },
+     "card-44": {
+      "n": 11,
+      "wins": 7
+     },
+     "card-66": {
+      "n": 12,
+      "wins": 7
+     },
+     "card-34": {
+      "n": 10,
+      "wins": 4
+     },
+     "card-74": {
+      "n": 11,
+      "wins": 4
+     },
+     "card-84": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-32": {
+      "n": 11,
+      "wins": 4
+     },
+     "card-89": {
+      "n": 9,
+      "wins": 5
+     },
+     "card-65": {
+      "n": 13,
+      "wins": 6
+     },
+     "card-35": {
+      "n": 15,
+      "wins": 8
+     },
+     "card-57": {
+      "n": 8,
+      "wins": 4
+     },
+     "card-81": {
+      "n": 10,
+      "wins": 4
+     },
+     "card-60": {
+      "n": 10,
+      "wins": 6
+     },
+     "card-98": {
+      "n": 11,
+      "wins": 4
+     },
+     "card-22": {
+      "n": 11,
+      "wins": 7
+     },
+     "card-87": {
+      "n": 12,
+      "wins": 7
+     },
+     "card-80": {
+      "n": 5,
+      "wins": 3
+     },
+     "card-70": {
+      "n": 7,
+      "wins": 3
+     },
+     "card-73": {
+      "n": 9,
+      "wins": 5
+     },
+     "card-8": {
+      "n": 8,
+      "wins": 5
+     },
+     "card-14": {
+      "n": 7,
+      "wins": 5
+     },
+     "card-48": {
+      "n": 5,
+      "wins": 4
+     },
+     "card-29": {
+      "n": 10,
+      "wins": 4
+     },
+     "card-11": {
+      "n": 10,
+      "wins": 3
+     },
+     "card-103": {
+      "n": 9,
+      "wins": 3
+     },
+     "card-99": {
+      "n": 9,
+      "wins": 5
+     },
+     "card-69": {
+      "n": 6,
+      "wins": 3
+     }
+    },
+    "choices": {
+     "card-91": 11,
+     "card-54": 13,
+     "card-96": 14,
+     "card-86": 11,
+     "card-38": 15,
+     "card-42": 11,
+     "card-4": 16,
+     "card-21": 13,
+     "card-40": 12,
+     "card-30": 9,
+     "card-88": 15,
+     "card-41": 19,
+     "card-64": 14,
+     "card-94": 16,
+     "card-58": 15,
+     "card-16": 21,
+     "card-76": 19,
+     "card-36": 13,
+     "card-47": 19,
+     "card-77": 14,
+     "card-104": 9,
+     "card-37": 16,
+     "card-100": 12,
+     "card-3": 10,
+     "card-85": 16,
+     "card-55": 19,
+     "card-2": 14,
+     "card-28": 16,
+     "card-75": 17,
+     "card-26": 10,
+     "card-50": 15,
+     "card-68": 15,
+     "card-82": 18,
+     "card-27": 15,
+     "card-93": 15,
+     "card-43": 12,
+     "card-56": 13,
+     "card-97": 18,
+     "card-71": 17,
+     "card-12": 12,
+     "card-25": 11,
+     "card-59": 18,
+     "card-101": 15,
+     "card-24": 19,
+     "card-78": 19,
+     "card-23": 14,
+     "card-13": 16,
+     "card-53": 8,
+     "card-5": 17,
+     "card-17": 11,
+     "card-20": 11,
+     "card-33": 15,
+     "card-18": 10,
+     "card-63": 13,
+     "card-95": 8,
+     "card-39": 21,
+     "card-1": 11,
+     "card-90": 14,
+     "card-46": 14,
+     "card-9": 12,
+     "card-102": 10,
+     "card-31": 17,
+     "card-15": 10,
+     "card-45": 10,
+     "card-19": 18,
+     "card-92": 17,
+     "card-10": 12,
+     "card-6": 19,
+     "card-49": 10,
+     "card-61": 16,
+     "card-72": 11,
+     "card-51": 14,
+     "card-79": 14,
+     "card-52": 12,
+     "card-83": 11,
+     "card-67": 15,
+     "card-62": 18,
+     "card-44": 13,
+     "card-7": 11,
+     "card-66": 15,
+     "card-34": 14,
+     "card-22": 13,
+     "card-60": 13,
+     "card-87": 21,
+     "card-74": 15,
+     "card-84": 10,
+     "card-81": 15,
+     "card-32": 14,
+     "card-89": 13,
+     "card-65": 18,
+     "card-80": 6,
+     "card-35": 19,
+     "card-57": 10,
+     "card-70": 9,
+     "card-98": 13,
+     "card-73": 14,
+     "card-8": 10,
+     "card-48": 6,
+     "card-14": 8,
+     "card-29": 14,
+     "card-11": 17,
+     "card-103": 13,
+     "card-99": 15,
+     "card-69": 11
+    },
+    "ruleFires": {
+     "R1": 288,
+     "R2": 720,
+     "R3": 1440,
+     "R4": 2252,
+     "R5": 1126,
+     "R6": 942,
+     "R7": 72,
+     "R8": 72
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "hundred-four-6-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.hundred-four",
+    "version": "0.1.0",
+    "hash": "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+   },
+   "game": "hundred-four",
+   "tier": "hand",
+   "config": {
+    "seats": 6,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 44243
+       },
+       "findings": [
+        "98168c026d48"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-hundred-four-6-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 44244
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "98168c026d48",
+     "band": "observation",
+     "kind": "balance.seat-order",
+     "title": "Seat 6 of 6 won 28% of games (17% if seat order made no difference), random bots",
+     "rules": [],
+     "strength": {
+      "n": 100,
+      "z": 2.9
+     },
+     "evidence": [
+      {
+       "kind": "stat",
+       "label": "wins for seat s6",
+       "value": 0.28,
+       "n": 100,
+       "baseline": 0.17
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.15,
+     "s2": 0.17,
+     "s3": 0.13,
+     "s4": 0.11,
+     "s5": 0.18,
+     "s6": 0.28
+    },
+    "baseWinShare": 0.17,
+    "tieRate": 0.02,
+    "answers": {
+     "mean": 232.4,
+     "min": 135,
+     "max": 275
+    },
+    "turns": {
+     "mean": 206.4,
+     "min": 120,
+     "max": 240
+    },
+    "slotWins": {
+     "card-45": {
+      "n": 187,
+      "wins": 34
+     },
+     "card-90": {
+      "n": 175,
+      "wins": 33
+     },
+     "card-79": {
+      "n": 162,
+      "wins": 29
+     },
+     "card-100": {
+      "n": 180,
+      "wins": 39
+     },
+     "card-94": {
+      "n": 178,
+      "wins": 35
+     },
+     "card-97": {
+      "n": 154,
+      "wins": 21
+     },
+     "card-71": {
+      "n": 161,
+      "wins": 27
+     },
+     "card-44": {
+      "n": 167,
+      "wins": 30
+     },
+     "card-85": {
+      "n": 169,
+      "wins": 37
+     },
+     "card-88": {
+      "n": 167,
+      "wins": 21
+     },
+     "card-49": {
+      "n": 181,
+      "wins": 34
+     },
+     "card-104": {
+      "n": 166,
+      "wins": 23
+     },
+     "card-66": {
+      "n": 180,
+      "wins": 32
+     },
+     "card-1": {
+      "n": 162,
+      "wins": 24
+     },
+     "card-28": {
+      "n": 172,
+      "wins": 29
+     },
+     "card-21": {
+      "n": 176,
+      "wins": 28
+     },
+     "card-5": {
+      "n": 164,
+      "wins": 20
+     },
+     "card-40": {
+      "n": 169,
+      "wins": 31
+     },
+     "card-29": {
+      "n": 171,
+      "wins": 32
+     },
+     "card-55": {
+      "n": 169,
+      "wins": 27
+     },
+     "card-30": {
+      "n": 174,
+      "wins": 32
+     },
+     "card-31": {
+      "n": 169,
+      "wins": 29
+     },
+     "card-78": {
+      "n": 169,
+      "wins": 26
+     },
+     "card-82": {
+      "n": 178,
+      "wins": 24
+     },
+     "card-65": {
+      "n": 180,
+      "wins": 32
+     },
+     "card-69": {
+      "n": 182,
+      "wins": 24
+     },
+     "card-19": {
+      "n": 166,
+      "wins": 29
+     },
+     "card-27": {
+      "n": 184,
+      "wins": 27
+     },
+     "card-32": {
+      "n": 176,
+      "wins": 28
+     },
+     "card-7": {
+      "n": 175,
+      "wins": 22
+     },
+     "card-52": {
+      "n": 196,
+      "wins": 40
+     },
+     "card-36": {
+      "n": 170,
+      "wins": 34
+     },
+     "card-103": {
+      "n": 174,
+      "wins": 28
+     },
+     "card-8": {
+      "n": 177,
+      "wins": 27
+     },
+     "card-63": {
+      "n": 182,
+      "wins": 35
+     },
+     "card-51": {
+      "n": 182,
+      "wins": 35
+     },
+     "card-41": {
+      "n": 183,
+      "wins": 31
+     },
+     "card-73": {
+      "n": 174,
+      "wins": 26
+     },
+     "card-47": {
+      "n": 184,
+      "wins": 30
+     },
+     "card-58": {
+      "n": 165,
+      "wins": 29
+     },
+     "card-91": {
+      "n": 182,
+      "wins": 28
+     },
+     "card-17": {
+      "n": 182,
+      "wins": 31
+     },
+     "card-34": {
+      "n": 183,
+      "wins": 33
+     },
+     "card-64": {
+      "n": 171,
+      "wins": 34
+     },
+     "card-9": {
+      "n": 176,
+      "wins": 25
+     },
+     "card-3": {
+      "n": 164,
+      "wins": 17
+     },
+     "card-25": {
+      "n": 189,
+      "wins": 34
+     },
+     "card-57": {
+      "n": 182,
+      "wins": 30
+     },
+     "card-75": {
+      "n": 177,
+      "wins": 24
+     },
+     "card-67": {
+      "n": 160,
+      "wins": 26
+     },
+     "card-83": {
+      "n": 182,
+      "wins": 35
+     },
+     "card-59": {
+      "n": 194,
+      "wins": 26
+     },
+     "card-38": {
+      "n": 180,
+      "wins": 38
+     },
+     "card-22": {
+      "n": 179,
+      "wins": 36
+     },
+     "card-77": {
+      "n": 191,
+      "wins": 38
+     },
+     "card-89": {
+      "n": 176,
+      "wins": 37
+     },
+     "card-39": {
+      "n": 170,
+      "wins": 30
+     },
+     "card-14": {
+      "n": 165,
+      "wins": 35
+     },
+     "card-81": {
+      "n": 174,
+      "wins": 24
+     },
+     "card-4": {
+      "n": 168,
+      "wins": 27
+     },
+     "card-23": {
+      "n": 165,
+      "wins": 35
+     },
+     "card-74": {
+      "n": 180,
+      "wins": 29
+     },
+     "card-50": {
+      "n": 162,
+      "wins": 22
+     },
+     "card-24": {
+      "n": 184,
+      "wins": 43
+     },
+     "card-42": {
+      "n": 179,
+      "wins": 34
+     },
+     "card-80": {
+      "n": 172,
+      "wins": 25
+     },
+     "card-84": {
+      "n": 182,
+      "wins": 25
+     },
+     "card-2": {
+      "n": 191,
+      "wins": 29
+     },
+     "card-60": {
+      "n": 188,
+      "wins": 29
+     },
+     "card-93": {
+      "n": 178,
+      "wins": 26
+     },
+     "card-6": {
+      "n": 176,
+      "wins": 27
+     },
+     "card-72": {
+      "n": 180,
+      "wins": 26
+     },
+     "card-26": {
+      "n": 170,
+      "wins": 30
+     },
+     "card-87": {
+      "n": 172,
+      "wins": 22
+     },
+     "card-10": {
+      "n": 185,
+      "wins": 27
+     },
+     "card-11": {
+      "n": 174,
+      "wins": 25
+     },
+     "card-33": {
+      "n": 169,
+      "wins": 34
+     },
+     "card-96": {
+      "n": 179,
+      "wins": 32
+     },
+     "card-54": {
+      "n": 177,
+      "wins": 38
+     },
+     "card-99": {
+      "n": 176,
+      "wins": 21
+     },
+     "card-76": {
+      "n": 188,
+      "wins": 39
+     },
+     "card-35": {
+      "n": 172,
+      "wins": 34
+     },
+     "card-43": {
+      "n": 173,
+      "wins": 24
+     },
+     "card-16": {
+      "n": 185,
+      "wins": 33
+     },
+     "card-12": {
+      "n": 181,
+      "wins": 35
+     },
+     "card-68": {
+      "n": 168,
+      "wins": 28
+     },
+     "card-102": {
+      "n": 181,
+      "wins": 28
+     },
+     "card-18": {
+      "n": 168,
+      "wins": 27
+     },
+     "card-62": {
+      "n": 171,
+      "wins": 26
+     },
+     "card-70": {
+      "n": 176,
+      "wins": 24
+     },
+     "card-92": {
+      "n": 169,
+      "wins": 33
+     },
+     "card-86": {
+      "n": 173,
+      "wins": 28
+     },
+     "card-46": {
+      "n": 174,
+      "wins": 31
+     },
+     "card-98": {
+      "n": 181,
+      "wins": 27
+     },
+     "card-101": {
+      "n": 171,
+      "wins": 27
+     },
+     "card-13": {
+      "n": 174,
+      "wins": 26
+     },
+     "card-48": {
+      "n": 182,
+      "wins": 32
+     },
+     "card-37": {
+      "n": 168,
+      "wins": 35
+     },
+     "card-20": {
+      "n": 168,
+      "wins": 27
+     },
+     "card-56": {
+      "n": 176,
+      "wins": 29
+     },
+     "card-61": {
+      "n": 174,
+      "wins": 38
+     },
+     "card-95": {
+      "n": 170,
+      "wins": 32
+     },
+     "card-53": {
+      "n": 181,
+      "wins": 30
+     },
+     "card-15": {
+      "n": 176,
+      "wins": 35
+     }
+    },
+    "choices": {
+     "card-45": 211,
+     "card-51": 205,
+     "card-75": 194,
+     "card-54": 199,
+     "card-22": 204,
+     "card-78": 189,
+     "card-90": 202,
+     "card-21": 194,
+     "card-81": 191,
+     "card-66": 202,
+     "card-16": 209,
+     "card-77": 218,
+     "card-79": 183,
+     "card-41": 203,
+     "card-4": 188,
+     "card-2": 209,
+     "card-72": 203,
+     "card-67": 185,
+     "card-100": 195,
+     "card-73": 198,
+     "card-23": 190,
+     "card-57": 203,
+     "card-68": 196,
+     "card-103": 197,
+     "card-94": 194,
+     "card-47": 210,
+     "card-74": 206,
+     "card-26": 198,
+     "card-82": 201,
+     "card-33": 189,
+     "card-97": 181,
+     "card-58": 191,
+     "card-3": 189,
+     "card-42": 200,
+     "card-9": 203,
+     "card-46": 199,
+     "card-71": 181,
+     "card-1": 188,
+     "card-8": 198,
+     "card-104": 191,
+     "card-102": 206,
+     "card-96": 201,
+     "card-44": 184,
+     "card-91": 203,
+     "card-50": 188,
+     "card-99": 205,
+     "card-39": 199,
+     "card-59": 217,
+     "card-85": 186,
+     "card-17": 211,
+     "card-52": 222,
+     "card-11": 197,
+     "card-34": 204,
+     "card-60": 215,
+     "card-88": 191,
+     "card-69": 202,
+     "card-24": 210,
+     "card-87": 193,
+     "card-18": 191,
+     "card-98": 206,
+     "card-49": 201,
+     "card-80": 193,
+     "card-27": 204,
+     "card-64": 193,
+     "card-84": 198,
+     "card-65": 201,
+     "card-7": 199,
+     "card-28": 195,
+     "card-63": 212,
+     "card-89": 198,
+     "card-35": 193,
+     "card-101": 197,
+     "card-5": 190,
+     "card-38": 198,
+     "card-62": 193,
+     "card-13": 195,
+     "card-40": 186,
+     "card-25": 210,
+     "card-92": 192,
+     "card-29": 198,
+     "card-36": 195,
+     "card-48": 200,
+     "card-55": 195,
+     "card-93": 196,
+     "card-76": 207,
+     "card-14": 188,
+     "card-37": 201,
+     "card-86": 188,
+     "card-30": 197,
+     "card-32": 202,
+     "card-6": 195,
+     "card-31": 194,
+     "card-12": 212,
+     "card-70": 197,
+     "card-10": 217,
+     "card-43": 199,
+     "card-19": 188,
+     "card-83": 206,
+     "card-20": 188,
+     "card-56": 201,
+     "card-61": 203,
+     "card-53": 204,
+     "card-95": 201,
+     "card-15": 202
+    },
+    "ruleFires": {
+     "R1": 1376,
+     "R2": 3440,
+     "R3": 6880,
+     "R4": 36088,
+     "R5": 18044,
+     "R6": 7788,
+     "R7": 344,
+     "R8": 344
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "hundred-four-6-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.hundred-four",
+    "version": "0.1.0",
+    "hash": "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+   },
+   "game": "hundred-four",
+   "tier": "hand",
+   "config": {
+    "seats": 6,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 27773
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-hundred-four-6-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 27775
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.3,
+     "s2": 0.1,
+     "s3": 0,
+     "s4": 0.3,
+     "s5": 0.3,
+     "s6": 0
+    },
+    "baseWinShare": 0.167,
+    "tieRate": 0,
+    "answers": {
+     "mean": 255.6,
+     "min": 202,
+     "max": 334
+    },
+    "turns": {
+     "mean": 228,
+     "min": 180,
+     "max": 300
+    },
+    "slotWins": {
+     "card-58": {
+      "n": 21,
+      "wins": 4
+     },
+     "card-89": {
+      "n": 24,
+      "wins": 6
+     },
+     "card-42": {
+      "n": 15,
+      "wins": 4
+     },
+     "card-87": {
+      "n": 22,
+      "wins": 5
+     },
+     "card-103": {
+      "n": 20,
+      "wins": 5
+     },
+     "card-62": {
+      "n": 19,
+      "wins": 5
+     },
+     "card-48": {
+      "n": 13,
+      "wins": 3
+     },
+     "card-18": {
+      "n": 22,
+      "wins": 6
+     },
+     "card-24": {
+      "n": 20,
+      "wins": 4
+     },
+     "card-72": {
+      "n": 18,
+      "wins": 1
+     },
+     "card-59": {
+      "n": 19,
+      "wins": 3
+     },
+     "card-29": {
+      "n": 19,
+      "wins": 5
+     },
+     "card-46": {
+      "n": 24,
+      "wins": 4
+     },
+     "card-100": {
+      "n": 20,
+      "wins": 4
+     },
+     "card-28": {
+      "n": 24,
+      "wins": 5
+     },
+     "card-12": {
+      "n": 20,
+      "wins": 7
+     },
+     "card-76": {
+      "n": 20,
+      "wins": 5
+     },
+     "card-17": {
+      "n": 16,
+      "wins": 4
+     },
+     "card-78": {
+      "n": 19,
+      "wins": 2
+     },
+     "card-15": {
+      "n": 22,
+      "wins": 4
+     },
+     "card-19": {
+      "n": 20,
+      "wins": 4
+     },
+     "card-21": {
+      "n": 23,
+      "wins": 5
+     },
+     "card-97": {
+      "n": 22,
+      "wins": 4
+     },
+     "card-90": {
+      "n": 20,
+      "wins": 3
+     },
+     "card-55": {
+      "n": 18,
+      "wins": 4
+     },
+     "card-22": {
+      "n": 20,
+      "wins": 5
+     },
+     "card-37": {
+      "n": 20,
+      "wins": 3
+     },
+     "card-16": {
+      "n": 24,
+      "wins": 5
+     },
+     "card-26": {
+      "n": 17,
+      "wins": 4
+     },
+     "card-49": {
+      "n": 22,
+      "wins": 3
+     },
+     "card-53": {
+      "n": 24,
+      "wins": 3
+     },
+     "card-71": {
+      "n": 16,
+      "wins": 3
+     },
+     "card-20": {
+      "n": 23,
+      "wins": 4
+     },
+     "card-81": {
+      "n": 19,
+      "wins": 3
+     },
+     "card-5": {
+      "n": 20,
+      "wins": 6
+     },
+     "card-50": {
+      "n": 18,
+      "wins": 2
+     },
+     "card-102": {
+      "n": 21,
+      "wins": 3
+     },
+     "card-13": {
+      "n": 20,
+      "wins": 3
+     },
+     "card-96": {
+      "n": 21,
+      "wins": 4
+     },
+     "card-54": {
+      "n": 15,
+      "wins": 1
+     },
+     "card-14": {
+      "n": 21,
+      "wins": 4
+     },
+     "card-61": {
+      "n": 19,
+      "wins": 4
+     },
+     "card-57": {
+      "n": 20,
+      "wins": 3
+     },
+     "card-9": {
+      "n": 20,
+      "wins": 2
+     },
+     "card-75": {
+      "n": 18,
+      "wins": 3
+     },
+     "card-11": {
+      "n": 21,
+      "wins": 1
+     },
+     "card-2": {
+      "n": 16,
+      "wins": 0
+     },
+     "card-94": {
+      "n": 20,
+      "wins": 2
+     },
+     "card-45": {
+      "n": 17,
+      "wins": 3
+     },
+     "card-77": {
+      "n": 15,
+      "wins": 3
+     },
+     "card-92": {
+      "n": 20,
+      "wins": 1
+     },
+     "card-1": {
+      "n": 21,
+      "wins": 4
+     },
+     "card-40": {
+      "n": 21,
+      "wins": 3
+     },
+     "card-10": {
+      "n": 17,
+      "wins": 3
+     },
+     "card-80": {
+      "n": 21,
+      "wins": 2
+     },
+     "card-67": {
+      "n": 23,
+      "wins": 3
+     },
+     "card-4": {
+      "n": 19,
+      "wins": 3
+     },
+     "card-44": {
+      "n": 24,
+      "wins": 3
+     },
+     "card-31": {
+      "n": 19,
+      "wins": 3
+     },
+     "card-30": {
+      "n": 21,
+      "wins": 2
+     },
+     "card-85": {
+      "n": 19,
+      "wins": 2
+     },
+     "card-88": {
+      "n": 25,
+      "wins": 4
+     },
+     "card-3": {
+      "n": 18,
+      "wins": 2
+     },
+     "card-56": {
+      "n": 21,
+      "wins": 2
+     },
+     "card-7": {
+      "n": 17,
+      "wins": 3
+     },
+     "card-60": {
+      "n": 16,
+      "wins": 1
+     },
+     "card-39": {
+      "n": 22,
+      "wins": 4
+     },
+     "card-23": {
+      "n": 17,
+      "wins": 3
+     },
+     "card-6": {
+      "n": 17,
+      "wins": 1
+     },
+     "card-93": {
+      "n": 19,
+      "wins": 3
+     },
+     "card-79": {
+      "n": 20,
+      "wins": 5
+     },
+     "card-73": {
+      "n": 14,
+      "wins": 3
+     },
+     "card-33": {
+      "n": 23,
+      "wins": 2
+     },
+     "card-47": {
+      "n": 15,
+      "wins": 3
+     },
+     "card-91": {
+      "n": 22,
+      "wins": 4
+     },
+     "card-70": {
+      "n": 20,
+      "wins": 3
+     },
+     "card-51": {
+      "n": 19,
+      "wins": 2
+     },
+     "card-32": {
+      "n": 19,
+      "wins": 3
+     },
+     "card-8": {
+      "n": 20,
+      "wins": 1
+     },
+     "card-41": {
+      "n": 21,
+      "wins": 3
+     },
+     "card-43": {
+      "n": 15,
+      "wins": 2
+     },
+     "card-34": {
+      "n": 17,
+      "wins": 1
+     },
+     "card-99": {
+      "n": 14,
+      "wins": 4
+     },
+     "card-64": {
+      "n": 15,
+      "wins": 3
+     },
+     "card-101": {
+      "n": 12,
+      "wins": 1
+     },
+     "card-86": {
+      "n": 21,
+      "wins": 4
+     },
+     "card-35": {
+      "n": 17,
+      "wins": 1
+     },
+     "card-74": {
+      "n": 18,
+      "wins": 5
+     },
+     "card-52": {
+      "n": 21,
+      "wins": 2
+     },
+     "card-63": {
+      "n": 19,
+      "wins": 2
+     },
+     "card-25": {
+      "n": 25,
+      "wins": 5
+     },
+     "card-36": {
+      "n": 20,
+      "wins": 4
+     },
+     "card-27": {
+      "n": 14,
+      "wins": 2
+     },
+     "card-38": {
+      "n": 18,
+      "wins": 4
+     },
+     "card-95": {
+      "n": 23,
+      "wins": 3
+     },
+     "card-82": {
+      "n": 18,
+      "wins": 1
+     },
+     "card-68": {
+      "n": 19,
+      "wins": 1
+     },
+     "card-66": {
+      "n": 21,
+      "wins": 1
+     },
+     "card-65": {
+      "n": 18,
+      "wins": 3
+     },
+     "card-69": {
+      "n": 18,
+      "wins": 6
+     },
+     "card-98": {
+      "n": 17,
+      "wins": 2
+     },
+     "card-84": {
+      "n": 15,
+      "wins": 4
+     },
+     "card-104": {
+      "n": 18,
+      "wins": 2
+     },
+     "card-83": {
+      "n": 15,
+      "wins": 2
+     }
+    },
+    "choices": {
+     "card-58": 22,
+     "card-102": 25,
+     "card-55": 19,
+     "card-33": 30,
+     "card-11": 22,
+     "card-22": 22,
+     "card-89": 26,
+     "card-71": 18,
+     "card-7": 22,
+     "card-4": 21,
+     "card-12": 24,
+     "card-49": 23,
+     "card-42": 18,
+     "card-13": 25,
+     "card-60": 20,
+     "card-43": 18,
+     "card-19": 24,
+     "card-30": 25,
+     "card-87": 25,
+     "card-96": 23,
+     "card-100": 27,
+     "card-78": 19,
+     "card-20": 26,
+     "card-91": 22,
+     "card-103": 23,
+     "card-54": 16,
+     "card-39": 25,
+     "card-51": 20,
+     "card-5": 22,
+     "card-64": 17,
+     "card-62": 24,
+     "card-14": 23,
+     "card-23": 17,
+     "card-32": 21,
+     "card-63": 22,
+     "card-95": 26,
+     "card-48": 14,
+     "card-21": 26,
+     "card-53": 24,
+     "card-34": 24,
+     "card-56": 23,
+     "card-94": 22,
+     "card-18": 23,
+     "card-76": 25,
+     "card-46": 27,
+     "card-31": 19,
+     "card-88": 26,
+     "card-8": 22,
+     "card-24": 23,
+     "card-61": 24,
+     "card-28": 29,
+     "card-99": 17,
+     "card-79": 24,
+     "card-68": 20,
+     "card-72": 24,
+     "card-57": 23,
+     "card-9": 25,
+     "card-80": 25,
+     "card-36": 22,
+     "card-41": 24,
+     "card-59": 20,
+     "card-15": 23,
+     "card-67": 27,
+     "card-85": 22,
+     "card-29": 21,
+     "card-47": 22,
+     "card-50": 19,
+     "card-73": 16,
+     "card-75": 22,
+     "card-90": 25,
+     "card-1": 24,
+     "card-81": 21,
+     "card-2": 19,
+     "card-6": 22,
+     "card-101": 16,
+     "card-26": 20,
+     "card-45": 18,
+     "card-27": 16,
+     "card-66": 24,
+     "card-77": 17,
+     "card-93": 21,
+     "card-86": 22,
+     "card-37": 24,
+     "card-17": 21,
+     "card-92": 21,
+     "card-35": 22,
+     "card-74": 20,
+     "card-38": 20,
+     "card-52": 21,
+     "card-82": 21,
+     "card-40": 23,
+     "card-97": 23,
+     "card-10": 18,
+     "card-25": 25,
+     "card-70": 23,
+     "card-44": 24,
+     "card-65": 19,
+     "card-16": 26,
+     "card-3": 18,
+     "card-69": 19,
+     "card-98": 23,
+     "card-84": 17,
+     "card-104": 21,
+     "card-83": 17
+    },
+    "ruleFires": {
+     "R1": 152,
+     "R2": 380,
+     "R3": 760,
+     "R4": 4008,
+     "R5": 2004,
+     "R6": 828,
+     "R7": 38,
+     "R8": 38
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "hundred-four-10-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.hundred-four",
+    "version": "0.1.0",
+    "hash": "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+   },
+   "game": "hundred-four",
+   "tier": "hand",
+   "config": {
+    "seats": 10,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 99891
+       },
+       "findings": [
+        "a5192347e6d9",
+        "338c02aee7fc"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-hundred-four-10-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 99893
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "a5192347e6d9",
+     "band": "observation",
+     "kind": "component.win-association",
+     "title": "Seats that chose card-31 won 15.8% of the time (baseline 10.5%), 260 seat-games, random bots",
+     "detail": "An association in bot play, not a cause: strong players may pick it, or it may be strong. It may be intended.",
+     "rules": [],
+     "strength": {
+      "n": 260,
+      "z": 2.8
+     },
+     "evidence": [
+      {
+       "kind": "stat",
+       "label": "wins after choosing card-31",
+       "value": 0.1576923076923077,
+       "n": 260,
+       "baseline": 0.105
+      }
+     ],
+     "status": "open"
+    },
+    {
+     "id": "338c02aee7fc",
+     "band": "observation",
+     "kind": "component.win-association",
+     "title": "Seats that chose card-89 won 5.7% of the time (baseline 10.5%), 263 seat-games, random bots",
+     "detail": "An association in bot play, not a cause: strong players may pick it, or it may be strong. It may be intended.",
+     "rules": [],
+     "strength": {
+      "n": 263,
+      "z": -2.5
+     },
+     "evidence": [
+      {
+       "kind": "stat",
+       "label": "wins after choosing card-89",
+       "value": 0.057034220532319393,
+       "n": 263,
+       "baseline": 0.105
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.11,
+     "s2": 0.1,
+     "s3": 0.12,
+     "s4": 0.11,
+     "s5": 0.09,
+     "s6": 0.08,
+     "s7": 0.08,
+     "s8": 0.16,
+     "s9": 0.11,
+     "s10": 0.09
+    },
+    "baseWinShare": 0.105,
+    "tieRate": 0.04,
+    "answers": {
+     "mean": 326.6,
+     "min": 216,
+     "max": 436
+    },
+    "turns": {
+     "mean": 301,
+     "min": 200,
+     "max": 400
+    },
+    "slotWins": {
+     "card-67": {
+      "n": 256,
+      "wins": 23
+     },
+     "card-62": {
+      "n": 264,
+      "wins": 25
+     },
+     "card-82": {
+      "n": 264,
+      "wins": 32
+     },
+     "card-33": {
+      "n": 254,
+      "wins": 26
+     },
+     "card-51": {
+      "n": 271,
+      "wins": 27
+     },
+     "card-50": {
+      "n": 254,
+      "wins": 30
+     },
+     "card-41": {
+      "n": 268,
+      "wins": 29
+     },
+     "card-63": {
+      "n": 265,
+      "wins": 34
+     },
+     "card-104": {
+      "n": 255,
+      "wins": 19
+     },
+     "card-58": {
+      "n": 262,
+      "wins": 22
+     },
+     "card-94": {
+      "n": 265,
+      "wins": 24
+     },
+     "card-26": {
+      "n": 253,
+      "wins": 29
+     },
+     "card-7": {
+      "n": 264,
+      "wins": 20
+     },
+     "card-18": {
+      "n": 258,
+      "wins": 29
+     },
+     "card-38": {
+      "n": 260,
+      "wins": 23
+     },
+     "card-46": {
+      "n": 263,
+      "wins": 31
+     },
+     "card-15": {
+      "n": 261,
+      "wins": 29
+     },
+     "card-98": {
+      "n": 264,
+      "wins": 24
+     },
+     "card-39": {
+      "n": 257,
+      "wins": 27
+     },
+     "card-65": {
+      "n": 269,
+      "wins": 29
+     },
+     "card-13": {
+      "n": 264,
+      "wins": 23
+     },
+     "card-48": {
+      "n": 270,
+      "wins": 24
+     },
+     "card-17": {
+      "n": 259,
+      "wins": 33
+     },
+     "card-54": {
+      "n": 272,
+      "wins": 25
+     },
+     "card-44": {
+      "n": 261,
+      "wins": 25
+     },
+     "card-14": {
+      "n": 255,
+      "wins": 34
+     },
+     "card-99": {
+      "n": 259,
+      "wins": 28
+     },
+     "card-59": {
+      "n": 259,
+      "wins": 25
+     },
+     "card-10": {
+      "n": 265,
+      "wins": 38
+     },
+     "card-57": {
+      "n": 262,
+      "wins": 32
+     },
+     "card-70": {
+      "n": 264,
+      "wins": 31
+     },
+     "card-37": {
+      "n": 262,
+      "wins": 22
+     },
+     "card-3": {
+      "n": 264,
+      "wins": 22
+     },
+     "card-78": {
+      "n": 259,
+      "wins": 30
+     },
+     "card-80": {
+      "n": 269,
+      "wins": 32
+     },
+     "card-68": {
+      "n": 270,
+      "wins": 24
+     },
+     "card-29": {
+      "n": 260,
+      "wins": 20
+     },
+     "card-56": {
+      "n": 260,
+      "wins": 23
+     },
+     "card-31": {
+      "n": 260,
+      "wins": 41
+     },
+     "card-34": {
+      "n": 258,
+      "wins": 28
+     },
+     "card-66": {
+      "n": 261,
+      "wins": 36
+     },
+     "card-87": {
+      "n": 267,
+      "wins": 31
+     },
+     "card-55": {
+      "n": 262,
+      "wins": 30
+     },
+     "card-96": {
+      "n": 262,
+      "wins": 25
+     },
+     "card-53": {
+      "n": 263,
+      "wins": 18
+     },
+     "card-9": {
+      "n": 265,
+      "wins": 29
+     },
+     "card-43": {
+      "n": 267,
+      "wins": 21
+     },
+     "card-19": {
+      "n": 268,
+      "wins": 28
+     },
+     "card-69": {
+      "n": 259,
+      "wins": 30
+     },
+     "card-5": {
+      "n": 258,
+      "wins": 24
+     },
+     "card-75": {
+      "n": 270,
+      "wins": 28
+     },
+     "card-40": {
+      "n": 264,
+      "wins": 24
+     },
+     "card-35": {
+      "n": 259,
+      "wins": 32
+     },
+     "card-101": {
+      "n": 266,
+      "wins": 37
+     },
+     "card-49": {
+      "n": 262,
+      "wins": 27
+     },
+     "card-77": {
+      "n": 266,
+      "wins": 27
+     },
+     "card-79": {
+      "n": 272,
+      "wins": 29
+     },
+     "card-93": {
+      "n": 260,
+      "wins": 31
+     },
+     "card-4": {
+      "n": 259,
+      "wins": 26
+     },
+     "card-45": {
+      "n": 262,
+      "wins": 34
+     },
+     "card-22": {
+      "n": 267,
+      "wins": 22
+     },
+     "card-92": {
+      "n": 265,
+      "wins": 29
+     },
+     "card-81": {
+      "n": 262,
+      "wins": 27
+     },
+     "card-84": {
+      "n": 261,
+      "wins": 35
+     },
+     "card-1": {
+      "n": 261,
+      "wins": 18
+     },
+     "card-90": {
+      "n": 269,
+      "wins": 33
+     },
+     "card-64": {
+      "n": 258,
+      "wins": 30
+     },
+     "card-97": {
+      "n": 260,
+      "wins": 35
+     },
+     "card-100": {
+      "n": 265,
+      "wins": 38
+     },
+     "card-74": {
+      "n": 269,
+      "wins": 25
+     },
+     "card-24": {
+      "n": 258,
+      "wins": 36
+     },
+     "card-73": {
+      "n": 259,
+      "wins": 28
+     },
+     "card-2": {
+      "n": 255,
+      "wins": 19
+     },
+     "card-83": {
+      "n": 268,
+      "wins": 25
+     },
+     "card-6": {
+      "n": 255,
+      "wins": 18
+     },
+     "card-11": {
+      "n": 263,
+      "wins": 26
+     },
+     "card-21": {
+      "n": 258,
+      "wins": 24
+     },
+     "card-28": {
+      "n": 261,
+      "wins": 30
+     },
+     "card-8": {
+      "n": 257,
+      "wins": 26
+     },
+     "card-91": {
+      "n": 255,
+      "wins": 34
+     },
+     "card-36": {
+      "n": 258,
+      "wins": 24
+     },
+     "card-20": {
+      "n": 265,
+      "wins": 33
+     },
+     "card-89": {
+      "n": 263,
+      "wins": 15
+     },
+     "card-102": {
+      "n": 264,
+      "wins": 28
+     },
+     "card-95": {
+      "n": 256,
+      "wins": 25
+     },
+     "card-23": {
+      "n": 263,
+      "wins": 27
+     },
+     "card-71": {
+      "n": 259,
+      "wins": 16
+     },
+     "card-72": {
+      "n": 261,
+      "wins": 33
+     },
+     "card-32": {
+      "n": 266,
+      "wins": 28
+     },
+     "card-30": {
+      "n": 260,
+      "wins": 28
+     },
+     "card-103": {
+      "n": 258,
+      "wins": 25
+     },
+     "card-88": {
+      "n": 258,
+      "wins": 27
+     },
+     "card-12": {
+      "n": 263,
+      "wins": 29
+     },
+     "card-86": {
+      "n": 261,
+      "wins": 24
+     },
+     "card-85": {
+      "n": 265,
+      "wins": 30
+     },
+     "card-60": {
+      "n": 260,
+      "wins": 24
+     },
+     "card-25": {
+      "n": 254,
+      "wins": 26
+     },
+     "card-16": {
+      "n": 257,
+      "wins": 27
+     },
+     "card-47": {
+      "n": 255,
+      "wins": 27
+     },
+     "card-27": {
+      "n": 248,
+      "wins": 30
+     },
+     "card-76": {
+      "n": 262,
+      "wins": 32
+     },
+     "card-42": {
+      "n": 263,
+      "wins": 28
+     },
+     "card-61": {
+      "n": 264,
+      "wins": 35
+     },
+     "card-52": {
+      "n": 250,
+      "wins": 30
+     }
+    },
+    "choices": {
+     "card-67": 293,
+     "card-29": 291,
+     "card-84": 286,
+     "card-54": 295,
+     "card-15": 288,
+     "card-7": 287,
+     "card-72": 289,
+     "card-78": 293,
+     "card-99": 282,
+     "card-14": 290,
+     "card-62": 287,
+     "card-68": 293,
+     "card-57": 295,
+     "card-28": 290,
+     "card-21": 290,
+     "card-46": 292,
+     "card-59": 291,
+     "card-76": 291,
+     "card-12": 290,
+     "card-86": 290,
+     "card-82": 294,
+     "card-56": 285,
+     "card-1": 286,
+     "card-8": 291,
+     "card-103": 290,
+     "card-9": 294,
+     "card-18": 290,
+     "card-16": 287,
+     "card-101": 290,
+     "card-13": 290,
+     "card-33": 292,
+     "card-31": 288,
+     "card-98": 290,
+     "card-91": 285,
+     "card-19": 294,
+     "card-53": 292,
+     "card-47": 287,
+     "card-6": 282,
+     "card-85": 291,
+     "card-52": 286,
+     "card-51": 293,
+     "card-34": 289,
+     "card-5": 292,
+     "card-36": 290,
+     "card-79": 292,
+     "card-11": 289,
+     "card-65": 290,
+     "card-69": 290,
+     "card-10": 293,
+     "card-25": 285,
+     "card-50": 287,
+     "card-66": 287,
+     "card-90": 289,
+     "card-83": 290,
+     "card-35": 288,
+     "card-30": 285,
+     "card-38": 290,
+     "card-43": 294,
+     "card-48": 295,
+     "card-93": 291,
+     "card-41": 288,
+     "card-87": 292,
+     "card-64": 286,
+     "card-20": 293,
+     "card-81": 288,
+     "card-32": 286,
+     "card-44": 289,
+     "card-27": 285,
+     "card-92": 293,
+     "card-45": 291,
+     "card-63": 291,
+     "card-55": 289,
+     "card-97": 285,
+     "card-89": 289,
+     "card-22": 290,
+     "card-60": 288,
+     "card-73": 284,
+     "card-39": 288,
+     "card-88": 288,
+     "card-100": 294,
+     "card-104": 284,
+     "card-96": 291,
+     "card-49": 287,
+     "card-80": 292,
+     "card-3": 290,
+     "card-94": 293,
+     "card-37": 285,
+     "card-42": 294,
+     "card-4": 292,
+     "card-74": 293,
+     "card-58": 289,
+     "card-70": 286,
+     "card-40": 288,
+     "card-102": 291,
+     "card-2": 285,
+     "card-17": 290,
+     "card-75": 289,
+     "card-71": 287,
+     "card-95": 290,
+     "card-23": 291,
+     "card-26": 286,
+     "card-77": 291,
+     "card-61": 289,
+     "card-24": 284
+    },
+    "ruleFires": {
+     "R1": 1204,
+     "R2": 3010,
+     "R3": 6020,
+     "R6": 7665,
+     "R4": 55090,
+     "R5": 27545,
+     "R7": 301,
+     "R8": 301
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "hundred-four-10-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.hundred-four",
+    "version": "0.1.0",
+    "hash": "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+   },
+   "game": "hundred-four",
+   "tier": "hand",
+   "config": {
+    "seats": 10,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 49534
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-hundred-four-10-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 49535
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.1,
+     "s2": 0,
+     "s3": 0.2,
+     "s4": 0.1,
+     "s5": 0,
+     "s6": 0.2,
+     "s7": 0.2,
+     "s8": 0.1,
+     "s9": 0,
+     "s10": 0.2
+    },
+    "baseWinShare": 0.11,
+    "tieRate": 0.1,
+    "answers": {
+     "mean": 336.5,
+     "min": 216,
+     "max": 435
+    },
+    "turns": {
+     "mean": 310,
+     "min": 200,
+     "max": 400
+    },
+    "slotWins": {
+     "card-78": {
+      "n": 29,
+      "wins": 3
+     },
+     "card-94": {
+      "n": 24,
+      "wins": 2
+     },
+     "card-5": {
+      "n": 29,
+      "wins": 2
+     },
+     "card-40": {
+      "n": 28,
+      "wins": 6
+     },
+     "card-87": {
+      "n": 28,
+      "wins": 1
+     },
+     "card-52": {
+      "n": 29,
+      "wins": 2
+     },
+     "card-99": {
+      "n": 28,
+      "wins": 2
+     },
+     "card-77": {
+      "n": 28,
+      "wins": 3
+     },
+     "card-24": {
+      "n": 26,
+      "wins": 7
+     },
+     "card-10": {
+      "n": 23,
+      "wins": 4
+     },
+     "card-37": {
+      "n": 28,
+      "wins": 3
+     },
+     "card-45": {
+      "n": 26,
+      "wins": 5
+     },
+     "card-64": {
+      "n": 27,
+      "wins": 2
+     },
+     "card-61": {
+      "n": 26,
+      "wins": 3
+     },
+     "card-19": {
+      "n": 29,
+      "wins": 5
+     },
+     "card-38": {
+      "n": 28,
+      "wins": 2
+     },
+     "card-18": {
+      "n": 29,
+      "wins": 3
+     },
+     "card-33": {
+      "n": 25,
+      "wins": 6
+     },
+     "card-21": {
+      "n": 26,
+      "wins": 4
+     },
+     "card-101": {
+      "n": 27,
+      "wins": 4
+     },
+     "card-70": {
+      "n": 28,
+      "wins": 2
+     },
+     "card-34": {
+      "n": 30,
+      "wins": 3
+     },
+     "card-12": {
+      "n": 30,
+      "wins": 2
+     },
+     "card-89": {
+      "n": 29,
+      "wins": 3
+     },
+     "card-65": {
+      "n": 28,
+      "wins": 3
+     },
+     "card-84": {
+      "n": 27,
+      "wins": 6
+     },
+     "card-85": {
+      "n": 26,
+      "wins": 2
+     },
+     "card-47": {
+      "n": 27,
+      "wins": 1
+     },
+     "card-73": {
+      "n": 29,
+      "wins": 5
+     },
+     "card-14": {
+      "n": 26,
+      "wins": 2
+     },
+     "card-36": {
+      "n": 25,
+      "wins": 2
+     },
+     "card-90": {
+      "n": 28,
+      "wins": 3
+     },
+     "card-51": {
+      "n": 26,
+      "wins": 1
+     },
+     "card-27": {
+      "n": 24,
+      "wins": 2
+     },
+     "card-82": {
+      "n": 26,
+      "wins": 3
+     },
+     "card-102": {
+      "n": 26,
+      "wins": 3
+     },
+     "card-93": {
+      "n": 25,
+      "wins": 2
+     },
+     "card-79": {
+      "n": 22,
+      "wins": 1
+     },
+     "card-97": {
+      "n": 28,
+      "wins": 2
+     },
+     "card-66": {
+      "n": 26,
+      "wins": 0
+     },
+     "card-46": {
+      "n": 28,
+      "wins": 4
+     },
+     "card-39": {
+      "n": 28,
+      "wins": 2
+     },
+     "card-67": {
+      "n": 24,
+      "wins": 1
+     },
+     "card-17": {
+      "n": 27,
+      "wins": 3
+     },
+     "card-103": {
+      "n": 25,
+      "wins": 2
+     },
+     "card-1": {
+      "n": 24,
+      "wins": 2
+     },
+     "card-48": {
+      "n": 25,
+      "wins": 2
+     },
+     "card-28": {
+      "n": 28,
+      "wins": 3
+     },
+     "card-69": {
+      "n": 27,
+      "wins": 3
+     },
+     "card-23": {
+      "n": 26,
+      "wins": 5
+     },
+     "card-59": {
+      "n": 26,
+      "wins": 3
+     },
+     "card-3": {
+      "n": 27,
+      "wins": 4
+     },
+     "card-86": {
+      "n": 28,
+      "wins": 2
+     },
+     "card-80": {
+      "n": 28,
+      "wins": 5
+     },
+     "card-31": {
+      "n": 29,
+      "wins": 6
+     },
+     "card-95": {
+      "n": 29,
+      "wins": 0
+     },
+     "card-81": {
+      "n": 27,
+      "wins": 3
+     },
+     "card-49": {
+      "n": 24,
+      "wins": 2
+     },
+     "card-25": {
+      "n": 28,
+      "wins": 3
+     },
+     "card-92": {
+      "n": 26,
+      "wins": 4
+     },
+     "card-62": {
+      "n": 30,
+      "wins": 3
+     },
+     "card-15": {
+      "n": 27,
+      "wins": 3
+     },
+     "card-71": {
+      "n": 28,
+      "wins": 4
+     },
+     "card-42": {
+      "n": 26,
+      "wins": 3
+     },
+     "card-68": {
+      "n": 23,
+      "wins": 2
+     },
+     "card-58": {
+      "n": 27,
+      "wins": 5
+     },
+     "card-9": {
+      "n": 25,
+      "wins": 1
+     },
+     "card-72": {
+      "n": 26,
+      "wins": 3
+     },
+     "card-16": {
+      "n": 27,
+      "wins": 6
+     },
+     "card-43": {
+      "n": 27,
+      "wins": 2
+     },
+     "card-13": {
+      "n": 26,
+      "wins": 1
+     },
+     "card-83": {
+      "n": 23,
+      "wins": 2
+     },
+     "card-50": {
+      "n": 28,
+      "wins": 2
+     },
+     "card-32": {
+      "n": 27,
+      "wins": 4
+     },
+     "card-60": {
+      "n": 25,
+      "wins": 4
+     },
+     "card-6": {
+      "n": 25,
+      "wins": 1
+     },
+     "card-41": {
+      "n": 28,
+      "wins": 2
+     },
+     "card-55": {
+      "n": 29,
+      "wins": 5
+     },
+     "card-29": {
+      "n": 25,
+      "wins": 2
+     },
+     "card-35": {
+      "n": 25,
+      "wins": 2
+     },
+     "card-22": {
+      "n": 27,
+      "wins": 3
+     },
+     "card-104": {
+      "n": 26,
+      "wins": 1
+     },
+     "card-76": {
+      "n": 29,
+      "wins": 4
+     },
+     "card-8": {
+      "n": 27,
+      "wins": 3
+     },
+     "card-100": {
+      "n": 27,
+      "wins": 6
+     },
+     "card-91": {
+      "n": 28,
+      "wins": 3
+     },
+     "card-74": {
+      "n": 28,
+      "wins": 4
+     },
+     "card-98": {
+      "n": 28,
+      "wins": 2
+     },
+     "card-88": {
+      "n": 25,
+      "wins": 2
+     },
+     "card-96": {
+      "n": 27,
+      "wins": 4
+     },
+     "card-30": {
+      "n": 25,
+      "wins": 3
+     },
+     "card-56": {
+      "n": 22,
+      "wins": 3
+     },
+     "card-53": {
+      "n": 30,
+      "wins": 5
+     },
+     "card-63": {
+      "n": 29,
+      "wins": 4
+     },
+     "card-2": {
+      "n": 28,
+      "wins": 5
+     },
+     "card-11": {
+      "n": 26,
+      "wins": 6
+     },
+     "card-4": {
+      "n": 26,
+      "wins": 3
+     },
+     "card-7": {
+      "n": 26,
+      "wins": 4
+     },
+     "card-26": {
+      "n": 26,
+      "wins": 3
+     },
+     "card-44": {
+      "n": 26,
+      "wins": 3
+     },
+     "card-57": {
+      "n": 27,
+      "wins": 1
+     },
+     "card-20": {
+      "n": 27,
+      "wins": 4
+     },
+     "card-54": {
+      "n": 28,
+      "wins": 3
+     },
+     "card-75": {
+      "n": 27,
+      "wins": 1
+     }
+    },
+    "choices": {
+     "card-78": 31,
+     "card-84": 31,
+     "card-69": 29,
+     "card-72": 29,
+     "card-9": 27,
+     "card-58": 31,
+     "card-95": 31,
+     "card-57": 29,
+     "card-89": 31,
+     "card-34": 31,
+     "card-94": 31,
+     "card-85": 29,
+     "card-23": 28,
+     "card-65": 30,
+     "card-104": 30,
+     "card-30": 29,
+     "card-46": 31,
+     "card-71": 30,
+     "card-88": 30,
+     "card-12": 30,
+     "card-5": 31,
+     "card-47": 30,
+     "card-59": 30,
+     "card-25": 28,
+     "card-92": 30,
+     "card-103": 30,
+     "card-62": 31,
+     "card-53": 31,
+     "card-37": 29,
+     "card-48": 30,
+     "card-40": 30,
+     "card-73": 31,
+     "card-3": 30,
+     "card-16": 28,
+     "card-39": 31,
+     "card-60": 29,
+     "card-93": 30,
+     "card-7": 30,
+     "card-44": 31,
+     "card-32": 28,
+     "card-87": 30,
+     "card-14": 31,
+     "card-67": 31,
+     "card-21": 27,
+     "card-61": 29,
+     "card-74": 30,
+     "card-2": 29,
+     "card-81": 29,
+     "card-22": 29,
+     "card-75": 31,
+     "card-52": 30,
+     "card-36": 28,
+     "card-86": 28,
+     "card-43": 31,
+     "card-1": 29,
+     "card-33": 31,
+     "card-28": 29,
+     "card-96": 31,
+     "card-55": 31,
+     "card-29": 31,
+     "card-99": 31,
+     "card-90": 30,
+     "card-80": 28,
+     "card-15": 29,
+     "card-97": 30,
+     "card-79": 29,
+     "card-11": 29,
+     "card-101": 29,
+     "card-26": 30,
+     "card-91": 30,
+     "card-77": 31,
+     "card-51": 29,
+     "card-31": 31,
+     "card-13": 30,
+     "card-18": 31,
+     "card-56": 29,
+     "card-63": 30,
+     "card-50": 31,
+     "card-41": 31,
+     "card-54": 30,
+     "card-24": 31,
+     "card-64": 30,
+     "card-19": 30,
+     "card-68": 28,
+     "card-76": 31,
+     "card-102": 31,
+     "card-35": 30,
+     "card-20": 29,
+     "card-45": 28,
+     "card-82": 31,
+     "card-10": 30,
+     "card-27": 26,
+     "card-70": 31,
+     "card-83": 30,
+     "card-8": 30,
+     "card-100": 31,
+     "card-6": 29,
+     "card-66": 30,
+     "card-17": 31,
+     "card-98": 30,
+     "card-4": 29,
+     "card-42": 29,
+     "card-49": 27,
+     "card-38": 29
+    },
+    "ruleFires": {
+     "R1": 124,
+     "R2": 310,
+     "R3": 620,
+     "R4": 5670,
+     "R5": 2835,
+     "R6": 795,
+     "R7": 31,
+     "R8": 31
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "hundred-four-fidelity-self",
+   "kind": "fidelity",
+   "pack": {
+    "id": "ldx.hundred-four",
+    "version": "0.1.0",
+    "hash": "cd208bd13a332b379c43e489d1c11ccf986c4af0aca90f84d5e94ec78fa1c894"
+   },
+   "game": "hundred-four",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 10,
+    "against": "ldx.hundred-four"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "fidelity",
+       "pass": true,
+       "metrics": {
+        "agreed": 10,
+        "positions": 1504
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "seventeen-piles-2-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventeen-piles",
+    "version": "0.1.0",
+    "hash": "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+   },
+   "game": "seventeen-piles",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 58926
+       },
+       "findings": [
+        "20a62069e55c"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventeen-piles-2-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 58931
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "20a62069e55c",
+     "band": "observation",
+     "kind": "component.win-association",
+     "title": "Seats that chose p3 won 83.3% of the time (baseline 51.5%), 42 seat-games, random bots",
+     "detail": "An association in bot play, not a cause: strong players may pick it, or it may be strong. It may be intended.",
+     "rules": [],
+     "strength": {
+      "n": 42,
+      "z": 4.1
+     },
+     "evidence": [
+      {
+       "kind": "stat",
+       "label": "wins after choosing p3",
+       "value": 0.8333333333333334,
+       "n": 42,
+       "baseline": 0.515
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.51,
+     "s2": 0.52
+    },
+    "baseWinShare": 0.515,
+    "tieRate": 0.03,
+    "answers": {
+     "mean": 214.6,
+     "min": 123,
+     "max": 328
+    },
+    "turns": {
+     "mean": 88.2,
+     "min": 53,
+     "max": 153
+    },
+    "slotWins": {
+     "a-c1a2": {
+      "n": 179,
+      "wins": 93
+     },
+     "a-trash-up2": {
+      "n": 136,
+      "wins": 76
+     },
+     "a-gain4": {
+      "n": 173,
+      "wins": 90
+     },
+     "a-c2-guard": {
+      "n": 200,
+      "wins": 103
+     },
+     "t1": {
+      "n": 200,
+      "wins": 103
+     },
+     "p1": {
+      "n": 200,
+      "wins": 103
+     },
+     "t2": {
+      "n": 180,
+      "wins": 99
+     },
+     "a-sift": {
+      "n": 198,
+      "wins": 103
+     },
+     "a-c3": {
+      "n": 125,
+      "wins": 63
+     },
+     "a-m2-hand3": {
+      "n": 126,
+      "wins": 72
+     },
+     "m1": {
+      "n": 200,
+      "wins": 103
+     },
+     "a-c1a1-t2bonus": {
+      "n": 171,
+      "wins": 89
+     },
+     "a-treasure-up3": {
+      "n": 38,
+      "wins": 27
+     },
+     "a-c1a1b1m1": {
+      "n": 44,
+      "wins": 25
+     },
+     "p3": {
+      "n": 42,
+      "wins": 35
+     },
+     "t3": {
+      "n": 12,
+      "wins": 7
+     }
+    },
+    "choices": {
+     "a-c1a2": 1115,
+     "m1": 1297,
+     "a-trash-up2": 619,
+     "a-gain4": 1188,
+     "a-c2-guard": 2068,
+     "t1": 2835,
+     "t2": 568,
+     "p1": 1281,
+     "a-sift": 2080,
+     "a-c3": 533,
+     "a-m2-hand3": 563,
+     "a-c1a1-t2bonus": 1176,
+     "a-treasure-up3": 92,
+     "a-c1a1b1m1": 137,
+     "p3": 60,
+     "t3": 16
+    },
+    "ruleFires": {
+     "R1": 100,
+     "R2": 100,
+     "R3": 8276,
+     "R4": 8276,
+     "R5": 8276,
+     "R6": 8276,
+     "R7": 8276,
+     "R8": 8276,
+     "C7": 334,
+     "C10": 628,
+     "C3": 2118,
+     "C6": 1147,
+     "C1": 1067,
+     "C9": 584,
+     "C8": 283,
+     "C4": 274,
+     "C2": 68,
+     "C5": 43
+    }
+   },
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Buy phase: playing treasures",
+     "question": "Must every treasure be played?",
+     "readings": [
+      {
+       "id": "play-all",
+       "text": "All at once"
+      },
+      {
+       "id": "choose",
+       "text": "The player chooses which"
+      }
+     ],
+     "decision": {
+      "choice": "play-all",
+      "by": "answer-key",
+      "reason": "Simplification: every treasure in hand is played at once (never worse with this set of piles)."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "End of the game and winning (ties)",
+     "question": "Do all supply piles count for the three-empty-piles end?",
+     "readings": [
+      {
+       "id": "any-pile",
+       "text": "Any pile"
+      },
+      {
+       "id": "kingdom-only",
+       "text": "Only action piles"
+      }
+     ],
+     "decision": {
+      "choice": "any-pile",
+      "by": "answer-key",
+      "reason": "Any three empty supply piles end the game, the minus-point pile included."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "End of the game and winning (ties)",
+     "question": "Tie on points?",
+     "readings": [
+      {
+       "id": "fewer-turns",
+       "text": "Fewer turns wins"
+      },
+      {
+       "id": "share",
+       "text": "Shared"
+      }
+     ],
+     "decision": {
+      "choice": "fewer-turns",
+      "by": "answer-key",
+      "reason": "Tied points: the seat with fewer turns wins; still tied, they share."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Card reference: a-c1a1-t2bonus",
+     "question": "Do several a-c1a1-t2bonus add up?",
+     "readings": [
+      {
+       "id": "per-card",
+       "text": "Yes, +1 each"
+      },
+      {
+       "id": "once",
+       "text": "Only +1 in total"
+      }
+     ],
+     "decision": {
+      "choice": "per-card",
+      "by": "answer-key",
+      "reason": "Each a-c1a1-t2bonus played adds +1 coin on the first t2 played that turn (two of them give +2)."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Card reference: a-c2-guard (reaction)",
+     "question": "When can the guard be revealed?",
+     "readings": [
+      {
+       "id": "before-attack",
+       "text": "When the attack is played"
+      },
+      {
+       "id": "any-time",
+       "text": "Any time during the attack"
+      }
+     ],
+     "decision": {
+      "choice": "before-attack",
+      "by": "answer-key",
+      "reason": "The guard is revealed when the attack is played, before it resolves, and only protects its holder."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "End of the game and winning (ties)",
+     "question": "When is the end checked?",
+     "readings": [
+      {
+       "id": "end-of-turn",
+       "text": "End of a turn"
+      },
+      {
+       "id": "immediately",
+       "text": "As soon as it happens"
+      }
+     ],
+     "decision": {
+      "choice": "end-of-turn",
+      "by": "answer-key",
+      "reason": "The end condition is checked at the end of a turn."
+     }
+    }
+   ]
+  },
+  {
+   "id": "seventeen-piles-2-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventeen-piles",
+    "version": "0.1.0",
+    "hash": "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+   },
+   "game": "seventeen-piles",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 25412
+       },
+       "findings": [
+        "0a502af91bf7",
+        "77b6e24f2e8a"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventeen-piles-2-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 25417
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "0a502af91bf7",
+     "band": "observation",
+     "kind": "coverage.rule-never-fired",
+     "title": "Rule C2 never ran in 10 games at 2 seats",
+     "rules": [
+      "C2"
+     ],
+     "strength": {
+      "n": 10
+     },
+     "evidence": [
+      {
+       "kind": "rule",
+       "rule": "C2",
+       "ref": "Card reference: a-c1a1b1m1"
+      }
+     ],
+     "status": "open"
+    },
+    {
+     "id": "77b6e24f2e8a",
+     "band": "observation",
+     "kind": "coverage.rule-never-fired",
+     "title": "Rule C5 never ran in 10 games at 2 seats",
+     "rules": [
+      "C5"
+     ],
+     "strength": {
+      "n": 10
+     },
+     "evidence": [
+      {
+       "kind": "rule",
+       "rule": "C5",
+       "ref": "Card reference: a-treasure-up3"
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.4,
+     "s2": 0.7
+    },
+    "baseWinShare": 0.55,
+    "tieRate": 0.1,
+    "answers": {
+     "mean": 124.3,
+     "min": 80,
+     "max": 178
+    },
+    "turns": {
+     "mean": 53,
+     "min": 39,
+     "max": 70
+    },
+    "slotWins": {
+     "p1": {
+      "n": 20,
+      "wins": 11
+     },
+     "a-gain4": {
+      "n": 14,
+      "wins": 7
+     },
+     "a-c2-guard": {
+      "n": 20,
+      "wins": 11
+     },
+     "a-c1a2": {
+      "n": 15,
+      "wins": 7
+     },
+     "a-sift": {
+      "n": 20,
+      "wins": 11
+     },
+     "t1": {
+      "n": 20,
+      "wins": 11
+     },
+     "t2": {
+      "n": 16,
+      "wins": 7
+     },
+     "a-m2-hand3": {
+      "n": 5,
+      "wins": 3
+     },
+     "a-trash-up2": {
+      "n": 5,
+      "wins": 4
+     },
+     "a-c1a1-t2bonus": {
+      "n": 12,
+      "wins": 5
+     },
+     "p3": {
+      "n": 11,
+      "wins": 7
+     },
+     "t3": {
+      "n": 1,
+      "wins": 0
+     },
+     "a-c3": {
+      "n": 6,
+      "wins": 3
+     }
+    },
+    "choices": {
+     "p1": 147,
+     "a-gain4": 39,
+     "a-sift": 207,
+     "a-c2-guard": 185,
+     "a-c1a2": 62,
+     "t1": 211,
+     "t2": 32,
+     "a-m2-hand3": 8,
+     "a-trash-up2": 14,
+     "a-c1a1-t2bonus": 35,
+     "a-c3": 9,
+     "p3": 23,
+     "t3": 1
+    },
+    "ruleFires": {
+     "R1": 10,
+     "R2": 10,
+     "R3": 524,
+     "R4": 524,
+     "R5": 524,
+     "R6": 524,
+     "R7": 524,
+     "R8": 524,
+     "C6": 73,
+     "C1": 89,
+     "C10": 11,
+     "C3": 56,
+     "C4": 3,
+     "C9": 27,
+     "C8": 3,
+     "C7": 5
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventeen-piles-3-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventeen-piles",
+    "version": "0.1.0",
+    "hash": "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+   },
+   "game": "seventeen-piles",
+   "tier": "hand",
+   "config": {
+    "seats": 3,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 96664
+       },
+       "findings": [
+        "ae6204747b23"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventeen-piles-3-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 96670
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "ae6204747b23",
+     "band": "observation",
+     "kind": "component.win-association",
+     "title": "Seats that chose p3 won 59.6% of the time (baseline 34%), 47 seat-games, random bots",
+     "detail": "An association in bot play, not a cause: strong players may pick it, or it may be strong. It may be intended.",
+     "rules": [],
+     "strength": {
+      "n": 47,
+      "z": 3.7
+     },
+     "evidence": [
+      {
+       "kind": "stat",
+       "label": "wins after choosing p3",
+       "value": 0.5957446808510638,
+       "n": 47,
+       "baseline": 0.34
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.36,
+     "s2": 0.24,
+     "s3": 0.42
+    },
+    "baseWinShare": 0.34,
+    "tieRate": 0.02,
+    "answers": {
+     "mean": 275.6,
+     "min": 190,
+     "max": 363
+    },
+    "turns": {
+     "mean": 117.8,
+     "min": 84,
+     "max": 175
+    },
+    "slotWins": {
+     "a-trash-up2": {
+      "n": 196,
+      "wins": 61
+     },
+     "m1": {
+      "n": 298,
+      "wins": 100
+     },
+     "a-gain4": {
+      "n": 260,
+      "wins": 90
+     },
+     "p1": {
+      "n": 300,
+      "wins": 102
+     },
+     "a-c2-guard": {
+      "n": 294,
+      "wins": 99
+     },
+     "a-sift": {
+      "n": 290,
+      "wins": 96
+     },
+     "a-c3": {
+      "n": 189,
+      "wins": 68
+     },
+     "t1": {
+      "n": 299,
+      "wins": 102
+     },
+     "a-c1a2": {
+      "n": 257,
+      "wins": 89
+     },
+     "t2": {
+      "n": 247,
+      "wins": 92
+     },
+     "a-m2-hand3": {
+      "n": 178,
+      "wins": 70
+     },
+     "a-treasure-up3": {
+      "n": 67,
+      "wins": 21
+     },
+     "a-c1a1-t2bonus": {
+      "n": 261,
+      "wins": 88
+     },
+     "p3": {
+      "n": 47,
+      "wins": 28
+     },
+     "a-c1a1b1m1": {
+      "n": 60,
+      "wins": 24
+     },
+     "t3": {
+      "n": 15,
+      "wins": 6
+     },
+     "p6": {
+      "n": 1,
+      "wins": 1
+     }
+    },
+    "choices": {
+     "a-trash-up2": 721,
+     "a-c1a1-t2bonus": 1489,
+     "a-c1a2": 1455,
+     "m1": 2231,
+     "t1": 3565,
+     "a-gain4": 1504,
+     "a-c2-guard": 2289,
+     "p1": 1872,
+     "a-sift": 2420,
+     "a-c3": 807,
+     "t2": 745,
+     "a-m2-hand3": 674,
+     "a-treasure-up3": 180,
+     "p3": 66,
+     "a-c1a1b1m1": 185,
+     "t3": 19,
+     "p6": 1
+    },
+    "ruleFires": {
+     "R1": 100,
+     "R2": 100,
+     "R3": 10722,
+     "R4": 10722,
+     "R5": 10722,
+     "R6": 10722,
+     "R7": 10722,
+     "R8": 10722,
+     "C9": 754,
+     "C3": 2567,
+     "C10": 775,
+     "C6": 1366,
+     "C7": 370,
+     "C8": 424,
+     "C1": 1244,
+     "C4": 352,
+     "C2": 92,
+     "C5": 99
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventeen-piles-3-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventeen-piles",
+    "version": "0.1.0",
+    "hash": "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+   },
+   "game": "seventeen-piles",
+   "tier": "hand",
+   "config": {
+    "seats": 3,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 25648
+       },
+       "findings": [
+        "234c1e51ef59",
+        "59dc439bca1e"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventeen-piles-3-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 25652
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "234c1e51ef59",
+     "band": "observation",
+     "kind": "coverage.rule-never-fired",
+     "title": "Rule C2 never ran in 10 games at 3 seats",
+     "rules": [
+      "C2"
+     ],
+     "strength": {
+      "n": 10
+     },
+     "evidence": [
+      {
+       "kind": "rule",
+       "rule": "C2",
+       "ref": "Card reference: a-c1a1b1m1"
+      }
+     ],
+     "status": "open"
+    },
+    {
+     "id": "59dc439bca1e",
+     "band": "observation",
+     "kind": "coverage.rule-never-fired",
+     "title": "Rule C5 never ran in 10 games at 3 seats",
+     "rules": [
+      "C5"
+     ],
+     "strength": {
+      "n": 10
+     },
+     "evidence": [
+      {
+       "kind": "rule",
+       "rule": "C5",
+       "ref": "Card reference: a-treasure-up3"
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.2,
+     "s2": 0.4,
+     "s3": 0.5
+    },
+    "baseWinShare": 0.367,
+    "tieRate": 0.1,
+    "answers": {
+     "mean": 103.6,
+     "min": 70,
+     "max": 164
+    },
+    "turns": {
+     "mean": 58.4,
+     "min": 44,
+     "max": 87
+    },
+    "slotWins": {
+     "p1": {
+      "n": 30,
+      "wins": 11
+     },
+     "a-c2-guard": {
+      "n": 30,
+      "wins": 11
+     },
+     "a-c1a2": {
+      "n": 18,
+      "wins": 5
+     },
+     "a-c1a1-t2bonus": {
+      "n": 14,
+      "wins": 4
+     },
+     "t1": {
+      "n": 30,
+      "wins": 11
+     },
+     "a-sift": {
+      "n": 30,
+      "wins": 11
+     },
+     "a-c3": {
+      "n": 10,
+      "wins": 4
+     },
+     "t2": {
+      "n": 18,
+      "wins": 9
+     },
+     "a-trash-up2": {
+      "n": 7,
+      "wins": 3
+     },
+     "a-m2-hand3": {
+      "n": 7,
+      "wins": 3
+     },
+     "p3": {
+      "n": 17,
+      "wins": 9
+     },
+     "a-gain4": {
+      "n": 11,
+      "wins": 3
+     },
+     "p6": {
+      "n": 1,
+      "wins": 1
+     },
+     "m1": {
+      "n": 1,
+      "wins": 0
+     }
+    },
+    "choices": {
+     "p1": 152,
+     "a-c2-guard": 166,
+     "a-c3": 21,
+     "a-sift": 156,
+     "a-c1a2": 48,
+     "a-c1a1-t2bonus": 41,
+     "t1": 144,
+     "t2": 35,
+     "a-trash-up2": 12,
+     "a-m2-hand3": 19,
+     "p3": 26,
+     "a-gain4": 25,
+     "p6": 1,
+     "m1": 1
+    },
+    "ruleFires": {
+     "R1": 10,
+     "R2": 10,
+     "R3": 560,
+     "R4": 560,
+     "R5": 560,
+     "R6": 560,
+     "R7": 560,
+     "R8": 560,
+     "C8": 7,
+     "C1": 50,
+     "C6": 70,
+     "C3": 62,
+     "C9": 17,
+     "C10": 8,
+     "C4": 8,
+     "C7": 2
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventeen-piles-4-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventeen-piles",
+    "version": "0.1.0",
+    "hash": "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+   },
+   "game": "seventeen-piles",
+   "tier": "hand",
+   "config": {
+    "seats": 4,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 125522
+       },
+       "findings": [
+        "c1b5a1e61521"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventeen-piles-4-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 125526
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "c1b5a1e61521",
+     "band": "observation",
+     "kind": "component.win-association",
+     "title": "Seats that chose p3 won 60.7% of the time (baseline 27.3%), 61 seat-games, random bots",
+     "detail": "An association in bot play, not a cause: strong players may pick it, or it may be strong. It may be intended.",
+     "rules": [],
+     "strength": {
+      "n": 61,
+      "z": 5.8
+     },
+     "evidence": [
+      {
+       "kind": "stat",
+       "label": "wins after choosing p3",
+       "value": 0.6065573770491803,
+       "n": 61,
+       "baseline": 0.273
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.27,
+     "s2": 0.26,
+     "s3": 0.26,
+     "s4": 0.3
+    },
+    "baseWinShare": 0.273,
+    "tieRate": 0.09,
+    "answers": {
+     "mean": 283.9,
+     "min": 182,
+     "max": 409
+    },
+    "turns": {
+     "mean": 126.2,
+     "min": 78,
+     "max": 205
+    },
+    "slotWins": {
+     "t1": {
+      "n": 400,
+      "wins": 109
+     },
+     "a-c3": {
+      "n": 205,
+      "wins": 62
+     },
+     "a-c2-guard": {
+      "n": 367,
+      "wins": 100
+     },
+     "t2": {
+      "n": 307,
+      "wins": 85
+     },
+     "a-c1a1-t2bonus": {
+      "n": 309,
+      "wins": 76
+     },
+     "a-sift": {
+      "n": 374,
+      "wins": 100
+     },
+     "a-treasure-up3": {
+      "n": 54,
+      "wins": 16
+     },
+     "p1": {
+      "n": 397,
+      "wins": 109
+     },
+     "a-trash-up2": {
+      "n": 225,
+      "wins": 60
+     },
+     "a-c1a2": {
+      "n": 324,
+      "wins": 94
+     },
+     "a-gain4": {
+      "n": 316,
+      "wins": 90
+     },
+     "a-m2-hand3": {
+      "n": 212,
+      "wins": 56
+     },
+     "m1": {
+      "n": 393,
+      "wins": 103
+     },
+     "a-c1a1b1m1": {
+      "n": 59,
+      "wins": 18
+     },
+     "p3": {
+      "n": 61,
+      "wins": 37
+     },
+     "t3": {
+      "n": 14,
+      "wins": 4
+     }
+    },
+    "choices": {
+     "t1": 3987,
+     "a-c3": 702,
+     "p1": 2118,
+     "a-sift": 2386,
+     "a-gain4": 1562,
+     "a-c2-guard": 2299,
+     "a-c1a1b1m1": 149,
+     "t2": 816,
+     "m1": 2365,
+     "a-c1a1-t2bonus": 1434,
+     "a-c1a2": 1542,
+     "a-treasure-up3": 155,
+     "a-trash-up2": 732,
+     "a-m2-hand3": 747,
+     "p3": 87,
+     "t3": 22
+    },
+    "ruleFires": {
+     "R1": 100,
+     "R2": 100,
+     "R3": 11112,
+     "R4": 11112,
+     "R5": 11112,
+     "R6": 11112,
+     "R7": 11112,
+     "R8": 11112,
+     "C1": 1212,
+     "C6": 1433,
+     "C3": 2471,
+     "C8": 320,
+     "C9": 770,
+     "C5": 83,
+     "C10": 775,
+     "C2": 67,
+     "C4": 376,
+     "C7": 350
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventeen-piles-4-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventeen-piles",
+    "version": "0.1.0",
+    "hash": "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+   },
+   "game": "seventeen-piles",
+   "tier": "hand",
+   "config": {
+    "seats": 4,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 30743
+       },
+       "findings": [
+        "70a873932226",
+        "e7073d607c24"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventeen-piles-4-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 30748
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "70a873932226",
+     "band": "observation",
+     "kind": "coverage.rule-never-fired",
+     "title": "Rule C2 never ran in 10 games at 4 seats",
+     "rules": [
+      "C2"
+     ],
+     "strength": {
+      "n": 10
+     },
+     "evidence": [
+      {
+       "kind": "rule",
+       "rule": "C2",
+       "ref": "Card reference: a-c1a1b1m1"
+      }
+     ],
+     "status": "open"
+    },
+    {
+     "id": "e7073d607c24",
+     "band": "observation",
+     "kind": "coverage.rule-never-fired",
+     "title": "Rule C5 never ran in 10 games at 4 seats",
+     "rules": [
+      "C5"
+     ],
+     "strength": {
+      "n": 10
+     },
+     "evidence": [
+      {
+       "kind": "rule",
+       "rule": "C5",
+       "ref": "Card reference: a-treasure-up3"
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.4,
+     "s2": 0.1,
+     "s3": 0.5,
+     "s4": 0.4
+    },
+    "baseWinShare": 0.35,
+    "tieRate": 0.3,
+    "answers": {
+     "mean": 121.1,
+     "min": 70,
+     "max": 167
+    },
+    "turns": {
+     "mean": 62.5,
+     "min": 42,
+     "max": 88
+    },
+    "slotWins": {
+     "p1": {
+      "n": 40,
+      "wins": 14
+     },
+     "a-c2-guard": {
+      "n": 38,
+      "wins": 13
+     },
+     "a-sift": {
+      "n": 40,
+      "wins": 14
+     },
+     "t1": {
+      "n": 40,
+      "wins": 14
+     },
+     "a-gain4": {
+      "n": 24,
+      "wins": 8
+     },
+     "t2": {
+      "n": 21,
+      "wins": 9
+     },
+     "a-c1a1-t2bonus": {
+      "n": 25,
+      "wins": 8
+     },
+     "a-c1a2": {
+      "n": 20,
+      "wins": 7
+     },
+     "a-m2-hand3": {
+      "n": 8,
+      "wins": 6
+     },
+     "p3": {
+      "n": 18,
+      "wins": 12
+     },
+     "a-trash-up2": {
+      "n": 9,
+      "wins": 5
+     },
+     "a-c3": {
+      "n": 7,
+      "wins": 3
+     }
+    },
+    "choices": {
+     "p1": 157,
+     "p3": 26,
+     "a-sift": 166,
+     "a-c2-guard": 151,
+     "a-c1a1-t2bonus": 77,
+     "a-m2-hand3": 16,
+     "t1": 185,
+     "a-c1a2": 58,
+     "a-gain4": 80,
+     "t2": 38,
+     "a-trash-up2": 16,
+     "a-c3": 14
+    },
+    "ruleFires": {
+     "R1": 10,
+     "R2": 10,
+     "R3": 597,
+     "R4": 597,
+     "R5": 597,
+     "R6": 597,
+     "R7": 597,
+     "R8": 597,
+     "C6": 49,
+     "C3": 83,
+     "C4": 7,
+     "C1": 59,
+     "C10": 32,
+     "C9": 17,
+     "C7": 6,
+     "C8": 3
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventeen-piles-fidelity-self",
+   "kind": "fidelity",
+   "pack": {
+    "id": "ldx.seventeen-piles",
+    "version": "0.1.0",
+    "hash": "a1fb1c5cada657499a8a701badc75664e36a8524d2d67ca61ef3f2aad37867bf"
+   },
+   "game": "seventeen-piles",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 10,
+    "against": "ldx.seventeen-piles"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "fidelity",
+       "pass": true,
+       "metrics": {
+        "agreed": 10,
+        "positions": 2308
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "seventy-two-tiles-2-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventy-two-tiles",
+    "version": "0.1.0",
+    "hash": "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+   },
+   "game": "seventy-two-tiles",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 97266
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventy-two-tiles-2-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 97267
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.51,
+     "s2": 0.53
+    },
+    "baseWinShare": 0.52,
+    "tieRate": 0.04,
+    "answers": {
+     "mean": 93.1,
+     "min": 86,
+     "max": 104
+    },
+    "turns": {
+     "mean": 71,
+     "min": 70,
+     "max": 71
+    },
+    "slotWins": {},
+    "choices": {},
+    "ruleFires": {
+     "R1": 100,
+     "R2": 21297,
+     "R3": 7099,
+     "R4": 7179,
+     "R10": 7099,
+     "R5": 66,
+     "R7": 148,
+     "R8": 778,
+     "R9": 201,
+     "R6": 1
+    }
+   },
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Placing a tile (and tiles that fit nowhere)",
+     "question": "A tile that fits nowhere?",
+     "readings": [
+      {
+       "id": "discard-redraw",
+       "text": "Remove it and draw again"
+      },
+      {
+       "id": "back-in-bag",
+       "text": "Shuffle it back and draw again"
+      }
+     ],
+     "decision": {
+      "choice": "discard-redraw",
+      "by": "answer-key",
+      "reason": "A tile that fits nowhere is removed from the game and the player draws again."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "Final scoring: fields",
+     "question": "How do fields score?",
+     "readings": [
+      {
+       "id": "three-per-area",
+       "text": "3 per finished walled area touched"
+      },
+      {
+       "id": "four-per-area",
+       "text": "4 per area (first edition)"
+      }
+     ],
+     "decision": {
+      "choice": "three-per-area",
+      "by": "answer-key",
+      "reason": "A field scores 3 for each finished walled area it touches (current edition)."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Scoring a finished road",
+     "question": "Tie for most followers?",
+     "readings": [
+      {
+       "id": "all-tied-score",
+       "text": "All tied score in full"
+      },
+      {
+       "id": "split",
+       "text": "Points are split"
+      }
+     ],
+     "decision": {
+      "choice": "all-tied-score",
+      "by": "answer-key",
+      "reason": "Seats tied for most followers in an area all score it in full."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Returning followers",
+     "question": "Do field followers return?",
+     "readings": [
+      {
+       "id": "fields-stay",
+       "text": "No, they stay"
+      },
+      {
+       "id": "return",
+       "text": "Yes, like the others"
+      }
+     ],
+     "decision": {
+      "choice": "fields-stay",
+      "by": "answer-key",
+      "reason": "Followers in fields stay until the end; others return when their area is scored."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Placing a follower",
+     "question": "Where may a follower go?",
+     "readings": [
+      {
+       "id": "new-tile-only",
+       "text": "Only on the new tile"
+      },
+      {
+       "id": "anywhere",
+       "text": "Any tile"
+      }
+     ],
+     "decision": {
+      "choice": "new-tile-only",
+      "by": "answer-key",
+      "reason": "A follower may only go on the tile just placed, on an area nobody holds."
+     }
+    }
+   ]
+  },
+  {
+   "id": "seventy-two-tiles-2-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventy-two-tiles",
+    "version": "0.1.0",
+    "hash": "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+   },
+   "game": "seventy-two-tiles",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 147205
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventy-two-tiles-2-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 147207
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.2,
+     "s2": 0.8
+    },
+    "baseWinShare": 0.5,
+    "tieRate": 0,
+    "answers": {
+     "mean": 99.7,
+     "min": 92,
+     "max": 109
+    },
+    "turns": {
+     "mean": 71,
+     "min": 71,
+     "max": 71
+    },
+    "slotWins": {},
+    "choices": {},
+    "ruleFires": {
+     "R1": 10,
+     "R2": 2130,
+     "R3": 710,
+     "R4": 746,
+     "R10": 710,
+     "R5": 33,
+     "R7": 71,
+     "R8": 66,
+     "R9": 25,
+     "R6": 1
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventy-two-tiles-4-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventy-two-tiles",
+    "version": "0.1.0",
+    "hash": "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+   },
+   "game": "seventy-two-tiles",
+   "tier": "hand",
+   "config": {
+    "seats": 4,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 116820
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventy-two-tiles-4-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 116821
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.3,
+     "s2": 0.32,
+     "s3": 0.29,
+     "s4": 0.2
+    },
+    "baseWinShare": 0.278,
+    "tieRate": 0.11,
+    "answers": {
+     "mean": 116.3,
+     "min": 107,
+     "max": 126
+    },
+    "turns": {
+     "mean": 71,
+     "min": 69,
+     "max": 71
+    },
+    "slotWins": {},
+    "choices": {},
+    "ruleFires": {
+     "R1": 100,
+     "R2": 21294,
+     "R3": 7098,
+     "R4": 7235,
+     "R10": 7098,
+     "R5": 125,
+     "R7": 265,
+     "R8": 1531,
+     "R9": 313,
+     "R6": 2
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventy-two-tiles-4-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventy-two-tiles",
+    "version": "0.1.0",
+    "hash": "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+   },
+   "game": "seventy-two-tiles",
+   "tier": "hand",
+   "config": {
+    "seats": 4,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 113153
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventy-two-tiles-4-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 113154
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.4,
+     "s2": 0.2,
+     "s3": 0.3,
+     "s4": 0.1
+    },
+    "baseWinShare": 0.25,
+    "tieRate": 0,
+    "answers": {
+     "mean": 120.6,
+     "min": 114,
+     "max": 126
+    },
+    "turns": {
+     "mean": 71,
+     "min": 71,
+     "max": 71
+    },
+    "slotWins": {},
+    "choices": {},
+    "ruleFires": {
+     "R1": 10,
+     "R2": 2130,
+     "R3": 710,
+     "R4": 757,
+     "R10": 710,
+     "R7": 89,
+     "R5": 39,
+     "R8": 146,
+     "R9": 42,
+     "R6": 3
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventy-two-tiles-5-random",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventy-two-tiles",
+    "version": "0.1.0",
+    "hash": "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+   },
+   "game": "seventy-two-tiles",
+   "tier": "hand",
+   "config": {
+    "seats": 5,
+    "games": 100,
+    "bots": "random"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 100,
+        "failures": 0,
+        "ms": 130686
+       },
+       "findings": [
+        "acf8422de562"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventy-two-tiles-5-random",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 130687
+      }
+     ]
+    }
+   ],
+   "findings": [
+    {
+     "id": "acf8422de562",
+     "band": "observation",
+     "kind": "balance.seat-order",
+     "title": "Seat 1 of 5 won 34% of games (22.2% if seat order made no difference), random bots",
+     "rules": [],
+     "strength": {
+      "n": 100,
+      "z": 2.8
+     },
+     "evidence": [
+      {
+       "kind": "stat",
+       "label": "wins for seat s1",
+       "value": 0.34,
+       "n": 100,
+       "baseline": 0.222
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.34,
+     "s2": 0.23,
+     "s3": 0.17,
+     "s4": 0.2,
+     "s5": 0.17
+    },
+    "baseWinShare": 0.222,
+    "tieRate": 0.1,
+    "answers": {
+     "mean": 125.9,
+     "min": 115,
+     "max": 136
+    },
+    "turns": {
+     "mean": 71,
+     "min": 70,
+     "max": 71
+    },
+    "slotWins": {},
+    "choices": {},
+    "ruleFires": {
+     "R1": 100,
+     "R2": 21291,
+     "R3": 7097,
+     "R4": 7247,
+     "R10": 7097,
+     "R7": 303,
+     "R5": 151,
+     "R8": 1868,
+     "R9": 337,
+     "R6": 1
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventy-two-tiles-5-greedy",
+   "kind": "referee",
+   "pack": {
+    "id": "ldx.seventy-two-tiles",
+    "version": "0.1.0",
+    "hash": "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+   },
+   "game": "seventy-two-tiles",
+   "tier": "hand",
+   "config": {
+    "seats": 5,
+    "games": 10,
+    "bots": "greedy"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "invariants",
+       "pass": true,
+       "metrics": {
+        "games": 10,
+        "failures": 0,
+        "ms": 98239
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "job-seventy-two-tiles-5-greedy",
+       "stage": "referee",
+       "role": "referee",
+       "model": "none",
+       "inputs": [
+        "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+       ],
+       "outputs": [],
+       "round": 0,
+       "ms": 98240
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "stats": {
+    "winRateBySeat": {
+     "s1": 0.4,
+     "s2": 0.3,
+     "s3": 0.2,
+     "s4": 0,
+     "s5": 0.1
+    },
+    "baseWinShare": 0.2,
+    "tieRate": 0,
+    "answers": {
+     "mean": 130.6,
+     "min": 121,
+     "max": 135
+    },
+    "turns": {
+     "mean": 71,
+     "min": 71,
+     "max": 71
+    },
+    "slotWins": {},
+    "choices": {},
+    "ruleFires": {
+     "R1": 10,
+     "R2": 2130,
+     "R3": 710,
+     "R4": 757,
+     "R5": 39,
+     "R7": 87,
+     "R10": 710,
+     "R8": 176,
+     "R9": 38,
+     "R6": 1
+    }
+   },
+   "ambiguities": []
+  },
+  {
+   "id": "seventy-two-tiles-fidelity-self",
+   "kind": "fidelity",
+   "pack": {
+    "id": "ldx.seventy-two-tiles",
+    "version": "0.1.0",
+    "hash": "1a33502e1b4e3102a12511661455756dfd8dc78c42bc7252c5a480a1bc0fdabb"
+   },
+   "game": "seventy-two-tiles",
+   "tier": "hand",
+   "config": {
+    "seats": 2,
+    "games": 10,
+    "against": "ldx.seventy-two-tiles"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "fidelity",
+       "pass": true,
+       "metrics": {
+        "agreed": 10,
+        "positions": 931
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "hundred-four-seeded-fault",
+   "kind": "fidelity",
+   "pack": {
+    "id": "ldx.hundred-four.seeded-fault",
+    "version": "0.1.0",
+    "hash": "6dc20467ea8182593bca8ad98b23533df3a40ed013411914a1ce3d91f5a92db0"
+   },
+   "game": "hundred-four",
+   "tier": "seeded fault (demo)",
+   "config": {
+    "seats": 4,
+    "games": 10,
+    "against": "ldx.hundred-four",
+    "note": "card-55 heads changed from 7 to 5 on purpose"
+   },
+   "stages": [
+    {
+     "name": "referee",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "fidelity",
+       "pass": false,
+       "metrics": {
+        "agreed": 1,
+        "positions": 1229
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [
+    {
+     "id": "02cdb6475485",
+     "band": "break",
+     "kind": "fidelity.divergence",
+     "title": "counters.penalty@seat differs from the hand-encoded game in 9 of 10 games at 4 seats (first after 46 answers)",
+     "rules": [],
+     "strength": {
+      "n": 9
+     },
+     "evidence": [
+      {
+       "kind": "stat",
+       "label": "fid-4-0: gold 12 vs candidate 10",
+       "value": 46,
+       "n": 1
+      },
+      {
+       "kind": "stat",
+       "label": "fid-4-1: gold 70 vs candidate 68",
+       "value": 189,
+       "n": 1
+      },
+      {
+       "kind": "stat",
+       "label": "fid-4-2: gold 51 vs candidate 49",
+       "value": 142,
+       "n": 1
+      }
+     ],
+     "status": "open"
+    }
+   ],
+   "ambiguities": []
+  }
+ ]
+}

@@ -58,6 +58,10 @@ export interface SimReport {
     rulesNeverFired: string[];
     /** Times each component slot was chosen in a prompt. */
     choices: Record<string, number>;
+    /** For each slot: how many (game, seat) pairs chose it at least once, and how many of those seats won. */
+    slotWins: Record<string, { n: number; wins: number }>;
+    /** Mean share of seats that win a game (1 / seats without ties): the baseline for slotWins. */
+    baseWinShare: number;
   };
 }
 
@@ -90,12 +94,15 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
   const wins: Record<string, number> = {};
   const ruleFires: Record<string, number> = {};
   const choices: Record<string, number> = {};
+  const slotWins: Record<string, { n: number; wins: number }> = {};
+  let winnerSeats = 0;
   let ties = 0;
   let failures = 0;
 
   for (let g = 0; g < opts.games; g++) {
     const seed = `${seedBase}-${opts.seats}-${g}`;
     const answers: Answer[] = [];
+    const chose = new Map<string, Set<string>>(); // seat -> slots chosen this game
     const violations: Violation[] = [];
     const add = (vs: Violation[]) => {
       for (const v of vs) if (violations.length < 10) violations.push(v);
@@ -130,9 +137,12 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
           add([{ invariant: 'legality', message: `bot answer ${JSON.stringify(a)} is not in the legal set` }]);
           break;
         }
-        if (typeof a.choice === 'string' && s.components[a.choice]) {
-          const slot = s.components[a.choice].slot;
+        for (const id of Array.isArray(a.choice) ? a.choice : [a.choice]) {
+          if (typeof id !== 'string' || !s.components[id]) continue;
+          const slot = s.components[id].slot;
           choices[slot] = (choices[slot] ?? 0) + 1;
+          if (!chose.has(seat)) chose.set(seat, new Set());
+          chose.get(seat)!.add(slot);
         }
         applyAnswer(rt, s, a);
         answers.push(a);
@@ -159,6 +169,13 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
     answerCounts.push(answers.length);
     turnCounts.push(st.log.filter((e) => e.op === 'event' && e.data.event === 'turn').length);
     for (const w of st.result!.winners) wins[w] = (wins[w] ?? 0) + 1;
+    winnerSeats += st.result!.winners.length;
+    for (const [seat, slots] of chose)
+      for (const slot of slots) {
+        const e = (slotWins[slot] ??= { n: 0, wins: 0 });
+        e.n++;
+        if (st.result!.winners.includes(seat)) e.wins++;
+      }
     if (st.result!.winners.length > 1) ties++;
     for (const [rule, n] of Object.entries(st.fired)) ruleFires[rule] = (ruleFires[rule] ?? 0) + n;
   }
@@ -186,6 +203,8 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
       ruleFires,
       rulesNeverFired: rt.graph.rules.map((r) => r.id).filter((id) => !ruleFires[id]),
       choices,
+      slotWins,
+      baseWinShare: Math.round((winnerSeats / played / opts.seats) * 1000) / 1000,
     },
   };
 }

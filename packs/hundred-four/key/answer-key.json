@@ -1,0 +1,15 @@
+{
+  "pack": "ldx.hundred-four",
+  "game": "hundred-four",
+  "status": "draft by the build agent, matching the hand encoding; Alex to confirm or change",
+  "rulings": [
+    { "ambiguity": "A1", "reading": "player-chooses", "ref": "Placing cards: rule 3 (card too low)", "reason": "A card lower than every row: its player chooses which row to take." },
+    { "ambiguity": "A2", "reading": "after-reveal", "ref": "Placing cards: rule 3 (card too low)", "reason": "The row is chosen when that card is placed, after all cards are revealed, in placing order." },
+    { "ambiguity": "A3", "reading": "end-of-round", "ref": "End of the game (66 points)", "reason": "The game ends at the end of the round in which a seat reaches 66 or more; lowest total wins, ties share." }
+  ],
+  "ambiguities": [
+    { "id": "A1", "question": "Who chooses the row when a card is lower than every row?", "readings": [{ "id": "player-chooses", "text": "Its player" }, { "id": "fewest-heads", "text": "Automatically the row with fewest penalty points" }] },
+    { "id": "A2", "question": "When is that row chosen?", "readings": [{ "id": "after-reveal", "text": "When the card is placed" }, { "id": "before-reveal", "text": "Before cards are revealed" }] },
+    { "id": "A3", "question": "When does the game end?", "readings": [{ "id": "end-of-round", "text": "At the end of the round where 66 is reached" }, { "id": "immediately", "text": "As soon as 66 is reached" }] }
+  ]
+}

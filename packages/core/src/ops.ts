@@ -2,7 +2,7 @@
 // `effect`, the single effect point, which consults the ruling hook, applies
 // the change and logs one event with its visibility.
 
-import { keyedInt, keyedPermutation, parseDice, rollDice, type Json } from '@ludidux/graph';
+import { hashOf, keyedInt, keyedPermutation, parseDice, rollDice, type Json } from '@ludidux/graph';
 import { canSee, seatsSeeing } from './knowledge.js';
 import { EngineError, type Runtime } from './runtime.js';
 import type { CompId, GameState, LogEvent, SeatId, SeatStatus, ZoneId } from './types.js';
@@ -62,11 +62,21 @@ export function shuffleZone(rt: Runtime, s: GameState, zone: ZoneId, cause: Caus
   const z = s.zones[zone];
   if (!z) throw new EngineError(`shuffle: no zone "${zone}"`, cause.block);
   if (!allowed(rt, 'shuffle', { zone })) return;
-  const stream = `shuffle.${zone}`;
-  const n = s.draws[stream] ?? 0;
-  s.draws[stream] = n + 1;
-  const perm = keyedPermutation(s.seed, stream, n, z.items.length);
-  z.items = perm.map((i) => z.items[i]);
+  if (rt.options.draws === 'content') {
+    // Depends only on the slots being shuffled, so any encoding of the game deals alike.
+    const sorted = [...z.items].sort((a, b) => (s.components[a].slot < s.components[b].slot ? -1 : s.components[a].slot > s.components[b].slot ? 1 : 0));
+    const stream = `content.${hashOf(sorted.map((id) => s.components[id].slot)).slice(0, 16)}`;
+    const n = s.draws[stream] ?? 0;
+    s.draws[stream] = n + 1;
+    const perm = keyedPermutation(s.seed, stream, n, sorted.length);
+    z.items = perm.map((i) => sorted[i]);
+  } else {
+    const stream = `shuffle.${zone}`;
+    const n = s.draws[stream] ?? 0;
+    s.draws[stream] = n + 1;
+    const perm = keyedPermutation(s.seed, stream, n, z.items.length);
+    z.items = perm.map((i) => z.items[i]);
+  }
   for (const id of z.items) s.components[id].known = [];
   log(s, 'shuffle', { zone, size: z.items.length }, 'all', cause);
   markIrreversible(s);
@@ -117,7 +127,8 @@ export function emitEvent(rt: Runtime, s: GameState, event: string, data: Record
   log(s, 'event', { event, ...data }, 'all', cause);
 }
 
-export function roll(rt: Runtime, s: GameState, dice: string, stream: string, cause: Cause): number {
+export function roll(rt: Runtime, s: GameState, dice: string, streamIn: string, cause: Cause): number {
+  const stream = rt.options.draws === 'content' ? `content.roll.${dice}` : streamIn;
   const expr = parseDice(dice);
   const { total, rolls } = rollDice(expr, (n) => {
     const c = s.draws[stream] ?? 0;

@@ -1,0 +1,19 @@
+{
+  "pack": "ldx.seventy-two-tiles",
+  "game": "seventy-two-tiles",
+  "status": "draft by the build agent, matching the hand encoding; Alex to confirm or change",
+  "rulings": [
+    { "ambiguity": "A1", "reading": "discard-redraw", "ref": "Placing a tile (and tiles that fit nowhere)", "reason": "A tile that fits nowhere is removed from the game and the player draws again." },
+    { "ambiguity": "A2", "reading": "three-per-area", "ref": "Final scoring: fields", "reason": "A field scores 3 for each finished walled area it touches (current edition)." },
+    { "ambiguity": "A3", "reading": "all-tied-score", "ref": "Scoring a finished road", "reason": "Seats tied for most followers in an area all score it in full." },
+    { "ambiguity": "A4", "reading": "fields-stay", "ref": "Returning followers", "reason": "Followers in fields stay until the end; others return when their area is scored." },
+    { "ambiguity": "A5", "reading": "new-tile-only", "ref": "Placing a follower", "reason": "A follower may only go on the tile just placed, on an area nobody holds." }
+  ],
+  "ambiguities": [
+    { "id": "A1", "question": "A tile that fits nowhere?", "readings": [{ "id": "discard-redraw", "text": "Remove it and draw again" }, { "id": "back-in-bag", "text": "Shuffle it back and draw again" }] },
+    { "id": "A2", "question": "How do fields score?", "readings": [{ "id": "three-per-area", "text": "3 per finished walled area touched" }, { "id": "four-per-area", "text": "4 per area (first edition)" }] },
+    { "id": "A3", "question": "Tie for most followers?", "readings": [{ "id": "all-tied-score", "text": "All tied score in full" }, { "id": "split", "text": "Points are split" }] },
+    { "id": "A4", "question": "Do field followers return?", "readings": [{ "id": "fields-stay", "text": "No, they stay" }, { "id": "return", "text": "Yes, like the others" }] },
+    { "id": "A5", "question": "Where may a follower go?", "readings": [{ "id": "new-tile-only", "text": "Only on the new tile" }, { "id": "anywhere", "text": "Any tile" }] }
+  ]
+}
