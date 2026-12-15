@@ -3,13 +3,15 @@
 // but that device's own filtered view.
 
 import type { Json } from '@ludidux/graph';
-import type { SeatId, SeatView } from '@ludidux/core';
+import type { SealedState, SeatId, SeatView } from '@ludidux/core';
 
 /** What a client reports about itself, so the table can pick a layout and inputs. */
 export interface Capabilities {
   screen: { width: number; height: number };
   inputs: ('touch' | 'keyboard' | 'gamepad' | 'switch' | 'gaze' | 'voice')[];
   outputs: ('screen' | 'screenReader' | 'speech' | 'sound' | 'vibration')[];
+  /** The device runs the Core itself and wants its sealed state with each view. */
+  engine?: boolean;
 }
 
 export type ClientMsg =
@@ -20,6 +22,6 @@ export type ClientMsg =
 
 export type HostMsg =
   | { t: 'seat'; seat: SeatId | null; seats: SeatId[]; game: { pack: string; packVersion: string; packHash: string } }
-  | { t: 'view'; view: SeatView; hash: string; names?: Record<SeatId, string> }
+  | { t: 'view'; view: SeatView; hash: string; names?: Record<SeatId, string>; sealed?: SealedState }
   | { t: 'rejected'; reason: string }
   | { t: 'pong' };

@@ -16,6 +16,15 @@ export interface RenderOptions {
   colours?: Record<string, string>;
   /** Large-scale layout for big screens or low vision. */
   large?: boolean;
+  /** A suggested answer to mark (from a hint bot running on the device). */
+  hint?: { prompt: string; choice: Json } | null;
+}
+
+/** Choice controls carry their answer, so hints and tests can find them. */
+function answerAttrs(p: Prompt, choice: Json, o: RenderOptions, cls: string): Record<string, string> {
+  const key = `${p.id}|${JSON.stringify(choice)}`;
+  const hinted = o.hint && `${o.hint.prompt}|${JSON.stringify(o.hint.choice)}` === key;
+  return { class: `${cls}${hinted ? ' hint' : ''}`, 'data-answer': key };
 }
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string | null | undefined)[]): HTMLElementTagNameMap[K] {
@@ -46,7 +55,7 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Prompt>, o: Re
   );
   const p = legal.get(c.id);
   if (p) {
-    const btn = h('button', { class: 'comp-choice choice', 'aria-label': `choose ${describeComponent(c)}` });
+    const btn = h('button', { ...answerAttrs(p, c.id, o, 'comp-choice choice'), 'aria-label': `choose ${describeComponent(c)}` });
     btn.append(el);
     btn.onclick = () => o.onChoose?.(p, c.id);
     return btn;
@@ -65,7 +74,7 @@ function zoneEl(id: string, z: ZoneView, legal: Map<string, Prompt>, legalZones:
   const head = h('div', { class: 'zone-head' }, h('span', {}, title), h('span', { class: 'count' }, String(z.count)));
   const el = h('section', { class: `zone${zoneChoice ? ' legal' : ''}`, 'aria-label': `${title}, ${z.count} items` }, head, body);
   if (zoneChoice) {
-    const btn = h('button', { class: 'choice zone-choice' }, `choose ${z.name}`);
+    const btn = h('button', answerAttrs(zoneChoice, id, o, 'choice zone-choice'), `choose ${z.name}`);
     btn.onclick = () => o.onChoose?.(zoneChoice, id);
     head.append(btn);
   }
@@ -85,7 +94,7 @@ function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
   };
   const box = h('div', { class: 'prompt', role: 'group', 'aria-label': `Your choice: ${p.label ?? p.kind}` }, h('strong', {}, `${p.label ?? p.kind}`));
   for (const opt of p.options) {
-    const b = h('button', { class: 'choice' }, label(opt));
+    const b = h('button', answerAttrs(p, opt, o, 'choice'), label(opt));
     b.onclick = () => o.onChoose?.(p, opt);
     box.append(b);
   }

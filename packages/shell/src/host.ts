@@ -4,7 +4,7 @@
 // Link per connected device works.
 
 import { hashOf } from '@ludidux/graph';
-import { IllegalAnswer, Session, TABLE, type GamePack, type SaveFile, type SeatId, type Viewer } from '@ludidux/core';
+import { IllegalAnswer, Session, TABLE, seal, type GamePack, type SaveFile, type SeatId, type Viewer } from '@ludidux/core';
 import type { Link } from './link.js';
 import type { Capabilities, ClientMsg, HostMsg } from './protocol.js';
 
@@ -125,7 +125,9 @@ export class TableHost {
     const viewer: Viewer = peer.seat ?? TABLE;
     const view = this.session.view(viewer);
     const names = Object.fromEntries([...this.owners].map(([seat, o]) => [seat, o.name]));
-    this.send(peer, { t: 'view', view, hash: hashOf(view), names });
+    // Devices that run the Core get their sealed state too (never anything they may not see).
+    const sealed = peer.caps?.engine && peer.seat ? seal(this.session.rt, this.session.state, peer.seat) : undefined;
+    this.send(peer, { t: 'view', view, hash: hashOf(view), names, sealed });
   }
 
   private changed(gameChanged: boolean): void {

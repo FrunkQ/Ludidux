@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyedInt } from '@ludidux/graph';
-import { canSee, Session, type SaveFile } from '@ludidux/core';
+import { canSee, Session, unseal, view, type SaveFile } from '@ludidux/core';
 import pack from '../../../packs/eight-ranks/pack.js';
 import { memoryLinkPair, SeatClient, TableHost, type HostMsg, type Link } from './index.js';
 
@@ -11,7 +11,7 @@ function join(host: TableHost, peerId: string, playerId: string, received: HostM
   host.connect(peerId, hostEnd);
   const client = new SeatClient(clientEnd, { playerId, name: playerId });
   client.start();
-  return { client, received, link: clientEnd as Link };
+  return { client: client as SeatClient, received, link: clientEnd as Link };
 }
 
 describe('table host and seat clients', () => {
@@ -111,5 +111,19 @@ describe('table host and seat clients', () => {
     const c = join(again, 'peer-c2', 'cara');
     expect([a.client.seat, b.client.seat, c.client.seat]).toEqual(['s1', 's2', 's3']);
     expect(c.client.names).toEqual({ s1: 'alice', s2: 'bob', s3: 'cara' });
+  });
+
+  it('sends a device that runs the Core its sealed state, which unseals to its own view', () => {
+    const host = new TableHost({ pack, seats: 3, seed: 'sealed' });
+    const [hostEnd, clientEnd] = memoryLinkPair({ sync: true });
+    host.connect('peer-a', hostEnd);
+    const a = new SeatClient(clientEnd, { playerId: 'alice', name: 'alice' }, { screen: { width: 1, height: 1 }, inputs: ['touch'], outputs: ['screen'], engine: true });
+    a.start();
+    const b = join(host, 'peer-b', 'bob');
+    expect(b.client.sealed).toBeNull();
+    const rt = host.session.rt;
+    const u = unseal(rt, a.sealed!, 'phone');
+    expect({ ...view(rt, u, 's1'), log: [] }).toEqual({ ...a.view!, log: [] });
+    expect(a.game!.packHash).toBe(rt.hash);
   });
 });

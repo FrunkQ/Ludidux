@@ -3,8 +3,8 @@
 // knowledge model here instead of calling the Core's, so a bug in one is
 // caught by the other.
 
-import type { Json } from '@ludidux/graph';
-import { TABLE, view, type GameState, type Runtime, type SeatId, type Viewer } from '@ludidux/core';
+import { canonical, type Json } from '@ludidux/graph';
+import { TABLE, determinize, seal, unseal, view, type GameState, type Runtime, type SeatId, type Viewer } from '@ludidux/core';
 
 export type InvariantName =
   | 'conservation' | 'bounds' | 'progress' | 'termination' | 'secrecy' | 'determinism' | 'legality' | 'ending' | 'engine';
@@ -123,4 +123,26 @@ function compIdsIn(v: Json, s: GameState): string[] {
   if (typeof v === 'string') return s.components[v] ? [v] : [];
   if (Array.isArray(v)) return v.flatMap((x) => compIdsIn(x, s));
   return [];
+}
+
+/**
+ * Sealed state (what a phone may hold to run the Core itself): it must not
+ * change when only hidden information changes, and unsealing it must give the
+ * seat exactly its own view back.
+ */
+export function checkSealed(rt: Runtime, s: GameState, salt: string): Violation[] {
+  const out: Violation[] = [];
+  for (const seat of s.seats) {
+    const sealed = seal(rt, s, seat);
+    const other = seal(rt, determinize(s, seat, `${salt}:${seat}`), seat);
+    if (canonical(sealed.state) !== canonical(other.state)) out.push({ invariant: 'secrecy', message: `${seat}'s sealed state changes with hidden information (an id leaks through the flow or vars)` });
+    try {
+      const u = unseal(rt, sealed, salt);
+      const strip = (v: ReturnType<typeof view>) => canonical({ ...v, log: [] });
+      if (strip(view(rt, u, seat)) !== strip(view(rt, s, seat))) out.push({ invariant: 'secrecy', message: `${seat}'s unsealed state shows a different view from the table's` });
+    } catch (e) {
+      out.push({ invariant: 'engine', message: `${seat}'s sealed state cannot be unsealed: ${e instanceof Error ? e.message : String(e)}` });
+    }
+  }
+  return out;
 }

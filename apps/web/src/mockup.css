@@ -42,3 +42,4 @@ body.play main { padding: 0.75rem; }
 .phone-head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem; }
 .join-form { display: flex; flex-direction: column; gap: 0.75rem; max-width: 22rem; }
 .join-form input, .join-form button { font: inherit; padding: 0.6rem; }
+.choice.hint, .comp-choice.hint { outline: 3px dashed #2a2; outline-offset: 2px; }

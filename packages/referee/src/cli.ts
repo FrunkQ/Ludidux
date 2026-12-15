@@ -30,7 +30,7 @@ for (const name of names) {
     ? arg('seats')!.split(',').map(Number)
     : Array.from({ length: pack.players.max - pack.players.min + 1 }, (_, i) => pack.players.min + i);
   for (const seats of counts) {
-    const r = simulate(pack, { seats, games, bots, secrecyEvery: Number(arg('secrecy-every') ?? 1) });
+    const r = simulate(pack, { seats, games, bots, secrecyEvery: Number(arg('secrecy-every') ?? 1), sealedEvery: arg('sealed-every') === undefined ? undefined : Number(arg('sealed-every')) });
     reports.push(r);
     console.log(formatReport(r));
     if (r.failures) failed = true;

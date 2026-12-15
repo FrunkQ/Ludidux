@@ -6,7 +6,7 @@ import { hashOf } from '@ludidux/graph';
 import { applyAnswer, newGame, Runtime, type Answer, type GamePack, type GameState } from '@ludidux/core';
 import { makeBot, type BotKind } from './bots.js';
 import {
-  checkBounds, checkConservation, checkEnding, checkProgress, checkSecrecy, type InvariantName, type Violation,
+  checkBounds, checkConservation, checkEnding, checkProgress, checkSealed, checkSecrecy, type InvariantName, type Violation,
 } from './invariants.js';
 
 export interface SimOptions {
@@ -17,6 +17,8 @@ export interface SimOptions {
   seed?: string;
   /** Check secrecy every N steps (1 = every step). Other invariants run every step. */
   secrecyEvery?: number;
+  /** Check phones' sealed state every N steps (0 = never). Default: every 25th secrecy check (it is the slowest check). */
+  sealedEvery?: number;
   /** Answers per game before it is reported as not terminating. */
   maxAnswers?: number;
   /** Stop collecting after this many failing games. */
@@ -76,6 +78,7 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
   const bots = opts.bots ?? 'random';
   const seedBase = opts.seed ?? 'ref';
   const secrecyEvery = opts.secrecyEvery ?? 1;
+  const sealedEvery = opts.sealedEvery ?? secrecyEvery * 25;
   const maxAnswers = opts.maxAnswers ?? 5000;
   const maxFailures = opts.maxFailures ?? 20;
   const started = Date.now();
@@ -110,6 +113,7 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
         if (step % secrecyEvery === 0 || s!.result) {
           add(checkSecrecy(rt, s!, logChecked));
           logChecked = s!.log.length;
+          if (sealedEvery && step % sealedEvery === 0) add(checkSealed(rt, s!, `${seed}:${step}`));
         }
       };
       check();

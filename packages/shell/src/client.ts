@@ -3,7 +3,7 @@
 
 import { hashOf } from '@ludidux/graph';
 import type { Json } from '@ludidux/graph';
-import type { SeatId, SeatView } from '@ludidux/core';
+import type { SealedState, SeatId, SeatView } from '@ludidux/core';
 import type { Link } from './link.js';
 import type { Capabilities, ClientMsg, HostMsg } from './protocol.js';
 
@@ -18,6 +18,10 @@ export class SeatClient {
   view: SeatView | null = null;
   /** Player names by seat, as the table knows them. */
   names: Record<SeatId, string> = {};
+  /** This seat's sealed state, when the device asked for it (capabilities.engine). */
+  sealed: SealedState | null = null;
+  /** The game the table is running (pack id, version and graph hash). */
+  game: { pack: string; packVersion: string; packHash: string } | null = null;
   lastRejection: string | null = null;
   /** Views whose hash did not match (should stay 0; each one is logged as a bug and resynced). */
   hashMismatches = 0;
@@ -63,6 +67,7 @@ export class SeatClient {
     switch (msg.t) {
       case 'seat':
         this.seat = msg.seat;
+        this.game = msg.game;
         break;
       case 'view':
         if (hashOf(msg.view) !== msg.hash) {
@@ -73,6 +78,7 @@ export class SeatClient {
         }
         this.view = msg.view;
         this.names = msg.names ?? this.names;
+        this.sealed = msg.sealed ?? null;
         break;
       case 'rejected':
         this.lastRejection = msg.reason;

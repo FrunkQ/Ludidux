@@ -5,7 +5,11 @@
 
 import { Peer } from 'peerjs';
 import { LocalGuest, PeerGuest, parseJoinUrl } from 'nuntidux/transport';
+import type { Json } from '@ludidux/graph';
+import { Runtime, unseal } from '@ludidux/core';
+import { greedyBot } from '@ludidux/referee';
 import { SeatClient } from '@ludidux/shell';
+import { packs } from '../../../packs/registry.js';
 import { ChoiceNavigator, detectCapabilities, gamepadPlugin, keyboardPlugin, scanPlugin } from './ui/input.js';
 import { keepAwake } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
@@ -77,7 +81,7 @@ function join(code: string, name: string) {
   const guest = local
     ? new LocalGuest({ room: code, clientId: playerId() }, events)
     : new PeerGuest({ createPeer: (id, o) => (id ? new Peer(id, o) : new Peer(o)) as never, clientId: playerId(), ice: info?.ice ?? null }, events);
-  const client = new SeatClient(guest.link, { playerId: playerId(), name }, detectCapabilities());
+  const client = new SeatClient(guest.link, { playerId: playerId(), name }, { ...detectCapabilities(), engine: true });
   client.onUpdate(render);
   if (guest instanceof PeerGuest) {
     guest.watchVisibility(document);
@@ -86,6 +90,32 @@ function join(code: string, name: string) {
   keepAwake();
 
   let large = localStorage.getItem(LARGE_KEY) === '1';
+  let hint: { prompt: string; choice: Json } | null = null;
+  let hintNote = '';
+  let runtime: Runtime | null = null;
+
+  // The phone runs the same Core as the table, on its sealed state: a filled-in
+  // guess at what it cannot see. A quick look-ahead bot suggests a move.
+  function suggest() {
+    hint = null;
+    hintNote = '';
+    const g = client.game;
+    const pack = g && Object.values(packs).find((p) => p.id === g.pack);
+    if (!pack || !client.sealed || !client.seat) hintNote = 'No hint: this phone does not have this game.';
+    else {
+      runtime = runtime?.graph.id === pack.id ? runtime : new Runtime(pack);
+      if (runtime.hash !== g!.packHash) hintNote = 'No hint: the table runs a different version of this game.';
+      else {
+        const salt = String(Date.now());
+        const state = unseal(runtime, client.sealed, salt);
+        const a = greedyBot(salt, 8).choose(runtime, state, client.seat);
+        hint = { prompt: a.prompt, choice: a.choice };
+        hintNote = 'Suggested move is outlined. It only uses what you can see.';
+      }
+    }
+    render();
+  }
+
   const dispatch = (a: Parameters<ChoiceNavigator['act']>[0]) => new ChoiceNavigator(app).act(a);
   keyboardPlugin.start(dispatch);
   gamepadPlugin.start(dispatch);
@@ -94,6 +124,11 @@ function join(code: string, name: string) {
 
   function render() {
     const v = client.view;
+    // A hint belongs to one open prompt; drop it once that prompt is gone.
+    if (hint && !v?.prompts.some((p) => p.id === hint!.prompt)) {
+      hint = null;
+      hintNote = '';
+    }
     const big = h('button', { 'aria-pressed': String(large) }, large ? 'Normal size' : 'Bigger');
     big.onclick = () => {
       large = !large;
@@ -109,10 +144,13 @@ function join(code: string, name: string) {
       render();
     };
     const head = h('div', { class: 'phone-head' }, h('strong', {}, client.seat ? `${name} (${client.seat})` : client.view ? `${name}, watching` : name), h('span', { class: 'net' }, conn), big, scan);
+    const hintBtn = v?.prompts.length ? h('button', {}, 'Hint') : null;
+    if (hintBtn) hintBtn.onclick = suggest;
+    if (hintBtn) head.append(hintBtn);
     const body = v
-      ? renderView(v, { names: client.names, large, onChoose: (p, choice) => client.answer(p.id, choice) })
+      ? renderView(v, { names: client.names, large, hint, onChoose: (p, choice) => client.answer(p.id, choice) })
       : h('p', {}, 'Waiting for the table...');
-    app.replaceChildren(head, client.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, client.lastRejection) : '', body);
+    app.replaceChildren(head, hintNote ? h('p', { class: 'net', role: 'status' }, hintNote) : '', client.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, client.lastRejection) : '', body);
     // Buzz when it becomes this player's turn.
     if (v?.prompts.length && !wasMyTurn) navigator.vibrate?.(80);
     wasMyTurn = !!v?.prompts.length;
