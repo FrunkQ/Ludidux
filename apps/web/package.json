@@ -5,7 +5,8 @@
   "type": "module",
   "dependencies": {
     "@ludidux/core": "0.1.0",
-    "@ludidux/referee": "0.1.0"
+    "@ludidux/referee": "0.1.0",
+    "@ludidux/shell": "0.1.0"
   },
   "scripts": {
     "dev": "vite",

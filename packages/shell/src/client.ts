@@ -1,0 +1,82 @@
+// A seat device (phone, tablet, PC, accessible controller). It shows only the
+// view the host sent it, checks the view's hash, and sends answers back.
+
+import { hashOf } from '@ludidux/graph';
+import type { Json } from '@ludidux/graph';
+import type { SeatId, SeatView } from '@ludidux/core';
+import type { Link } from './link.js';
+import type { Capabilities, ClientMsg, HostMsg } from './protocol.js';
+
+export interface Identity {
+  playerId: string;
+  name: string;
+  colour?: string;
+}
+
+export class SeatClient {
+  seat: SeatId | null = null;
+  view: SeatView | null = null;
+  lastRejection: string | null = null;
+  /** Views whose hash did not match (should stay 0; each one is logged as a bug and resynced). */
+  hashMismatches = 0;
+  private listeners = new Set<() => void>();
+  private unsubscribe: () => void;
+
+  constructor(private link: Link, private identity: Identity, private caps?: Capabilities, private wantSeat?: SeatId) {
+    this.unsubscribe = link.onReceive((v) => this.receive(v as HostMsg));
+  }
+
+  start(): void {
+    this.post({ t: 'identify', ...this.identity, lastV: this.view?.v, caps: this.caps, wantSeat: this.wantSeat });
+  }
+
+  /** Swap in a new link after a reconnect and identify again; the host gives back the same seat. */
+  reconnect(link: Link): void {
+    this.unsubscribe();
+    this.link = link;
+    this.unsubscribe = link.onReceive((v) => this.receive(v as HostMsg));
+    this.start();
+  }
+
+  onUpdate(cb: () => void): () => void {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  }
+
+  answer(prompt: string, choice: Json): void {
+    this.lastRejection = null;
+    this.post({ t: 'answer', prompt, v: this.view?.v ?? 0, choice });
+  }
+
+  close(): void {
+    this.unsubscribe();
+    this.link.close();
+  }
+
+  private post(msg: ClientMsg): void {
+    this.link.send(msg);
+  }
+
+  private receive(msg: HostMsg): void {
+    switch (msg.t) {
+      case 'seat':
+        this.seat = msg.seat;
+        break;
+      case 'view':
+        if (hashOf(msg.view) !== msg.hash) {
+          this.hashMismatches++;
+          console.warn('ludidux: view hash mismatch, asking for a fresh view');
+          this.post({ t: 'resync' });
+          return;
+        }
+        this.view = msg.view;
+        break;
+      case 'rejected':
+        this.lastRejection = msg.reason;
+        break;
+      case 'pong':
+        return;
+    }
+    for (const l of this.listeners) l();
+  }
+}

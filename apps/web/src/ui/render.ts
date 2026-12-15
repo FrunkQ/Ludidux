@@ -1,0 +1,137 @@
+// Generic renderers: any rule pack renders from its view with no game code.
+// Zones render by shape, components from their catalogue attributes (rule
+// packs carry no art), prompts become controls automatically. Every control
+// that answers a prompt carries the class "choice", so any input plug-in can
+// move between legal choices only.
+
+import type { Json } from '@ludidux/graph';
+import type { CompView, HiddenView, Prompt, SeatView, ZoneView } from '@ludidux/core';
+
+export interface RenderOptions {
+  /** Called when the viewer picks a legal answer. */
+  onChoose?: (prompt: Prompt, choice: Json) => void;
+  /** Display names per seat, e.g. { s1: 'Alice' }. */
+  names?: Record<string, string>;
+  /** Seat colours chosen by players. */
+  colours?: Record<string, string>;
+  /** Large-scale layout for big screens or low vision. */
+  large?: boolean;
+}
+
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string | null | undefined)[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  for (const k of kids) if (k !== null && k !== undefined) e.append(k);
+  return e;
+}
+
+const seatName = (seat: string, o: RenderOptions) => o.names?.[seat] ?? seat;
+
+/** Plain words for a component, used for its label and for screen readers. */
+export function describeComponent(c: CompView | HiddenView): string {
+  if ('hidden' in c) return `face-down ${c.type}`;
+  const props = Object.entries(c.props).map(([k, v]) => `${k} ${v}`).join(', ');
+  return `${c.type} ${c.slot}${props ? `: ${props}` : ''}`;
+}
+
+function componentEl(c: CompView | HiddenView, legal: Map<string, Prompt>, o: RenderOptions): HTMLElement {
+  if ('hidden' in c) return h('div', { class: `comp ${c.type} back`, role: 'img', 'aria-label': describeComponent(c) });
+  const main = Object.values(c.props)[0];
+  const el = h(
+    'div',
+    { class: `comp ${c.type}${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id },
+    h('span', { class: 'big' }, String(main ?? c.slot)),
+    h('span', { class: 'props' }, Object.entries(c.props).slice(1).map(([k, v]) => `${k} ${v}`).join(' · ')),
+    h('span', { class: 'slot' }, c.slot),
+  );
+  const p = legal.get(c.id);
+  if (p) {
+    const btn = h('button', { class: 'comp-choice choice', 'aria-label': `choose ${describeComponent(c)}` });
+    btn.append(el);
+    btn.onclick = () => o.onChoose?.(p, c.id);
+    return btn;
+  }
+  return el;
+}
+
+function zoneEl(id: string, z: ZoneView, legal: Map<string, Prompt>, legalZones: Map<string, Prompt>, o: RenderOptions): HTMLElement {
+  const title = z.owner ? `${z.name} (${seatName(z.owner, o)})` : z.name;
+  const body = h('div', { class: `zone-items shape-${z.shape}` });
+  if (!z.items) body.append(h('span', { class: 'count-only' }, `${z.count} (size only)`));
+  else if (z.shape === 'stack' && z.items.length > 1 && z.items.every((i) => 'hidden' in i)) {
+    body.append(h('div', { class: `comp ${z.items[0].type} back stack`, role: 'img', 'aria-label': `${z.count} face-down` }, h('span', { class: 'big' }, String(z.count))));
+  } else for (const item of z.items) body.append(componentEl(item, legal, o));
+  const zoneChoice = legalZones.get(id);
+  const head = h('div', { class: 'zone-head' }, h('span', {}, title), h('span', { class: 'count' }, String(z.count)));
+  const el = h('section', { class: `zone${zoneChoice ? ' legal' : ''}`, 'aria-label': `${title}, ${z.count} items` }, head, body);
+  if (zoneChoice) {
+    const btn = h('button', { class: 'choice zone-choice' }, `choose ${z.name}`);
+    btn.onclick = () => o.onChoose?.(zoneChoice, id);
+    head.append(btn);
+  }
+  return el;
+}
+
+function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
+  const label = (v: Json): string => {
+    if (typeof v === 'string' && view.seats.includes(v)) return seatName(v, o);
+    if (typeof v === 'string') {
+      for (const z of Object.values(view.zones)) {
+        const c = z.items?.find((i) => !('hidden' in i) && i.id === v) as CompView | undefined;
+        if (c) return describeComponent(c);
+      }
+    }
+    return typeof v === 'string' ? v : JSON.stringify(v);
+  };
+  const box = h('div', { class: 'prompt', role: 'group', 'aria-label': `Your choice: ${p.label ?? p.kind}` }, h('strong', {}, `${p.label ?? p.kind}`));
+  for (const opt of p.options) {
+    const b = h('button', { class: 'choice' }, label(opt));
+    b.onclick = () => o.onChoose?.(p, opt);
+    box.append(b);
+  }
+  return box;
+}
+
+/** Render one viewer's view: a seat device, a spectator, or the table. */
+export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
+  const legal = new Map<string, Prompt>();
+  const legalZones = new Map<string, Prompt>();
+  for (const p of view.prompts) {
+    if (p.kind === 'chooseComponent') for (const opt of p.options) if (typeof opt === 'string') legal.set(opt, p);
+    if (p.kind === 'chooseZone') for (const opt of p.options) if (typeof opt === 'string') legalZones.set(opt, p);
+  }
+  const mine = (z: ZoneView) => z.owner !== null && z.owner === view.viewer;
+  const entries = Object.entries(view.zones);
+  const shared = entries.filter(([, z]) => z.owner === null && (z.count > 0 || z.shape === 'row'));
+  const own = entries.filter(([, z]) => mine(z));
+  const others = view.seats.filter((s) => s !== view.viewer);
+
+  const status = view.result
+    ? `Game over. ${view.result.winners.map((w) => seatName(w, o)).join(' and ')} won.`
+    : view.waiting.length
+      ? `Waiting for ${view.waiting.map((w) => seatName(w, o)).join(', ')}`
+      : '';
+  const counters = h('div', { class: 'counters' }, ...Object.entries(view.counters).map(([k, v]) => {
+    const [name, seat] = k.split('@');
+    return h('span', { class: 'counter' }, `${seat ? `${seatName(seat, o)} ` : ''}${name} ${v}`);
+  }));
+
+  const root = h('div', { class: `view${o.large ? ' large' : ''}`, 'data-viewer': view.viewer });
+  root.append(h('div', { class: 'status', role: 'status', 'aria-live': 'polite' }, status), counters);
+  if (view.prompts.length) root.append(...view.prompts.map((p) => promptEl(p, view, o)));
+  if (own.length) root.append(h('div', { class: 'area own' }, ...own.map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));
+  root.append(h('div', { class: 'area shared' }, ...shared.map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));
+  root.append(
+    h('div', { class: 'area others' }, ...others.map((seat) => {
+      const zs = entries.filter(([, z]) => z.owner === seat);
+      const st = view.status[seat];
+      return h(
+        'section',
+        { class: `seat-area${st === 'out' ? ' out' : ''}`, style: o.colours?.[seat] ? `--seat:${o.colours[seat]}` : '' },
+        h('div', { class: 'zone-head' }, h('span', {}, seatName(seat, o)), h('span', { class: 'count' }, st)),
+        ...zs.map(([id, z]) => zoneEl(id, z, legal, legalZones, o)),
+      );
+    })),
+  );
+  return root;
+}
