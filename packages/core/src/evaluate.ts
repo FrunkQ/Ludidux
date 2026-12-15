@@ -121,6 +121,16 @@ export function evaluate(rt: Runtime, s: GameState, e: Expr, chain?: Chain): Jso
       if (!comp) throw new EngineError(`no component "${c}"`, e.id);
       return comp.props[e.name] ?? null;
     }
+    case 'posOf': {
+      const c = ev(e.comp);
+      return c === null ? null : (s.pos[c as string] ?? null);
+    }
+    case 'at': {
+      const z = s.zones[ev(e.zone) as string];
+      const coords = ev(e.coords) as number[];
+      if (!z) throw new EngineError('at: no such zone', e.id);
+      return z.items.find((id) => coords.every((v, i) => s.pos[id]?.[i] === v)) ?? null;
+    }
     case 'zoneOf': {
       const c = ev(e.comp);
       return c === null ? null : (s.where[c as string] ?? null);

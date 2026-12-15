@@ -1,4 +1,4 @@
-# Architecture (build phases 1 and 2)
+# Architecture (build phases 1 to 3)
 
 The design lives in the Ludidux design document (Claude Doc). This file maps it
 onto the code.
@@ -10,8 +10,16 @@ onto the code.
 | `packages/kit` | Typed builders that produce the block graph, plus lints that reject broken packs before they run. Phantom types stop a seat being passed where a number belongs. |
 | `packages/referee` | Bots (random, greedy on determinized states), generic invariants (conservation, bounds, progress, termination, secrecy incl. sealed state, determinism, legality, ending), playout reports, a CLI, and the scenario test helper. |
 | `packages/shell` | Transport-neutral table host and seat client. The host is the single writer: it validates answers and sends each device only its own view (with a hash, names, and on request its sealed state). Clients keep their seat by player id across reconnects. |
+| `packages/kit/src/modules` | Mechanism library (the soft landing): `deckbuilding` (deck, hand, discard, play; draw with reshuffle; clean-up), `market` (supply piles, affordable tops), `tiles` (square tiles with 12 ports, rotation, legal placements, connected areas). Packs keep game-specific scoring. |
 | `packs/*` | Rule packs, hand-encoded. Raw rules only. |
 | `apps/web` | Vite pages deployed to Cloudflare: `index.html` engine demo, `table.html` (table host, room code and QR), `play.html` (seat device), `mockup.html` (table and every phone on one page, with a timeline). Transport is Nuntidux (`nuntidux/transport`): PeerJS for other devices, BroadcastChannel for other windows (`play.html?local`). Generic renderers in `src/ui/render.ts`; input plug-ins (keyboard, gamepad, switch scanning) move only between legal choices. |
+
+## Positions
+
+Components on grid-like zones carry a position (`state.pos`, a list of
+integers such as [x, y, rotation]); `place` puts a component somewhere with a
+position, any other move clears it, and views show it as `at`. Determinization
+keeps positions with places, and only swaps hidden components of the same type.
 
 ## Sealed state (phones run the Core)
 

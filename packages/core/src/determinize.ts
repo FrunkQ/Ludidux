@@ -5,7 +5,7 @@
 
 import { keyedPermutation } from '@ludidux/graph';
 import { canSee } from './knowledge.js';
-import { remapIds } from './sealed.js';
+import { remapIds, remapKeys } from './sealed.js';
 import type { GameState, SeatId } from './types.js';
 
 export function determinize(s: GameState, seat: SeatId, salt: string): GameState {
@@ -23,18 +23,31 @@ export function determinize(s: GameState, seat: SeatId, salt: string): GameState
       }
     });
   }
-  const perm = keyedPermutation(`${salt}`, `determinize.${seat}`, s.v, ids.length);
-  // A reference to a hidden component (in the flow, a var or a prompt) means
-  // "the card in that place", so it follows the place, not the card. So does
-  // who has seen it.
+  // A seat sees the type of a hidden component (a card back, a tile back), so
+  // components are only shuffled among places holding the same type.
   const follow = new Map<string, string>();
-  slots.forEach((slot, i) => {
-    const id = ids[perm[i]];
-    d.zones[slot.zone].items[slot.index] = id;
-    d.where[id] = slot.zone;
-    follow.set(ids[i], id);
-    d.components[id].known = structuredClone(s.components[ids[i]].known);
-  });
+  const types = [...new Set(ids.map((id) => s.components[id].type))].sort();
+  for (const type of types) {
+    const idx = ids.map((id, i) => (s.components[id].type === type ? i : -1)).filter((i) => i >= 0);
+    const perm = keyedPermutation(`${salt}`, `determinize.${seat}.${type}`, s.v, idx.length);
+    // A reference to a hidden component (in the flow, a var or a prompt) means
+    // "the component in that place", so it follows the place, not the component.
+    // So does who has seen it.
+    idx.forEach((i, j) => {
+      const slot = slots[i];
+      const id = ids[idx[perm[j]]];
+      d.zones[slot.zone].items[slot.index] = id;
+      d.where[id] = slot.zone;
+      follow.set(ids[i], id);
+      d.components[id].known = structuredClone(s.components[ids[i]].known);
+    });
+  }
+  // Positions belong to places too (a face-down tile on the board stays where it is).
+  const posFollow = new Map([...follow].filter(([a, b]) => a !== b));
+  const oldPos = d.pos;
+  d.pos = {};
+  for (const [id, p] of Object.entries(oldPos)) if (!posFollow.has(id)) d.pos[id] = p;
+  for (const [a, b] of posFollow) if (oldPos[a]) d.pos[b] = oldPos[a];
   d.stack = remapIds(d.stack, follow);
   d.vars = remapIds(d.vars, follow);
   d.prompts = remapIds(d.prompts, follow);

@@ -12,6 +12,8 @@ export interface CompView {
   type: string;
   props: Record<string, number | string>;
   faceUp?: true;
+  /** Position on a grid-like zone. */
+  at?: number[];
 }
 /** A component the viewer cannot see: only its type, never its id or attributes. */
 export interface HiddenView {
@@ -68,6 +70,7 @@ export function view(rt: Runtime, s: GameState, viewer: Viewer, opts: { logFrom?
         const c = s.components[id];
         const cv: CompView = { id, slot: c.slot, type: c.type, props: c.props };
         if (c.known === 'all') cv.faceUp = true;
+        if (s.pos[id]) cv.at = [...s.pos[id]];
         return cv;
       });
     }

@@ -30,7 +30,7 @@ function allowed(rt: Runtime, op: string, data: Record<string, unknown>): boolea
   return !rt.options.ruling || rt.options.ruling({ op, data }) === 'accept';
 }
 
-export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneId, at: 'top' | 'bottom', cause: Cause): void {
+export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneId, at: 'top' | 'bottom', cause: Cause, pos?: number[]): void {
   const c = s.components[comp];
   if (!c) throw new EngineError(`move: no component "${comp}"`, cause.block);
   const toZone = s.zones[to];
@@ -45,12 +45,16 @@ export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneI
   if (at === 'top') toZone.items.push(comp);
   else toZone.items.unshift(comp);
   s.where[comp] = to;
+  if (pos) s.pos[comp] = [...pos];
+  else delete s.pos[comp];
   c.known = [];
   const after = seatsSeeing(s, comp);
   const tableAfter = canSee(s, 'table', comp);
   const everyone = tableBefore || tableAfter;
   const vis: LogEvent['vis'] = everyone ? 'all' : [...new Set([...before, ...after])].sort();
-  log(s, 'move', { comp, slot: c.slot, from, to, at }, vis, cause, ['from', 'to', 'at']);
+  const data: Record<string, Json> = { comp, slot: c.slot, from, to, at };
+  if (pos) data.pos = [...pos];
+  log(s, 'move', data, vis, cause, ['from', 'to', 'at', 'pos']);
   if (after.some((x) => !before.includes(x)) || (tableAfter && !tableBefore)) markIrreversible(s);
 }
 

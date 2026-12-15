@@ -132,6 +132,10 @@ export type Expr =
   | (BlockBase & { k: 'bottom'; zone: Expr })
   | (BlockBase & { k: 'prop'; comp: Expr; name: string })
   | (BlockBase & { k: 'zoneOf'; comp: Expr })
+  /** Position of a placed component, or null. */
+  | (BlockBase & { k: 'posOf'; comp: Expr })
+  /** The component in a zone whose position starts with the given coordinates, or null. */
+  | (BlockBase & { k: 'at'; zone: Expr; coords: Expr })
   | (BlockBase & { k: 'seats'; from?: 'all' | 'active' | 'notOut' })
   | (BlockBase & { k: 'seatCount'; from?: 'all' | 'active' | 'notOut' })
   | (BlockBase & { k: 'status'; seat: Expr })
@@ -188,6 +192,8 @@ export type Stmt =
   // effects
   | (BlockBase & { k: 'move'; comps: Expr; to: Expr; at?: 'top' | 'bottom' })
   | (BlockBase & { k: 'moveAll'; from: Expr; to: Expr; at?: 'top' | 'bottom' })
+  /** Put a component in a zone at a position (a list of integers, e.g. [x, y, rotation]). */
+  | (BlockBase & { k: 'place'; comp: Expr; to: Expr; pos: Expr })
   | (BlockBase & { k: 'gather'; zones: string[]; to: Expr })
   | (BlockBase & { k: 'shuffle'; zone: Expr })
   | (BlockBase & { k: 'reveal'; comps: Expr })
@@ -284,6 +290,8 @@ export interface GameState {
   zones: Record<ZoneId, Zone>;
   /** Which zone each component is in (kept in step with zone items). */
   where: Record<CompId, ZoneId>;
+  /** Position of components placed on a grid-like zone: integers such as [x, y, rotation]. Cleared when they move. */
+  pos: Record<CompId, number[]>;
   counters: Record<string, number>;
   vars: Record<string, Json>;
   stack: Frame[];

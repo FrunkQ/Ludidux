@@ -28,6 +28,7 @@ export function newGame(rt: Runtime, seed: string, seatCount: number): GameState
     components: {},
     zones: {},
     where: {},
+    pos: {},
     counters: {},
     vars: {},
     stack: [{ node: 'flow', pc: 0, env: {} }],
@@ -348,6 +349,13 @@ function applyEffect(ctx: Ctx, n: Stmt, chain: Chain, c: ops.Cause, stack: Frame
     case 'move': {
       const to = ev(n.to) as ZoneId;
       for (const comp of asComps(ev(n.comps))) ops.moveComponent(rt, s, comp, to, n.at ?? 'top', c);
+      return;
+    }
+    case 'place': {
+      const to = ev(n.to) as ZoneId;
+      const pos = ev(n.pos);
+      if (!Array.isArray(pos) || !pos.every((x) => Number.isSafeInteger(x))) throw new EngineError('place: position must be a list of integers', c.block);
+      for (const comp of asComps(ev(n.comp))) ops.moveComponent(rt, s, comp, to, 'top', c, pos as number[]);
       return;
     }
     case 'moveAll': {

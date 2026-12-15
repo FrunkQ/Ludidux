@@ -60,6 +60,10 @@ export const top = (z: E<Zone>): E<Maybe<Comp>> => ({ k: 'top', zone: z }) as E<
 export const bottom = (z: E<Zone>): E<Maybe<Comp>> => ({ k: 'bottom', zone: z }) as E<Maybe<Comp>>;
 export const prop = (c: E<Comp> | E<Maybe<Comp>>, name: string): E<Num> => ({ k: 'prop', comp: c, name }) as E<Num>;
 export const zoneOf = (c: E<Comp>): E<Zone> => ({ k: 'zoneOf', comp: c }) as E<Zone>;
+/** Position of a placed component ([x, y, rotation] for tiles), or null. */
+export const posOf = (c: E<Comp> | E<Maybe<Comp>>): E<Maybe<List<Num>>> => ({ k: 'posOf', comp: c }) as E<Maybe<List<Num>>>;
+/** The component placed in a zone at the given coordinates (a prefix of its position), or null. */
+export const at = (z: E<Zone>, coords: E<List<Num>>): E<Maybe<Comp>> => ({ k: 'at', zone: z, coords }) as E<Maybe<Comp>>;
 export const counter = (name: string, seat?: E<Seat>): E<Num> => ({ k: 'counter', name, ...(seat ? { seat } : {}) }) as E<Num>;
 export const v = <V = Json>(name: string, seat?: E<Seat>): E<V> => ({ k: 'var', name, ...(seat ? { seat } : {}) }) as E<V>;
 export const seats = (from: 'all' | 'active' | 'notOut' = 'all'): E<List<Seat>> => ({ k: 'seats', from }) as E<List<Seat>>;
@@ -189,6 +193,8 @@ export const let_ = <V>(name: string, value: E<V> | Val<V>): Stmt => ({ k: 'let'
 // ---------------------------------------------------------------- effects
 
 export const move = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, to: E<Zone>, at: 'top' | 'bottom' = 'top'): Stmt => ({ k: 'move', comps, to, at });
+/** Put a component in a zone at a position: a list of integers such as [x, y, rotation]. */
+export const place = (comp: E<Comp> | E<Maybe<Comp>>, to: E<Zone>, pos: E<List<Num>> | E<Json>): Stmt => ({ k: 'place', comp, to, pos });
 export const moveAll = (from: E<Zone>, to: E<Zone>, at: 'top' | 'bottom' = 'top'): Stmt => ({ k: 'moveAll', from, to, at });
 /** Move every component in every instance of the named zones to one zone (round reset). */
 export const gather = (zones: string[], to: E<Zone>): Stmt => ({ k: 'gather', zones, to });

@@ -43,6 +43,13 @@ export function remapIds<T>(value: T, map: Map<string, string>): T {
   return walk(value) as T;
 }
 
+/** Rename the keys of a per-component record. */
+export function remapKeys<T>(rec: Record<string, T>, map: Map<string, string>): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [k, v] of Object.entries(rec)) out[map.get(k) ?? k] = structuredClone(v);
+  return out;
+}
+
 /** Hidden components in table order: zones by id, then bottom to top. */
 function hiddenInOrder(s: GameState, seat: SeatId): CompId[] {
   const out: CompId[] = [];
@@ -62,6 +69,7 @@ export function seal(rt: Runtime, s: GameState, seat: SeatId): SealedState {
   const zones = remapIds(structuredClone(s.zones), map);
   const where: Record<CompId, string> = {};
   for (const z of Object.values(zones)) for (const id of z.items) where[id] = z.id;
+  const pos = remapKeys(s.pos, map);
 
   const vars: Record<string, Json> = {};
   for (const [k, v] of Object.entries(s.vars)) {
@@ -79,6 +87,7 @@ export function seal(rt: Runtime, s: GameState, seat: SeatId): SealedState {
       components,
       zones,
       where,
+      pos,
       vars,
       stack: remapIds(structuredClone(s.stack), map),
       prompts,
@@ -120,6 +129,7 @@ export function unseal(rt: Runtime, sealed: SealedState, salt: string): GameStat
   s.zones = remapIds(s.zones, map);
   s.where = {};
   for (const z of Object.values(s.zones)) for (const id of z.items) s.where[id] = z.id;
+  s.pos = remapKeys(s.pos, map);
   s.stack = remapIds(s.stack, map);
   s.vars = remapIds(s.vars, map);
   s.seed = `${salt}:sealed:${sealed.viewer}:${s.v}`;
