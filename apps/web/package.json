@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "dependencies": {
+    "@ludidux/core": "0.1.0",
+    "@ludidux/referee": "0.1.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

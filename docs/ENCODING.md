@@ -1,0 +1,90 @@
+# Encoding a game with the Kit
+
+This is the working guide for anyone, person or model, turning a ruleset into a
+Ludidux rule pack. It grows with every game encoded. The two reference packs are
+`packs/eight-ranks` (hidden hands, targeting, elimination, rounds) and
+`packs/hundred-four` (simultaneous choice, ordered resolution, rows, penalties).
+
+## The shape of a pack
+
+A pack is one `definePack({...})` call (see `packs/*/pack.ts`):
+
+| Field | What goes in it |
+| --- | --- |
+| `id`, `version` | Neutral id such as `ldx.eight-ranks`. Never the game's title. |
+| `players` | `{ min, max }` |
+| `rules` | `{ id: 'R5', ref: 'Turn ¶2' }`: a pointer to the rulebook section. Never quoted text. |
+| `zones` | Every place a component can be, with a shape and a visibility. `perSeat: true` makes one per seat (`hand@s2`). |
+| `components` | One row per distinct component: neutral `slot`, `type`, `count`, integer `props`, starting `zone`, optional tier-2 `effect`. |
+| `counters`, `vars` | Declared up front with bounds (counters) or initial values (vars). Nothing ad hoc. |
+| `flow` | The whole game, setup included, as blocks. |
+| `scoreCounter`, `lowScoreWins` | Which counter is the final score. |
+| `evaluate` | Optional: how good a position is for `$seat`, for the greedy bot. |
+| `hooks` | Script blocks (tier 3). Only when nothing else fits. |
+
+Raw rules only: no names, card text, flavour or art in a rule pack. A card is its
+numbers and its effect under a neutral slot id. The `raw-rules-only` lint warns
+on text-like props.
+
+## The one idea
+
+Everything a player does is answering a prompt. Turns, simultaneous choices and
+"each other player discards" are all prompts on a stack. The engine enumerates
+every legal answer, so bots, validation and phone buttons come for free. Never
+model a player decision any other way.
+
+## Blocks you will use most
+
+- Flow: `seq`, `loop(body, { label, until, while, max })`, `repeat(n, body)`,
+  `brk(label)`, `phase`, `eachSeat(order, seat => body)`,
+  `allSeats(seat => body)` (simultaneous; each seat runs its own sub-flow),
+  `forEach(list, it => body)`, `when(cond, then, else)`, `let_(name, value)`.
+- Prompts: `prompt(seat, choice, bindName, { ifNone: 'skip' })` with
+  `chooseComponent`, `chooseSeat`, `chooseZone`, `chooseOption`, `chooseNumber`,
+  `confirm`. The answer is bound as `$<Type>(bindName)` for the blocks after it.
+- Orders: `clockwise(from?)`, `counterClockwise`, `byKey(seat => key)` (lowest
+  first; this is "play in order of revealed card"), `seatOrder(list)`.
+- Effects: `move`, `moveAll`, `gather` (round reset), `shuffle`, `draw`,
+  `reveal`, `peek`, `adjust`, `setCounter`, `setVar`, `setStatus`, `emit`,
+  `roll('2d6+1', bind)`, `endGame(winners)`, `runEffect(card)`.
+- Logic: `eq`, `lt`, `and`, `or`, `not`, `cond`, `count`, `isEmpty`, `filter`,
+  `map`, `sum`, `max`, `min`, `best(list, key)` (all items with the top key),
+  `sortBy`, `first`, `last`, `has`, `any`.
+- `R('R7', block)` tags a block with the rule it implements. Every block inside
+  inherits it, and the referee reports rules that never fire.
+
+Kit macros are plain TypeScript functions returning blocks (see `eliminate` and
+`chooseTarget` in `eight-ranks`). Use them freely: they expand to data.
+
+## Pitfalls (each one has bitten a past attempt)
+
+1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The
+   referee reports it as a progress failure.
+2. With two seats, an elimination usually ends the round at once. Tests must
+   look at the outcome (tokens, the log), not at a status that the next round
+   has already reset.
+3. Prompt options are fixed when the prompt is asked. In `allSeats`, a seat's
+   options do not change when another seat answers first.
+4. "Each other player" means `filter(seats('active'), s => ne(s, me))`, not all seats.
+5. Ties: every `endGame` and every round winner must say what happens on a tie.
+   `best(...)` returns all tied seats; decide whether they all win.
+6. Never compute adjacency, order or "next seat" by hand: use `nextSeat`,
+   `clockwise`, `byKey` and the zone shapes.
+7. Use `gather` to reset components between rounds: components never appear or
+   vanish, they only move (the referee checks conservation every step).
+8. Hidden information belongs to zones. Do not hide things by leaving them out
+   of the flow. `owner` for hands, `hidden` for decks, `countOnly` for piles
+   others may count, `peek` when a rule lets someone look.
+
+## Checking your work
+
+```
+npm run typecheck                      # wrong block types fail here
+npm test                               # scenario tests per rule
+npm run referee -- --pack <name> --games 1000
+```
+
+Write scenario tests (`packs/*/tests/rules.test.ts`) from the rulebook's examples
+before encoding the rule: `Scenario.given(pack, { seats }).arrange({...})`, then
+`.play(seat, slotOrChoice)`, then assert on `slots`, `counter`, `status`, and
+`visibleSlots(viewer, zone)` for secrecy.

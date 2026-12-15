@@ -1,6 +1,6 @@
 // Rule pack ldx.hundred-four: a 104-card simultaneous-play row game for 2 to 10
-// seats; lowest penalty wins. Encodes the rules of 6 nimmt! (compatibility
-// note only). Raw rules only: numbers and penalty values, no names, text or art.
+// seats; lowest penalty wins (see the repo README for which published game it
+// fits). Raw rules only: numbers and penalty values, no names, text or art.
 
 import {
   $, R, add, adjust, allSeats, any, best, byKey, cards, chooseComponent, chooseZone, count, counter, definePack, eachSeat,

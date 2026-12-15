@@ -8,7 +8,10 @@ import { canSee } from './knowledge.js';
 import type { GameState, SeatId } from './types.js';
 
 export function determinize(s: GameState, seat: SeatId, salt: string): GameState {
-  const d: GameState = structuredClone(s);
+  // The log is not copied: planning needs the position, not its history.
+  const { log: _log, ...rest } = s;
+  const d = structuredClone(rest) as GameState;
+  d.log = [];
   const slots: { zone: string; index: number }[] = [];
   const ids: string[] = [];
   for (const z of Object.values(d.zones)) {

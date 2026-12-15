@@ -1,6 +1,6 @@
 // Rule pack ldx.eight-ranks: a 16-card hidden-hand elimination game for 2 to 4
-// seats, ranks 1 to 8. Encodes the rules of Love Letter (classic 16-card
-// edition, compatibility note only). Raw rules only: no names, card text or art.
+// seats, ranks 1 to 8 (see the repo README for which published game it fits).
+// Raw rules only: no names, card text or art.
 // Rule refs point to rulebook sections, never quoted text.
 
 import {
