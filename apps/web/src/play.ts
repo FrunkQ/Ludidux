@@ -6,13 +6,14 @@
 import { Peer } from 'peerjs';
 import { LocalGuest, PeerGuest, parseJoinUrl } from 'nuntidux/transport';
 import { SeatClient } from '@ludidux/shell';
-import { ChoiceNavigator, detectCapabilities, gamepadPlugin, keyboardPlugin } from './ui/input.js';
+import { ChoiceNavigator, detectCapabilities, gamepadPlugin, keyboardPlugin, scanPlugin } from './ui/input.js';
 import { keepAwake } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
 
 const ID_KEY = 'ludidux.player.id';
 const NAME_KEY = 'ludidux.player.name';
 const LARGE_KEY = 'ludidux.player.large';
+const SCAN_KEY = 'ludidux.player.scan';
 const app = document.getElementById('app')!;
 // ?local joins a table in another window of this browser (mockups and tests).
 // Each window is its own player then, so ids live in per-tab storage.
@@ -88,6 +89,8 @@ function join(code: string, name: string) {
   const dispatch = (a: Parameters<ChoiceNavigator['act']>[0]) => new ChoiceNavigator(app).act(a);
   keyboardPlugin.start(dispatch);
   gamepadPlugin.start(dispatch);
+  let scanning = localStorage.getItem(SCAN_KEY) === '1';
+  let stopScan = scanning ? scanPlugin().start(dispatch) : null;
 
   function render() {
     const v = client.view;
@@ -97,7 +100,15 @@ function join(code: string, name: string) {
       localStorage.setItem(LARGE_KEY, large ? '1' : '0');
       render();
     };
-    const head = h('div', { class: 'phone-head' }, h('strong', {}, client.seat ? `${name} (${client.seat})` : client.view ? `${name}, watching` : name), h('span', { class: 'net' }, conn), big);
+    const scan = h('button', { 'aria-pressed': String(scanning), title: 'Choices light up in turn; press your switch (Space or Enter) to pick the lit one' }, scanning ? 'Stop switch scanning' : 'Switch scanning');
+    scan.onclick = () => {
+      scanning = !scanning;
+      localStorage.setItem(SCAN_KEY, scanning ? '1' : '0');
+      stopScan?.();
+      stopScan = scanning ? scanPlugin().start(dispatch) : null;
+      render();
+    };
+    const head = h('div', { class: 'phone-head' }, h('strong', {}, client.seat ? `${name} (${client.seat})` : client.view ? `${name}, watching` : name), h('span', { class: 'net' }, conn), big, scan);
     const body = v
       ? renderView(v, { names: client.names, large, onChoose: (p, choice) => client.answer(p.id, choice) })
       : h('p', {}, 'Waiting for the table...');

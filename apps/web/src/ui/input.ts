@@ -88,6 +88,22 @@ export const gamepadPlugin: InputPlugin = {
   },
 };
 
+/**
+ * Single-switch scanning: focus steps through the legal choices on a timer and
+ * the switch (any key or button mapped to Space or Enter, as most switch
+ * interfaces are) presses the focused one. Two-switch users can use the
+ * keyboard plug-in instead (one switch as Tab or arrow, one as Enter).
+ */
+export function scanPlugin(intervalMs = 1500): InputPlugin {
+  return {
+    name: 'switch',
+    start(dispatch) {
+      const timer = setInterval(() => dispatch('next'), intervalMs);
+      return () => clearInterval(timer);
+    },
+  };
+}
+
 /** What this client can do, reported to the table when it joins. */
 export function detectCapabilities() {
   const inputs: ('touch' | 'keyboard' | 'gamepad')[] = ['keyboard'];
