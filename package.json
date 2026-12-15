@@ -1,0 +1,23 @@
+{
+  "name": "ludidux",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": ["packages/*", "packs/*", "apps/*"],
+  "scripts": {
+    "build": "npm run build -w @ludidux/web",
+    "dev": "npm run dev -w @ludidux/web",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "referee": "tsx packages/referee/src/cli.ts",
+    "check": "npm run typecheck && npm run test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0"
+  },
+  "engines": { "node": ">=22" }
+}
