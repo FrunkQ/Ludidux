@@ -1,0 +1,11 @@
+// Cloudflare Workers deploy: static assets only (no Worker script yet).
+// Cloudflare runs `npm run build`, then `npx wrangler deploy`, which uploads apps/web/dist.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ludidux",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "not_found_handling": "single-page-application"
+  }
+}
