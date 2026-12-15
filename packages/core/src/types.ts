@@ -1,0 +1,308 @@
+// Core types. A Game Pack's rules are a block graph (plain JSON data) plus an
+// optional set of script blocks (typed TypeScript hooks). State is one plain
+// JSON tree; it changes only through primitive operations, each logged.
+
+import type { Json } from '@ludidux/graph';
+
+export type SeatId = string; // "s1".."sN"
+export const TABLE = 'table' as const; // pseudo-seat that sees public information only
+export type Viewer = SeatId | typeof TABLE;
+
+export type ZoneId = string; // "deck" or "hand@s2"
+export type CompId = string;
+
+// ---------------------------------------------------------------- manifest
+
+export type ZoneShape = 'stack' | 'set' | 'row' | 'grid' | 'hex' | 'graph' | 'track' | 'slot';
+/**
+ * public: everyone. owner: only the owning seat. hidden: nobody (decks).
+ * countOnly: owner sees contents, others only the count. topPublic: top item public, rest hidden.
+ */
+export type Visibility = 'public' | 'owner' | 'hidden' | 'countOnly' | 'topPublic';
+
+export interface ZoneDef {
+  name: string;
+  shape: ZoneShape;
+  visibility: Visibility;
+  /** One instance per seat ("hand@s1"); the seat is the owner. */
+  perSeat?: boolean;
+  rule?: string;
+}
+
+export interface ComponentDef {
+  /** Neutral slot id, e.g. "card-17". Names, text and art belong to asset packs. */
+  slot: string;
+  type: string;
+  count: number;
+  /** Integer or short-code attributes the rules use. */
+  props?: Record<string, number | string>;
+  /** Zone the components start in (default "box"). */
+  zone?: string;
+  /** Tier-2 effect for this component, as blocks. Run with { k: 'runEffect' }. */
+  effect?: Stmt;
+  rule?: string;
+}
+
+export interface CounterDef {
+  name: string;
+  perSeat?: boolean;
+  initial?: number;
+  min?: number;
+  max?: number;
+}
+
+export interface VarDef {
+  name: string;
+  perSeat?: boolean;
+  initial?: Json;
+  /** Seat vars marked owner are only visible to their seat. Default public. */
+  visibility?: 'public' | 'owner';
+}
+
+export interface RuleRef {
+  /** Rule id, e.g. "R14". */
+  id: string;
+  /** Rulebook pointer by page/section only. Never quoted text. */
+  ref: string;
+}
+
+export interface TriggerDef {
+  on: string;
+  when?: Expr;
+  do: Stmt;
+  rule?: string;
+}
+
+export interface PackGraph {
+  /** Neutral pack id, e.g. "ldx.eight-ranks". */
+  id: string;
+  version: string;
+  players: { min: number; max: number };
+  rules: RuleRef[];
+  components: ComponentDef[];
+  zones: ZoneDef[];
+  counters?: CounterDef[];
+  vars?: VarDef[];
+  triggers?: TriggerDef[];
+  /** The whole game, setup included. */
+  flow: Stmt;
+  /** Counter holding each seat's final score (shown in results). */
+  scoreCounter?: string;
+  /** Lower score wins (for reporting only; winners come from endGame). */
+  lowScoreWins?: boolean;
+  /** Seat evaluation for greedy bots, with $seat bound. Higher is better. */
+  evaluate?: Expr;
+}
+
+/**
+ * Read-only access a script block gets. It may read state and evaluate
+ * expressions, and returns blocks (statements) or a value. It never mutates.
+ */
+export interface HookApi {
+  readonly state: Readonly<GameState>;
+  readonly pack: Readonly<PackGraph>;
+  eval(e: Expr): Json;
+  zoneItems(zone: ZoneId): readonly CompId[];
+  prop(comp: CompId, name: string): number | string | null;
+}
+export type StmtHook = (api: HookApi, ...args: Json[]) => Stmt | Stmt[] | null;
+export type ExprHook = (api: HookApi, ...args: Json[]) => Json;
+
+export interface GamePack extends PackGraph {
+  /** Script blocks (tier-3 hooks), by name. The only free code in a pack. */
+  hooks?: Record<string, StmtHook | ExprHook>;
+}
+
+// ---------------------------------------------------------------- blocks
+
+export interface BlockBase {
+  id?: string;
+  rule?: string;
+}
+
+/** Expressions (logic blocks). Pure; evaluated against state and bindings. */
+export type Expr =
+  | (BlockBase & { k: 'lit'; v: Json })
+  | (BlockBase & { k: 'get'; name: string })
+  | (BlockBase & { k: 'var'; name: string; seat?: Expr })
+  | (BlockBase & { k: 'counter'; name: string; seat?: Expr })
+  | (BlockBase & { k: 'zone'; name: string; seat?: Expr })
+  | (BlockBase & { k: 'cards'; zone: Expr })
+  | (BlockBase & { k: 'top'; zone: Expr })
+  | (BlockBase & { k: 'bottom'; zone: Expr })
+  | (BlockBase & { k: 'prop'; comp: Expr; name: string })
+  | (BlockBase & { k: 'zoneOf'; comp: Expr })
+  | (BlockBase & { k: 'seats'; from?: 'all' | 'active' | 'notOut' })
+  | (BlockBase & { k: 'seatCount'; from?: 'all' | 'active' | 'notOut' })
+  | (BlockBase & { k: 'status'; seat: Expr })
+  | (BlockBase & { k: 'nextSeat'; seat: Expr; dir?: 1 | -1; skipOut?: boolean })
+  | (BlockBase & { k: 'op'; op: Op; args: Expr[] })
+  | (BlockBase & { k: 'cond'; c: Expr; a: Expr; b: Expr })
+  | (BlockBase & { k: 'list'; items: Expr[] })
+  | (BlockBase & { k: 'range'; from: Expr; to: Expr })
+  | (BlockBase & { k: 'count'; of: Expr })
+  | (BlockBase & { k: 'filter'; list: Expr; as: string; where: Expr })
+  | (BlockBase & { k: 'map'; list: Expr; as: string; to: Expr })
+  | (BlockBase & { k: 'agg'; fn: 'sum' | 'min' | 'max'; list: Expr; as?: string; of?: Expr })
+  | (BlockBase & { k: 'sortBy'; list: Expr; as: string; key: Expr; desc?: boolean })
+  | (BlockBase & { k: 'first'; list: Expr })
+  | (BlockBase & { k: 'last'; list: Expr })
+  | (BlockBase & { k: 'has'; list: Expr; item: Expr })
+  | (BlockBase & { k: 'any'; list: Expr; as: string; where: Expr })
+  | (BlockBase & { k: 'scriptValue'; name: string; args?: Expr[] });
+
+export type Op =
+  | '+' | '-' | '*' | 'div' | 'mod'
+  | '==' | '!=' | '<' | '<=' | '>' | '>='
+  | 'and' | 'or' | 'not' | 'isNull';
+
+/** What a prompt asks for. Every legal answer is enumerable. */
+export type ChoiceSpec =
+  | { k: 'chooseComponent'; from: Expr; min?: number; max?: number }
+  | { k: 'chooseSeat'; from: Expr }
+  | { k: 'chooseZone'; from: Expr }
+  | { k: 'chooseOption'; from: Expr }
+  | { k: 'chooseNumber'; min: Expr; max: Expr }
+  | { k: 'confirm' };
+
+export type Order =
+  | { k: 'clockwise'; from?: Expr }
+  | { k: 'counterClockwise'; from?: Expr }
+  | { k: 'byKey'; key: Expr; desc?: boolean }
+  | { k: 'list'; seats: Expr };
+
+/** Statements: flow blocks, effect blocks and script blocks. */
+export type Stmt =
+  // flow
+  | (BlockBase & { k: 'seq'; body: Stmt[] })
+  | (BlockBase & { k: 'loop'; label?: string; body: Stmt; while?: Expr; until?: Expr; max?: number })
+  | (BlockBase & { k: 'break'; label?: string })
+  | (BlockBase & { k: 'phase'; name: string; body: Stmt })
+  | (BlockBase & { k: 'eachSeat'; order: Order; as?: string; body: Stmt; skip?: SeatStatus[]; untilAllPassed?: boolean })
+  | (BlockBase & { k: 'allSeats'; seats?: Expr; as?: string; body: Stmt })
+  | (BlockBase & { k: 'prompt'; seat: Expr; choice: ChoiceSpec; bind: string; ifNone?: 'skip'; label?: string })
+  | (BlockBase & { k: 'race'; seats: Expr; choice: ChoiceSpec; bind: string; winner: string; label?: string })
+  | (BlockBase & { k: 'if'; c: Expr; then: Stmt; else?: Stmt })
+  | (BlockBase & { k: 'let'; name: string; value: Expr })
+  | (BlockBase & { k: 'forEach'; list: Expr; as: string; body: Stmt })
+  // effects
+  | (BlockBase & { k: 'move'; comps: Expr; to: Expr; at?: 'top' | 'bottom' })
+  | (BlockBase & { k: 'moveAll'; from: Expr; to: Expr; at?: 'top' | 'bottom' })
+  | (BlockBase & { k: 'gather'; zones: string[]; to: Expr })
+  | (BlockBase & { k: 'shuffle'; zone: Expr })
+  | (BlockBase & { k: 'reveal'; comps: Expr })
+  | (BlockBase & { k: 'peek'; comps: Expr; seats: Expr })
+  | (BlockBase & { k: 'adjust'; counter: string; seat?: Expr; by: Expr })
+  | (BlockBase & { k: 'setCounter'; counter: string; seat?: Expr; value: Expr })
+  | (BlockBase & { k: 'setVar'; name: string; seat?: Expr; value: Expr })
+  | (BlockBase & { k: 'setStatus'; seat: Expr; status: SeatStatus })
+  | (BlockBase & { k: 'emit'; event: string; data?: Record<string, Expr> })
+  | (BlockBase & { k: 'roll'; dice: string; bind: string; stream?: string })
+  | (BlockBase & { k: 'endGame'; winners: Expr })
+  | (BlockBase & { k: 'runEffect'; comp: Expr })
+  | (BlockBase & { k: 'script'; name: string; args?: Expr[] });
+
+export type SeatStatus = 'active' | 'passed' | 'out';
+
+// ---------------------------------------------------------------- state
+
+export interface Component {
+  id: CompId;
+  slot: string;
+  type: string;
+  props: Record<string, number | string>;
+  /** Per-component knowledge override: 'all' when face up, or seats who have seen it. */
+  known: 'all' | SeatId[];
+}
+
+export interface Zone {
+  id: ZoneId;
+  name: string;
+  shape: ZoneShape;
+  visibility: Visibility;
+  owner: SeatId | null;
+  /** Component ids, index 0 = bottom, last = top. */
+  items: CompId[];
+}
+
+export type NodeRef = string | { inline: Stmt };
+
+export interface Frame {
+  node: NodeRef;
+  pc: number;
+  env: Record<string, Json>;
+  /** Rule in force: the block's own rule, else inherited from the block that started it. */
+  rule?: string;
+  data?: Record<string, Json>;
+}
+
+export interface Prompt {
+  id: string;
+  seat: SeatId;
+  /** Seat key of the allSeats branch this prompt lives in, or null for the main stack. */
+  branch: SeatId | null;
+  kind: ChoiceSpec['k'];
+  options: Json[];
+  label?: string;
+  /** Block id that asked. */
+  block: string;
+  rule?: string;
+  race?: boolean;
+}
+
+export interface LogEvent {
+  i: number;
+  op: string;
+  /** Full detail; redacted per viewer by `viewEvent`. */
+  data: Record<string, Json>;
+  /** Seats that may see the full detail; 'all' for public events. */
+  vis: 'all' | SeatId[];
+  /** Keys of `data` everyone may see even when `vis` is restricted. */
+  pub?: string[];
+  /** Block and rule that caused it (move tracing). */
+  block?: string;
+  rule?: string;
+}
+
+export interface GameResult {
+  winners: SeatId[];
+  scores: Record<SeatId, number>;
+}
+
+export interface GameState {
+  pack: string;
+  packVersion: string;
+  /** Version: number of answers applied. */
+  v: number;
+  /** Secret table seed. Never leaves the host; never in a view. */
+  seed: string;
+  /** Keyed draw counters per stream. Secret. */
+  draws: Record<string, number>;
+  seats: SeatId[];
+  status: Record<SeatId, SeatStatus>;
+  components: Record<CompId, Component>;
+  zones: Record<ZoneId, Zone>;
+  /** Which zone each component is in (kept in step with zone items). */
+  where: Record<CompId, ZoneId>;
+  counters: Record<string, number>;
+  vars: Record<string, Json>;
+  stack: Frame[];
+  prompts: Prompt[];
+  nextPromptId: number;
+  log: LogEvent[];
+  /** Log index of the last event that revealed information or used randomness. Take-backs cannot cross it. */
+  lastIrreversible: number;
+  /** Answer version at which lastIrreversible was set. */
+  irreversibleAtV: number;
+  /** Execution counter (blocks run), for termination checks. */
+  steps: number;
+  /** Times each rule-tagged block was entered: rulebook coverage for the referee. */
+  fired: Record<string, number>;
+  result: GameResult | null;
+}
+
+export interface Answer {
+  seat: SeatId;
+  prompt: string;
+  choice: Json;
+}

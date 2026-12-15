@@ -1,7 +1,10 @@
 # Licensing (not final)
 
 No licence has been granted yet: until a LICENSE file is added, all rights are
-reserved by the author (FrunkQ), even though the repository is public.
+reserved, even though the repository is public.
+
+Intended licensor: Sublime Technologies Limited (registered in Scotland,
+company number SC906095), as for Ovid. To be confirmed in the formal LICENSE.
 
 The intended licence is the Business Source License 1.1, mirroring Ovid's
 approach: all use is free (players, hobbyists, clubs, game designers, including

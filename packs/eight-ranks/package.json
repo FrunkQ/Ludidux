@@ -1,0 +1,8 @@
+{
+  "name": "@ludidux/pack-eight-ranks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "pack.ts",
+  "exports": { ".": "./pack.ts" }
+}
