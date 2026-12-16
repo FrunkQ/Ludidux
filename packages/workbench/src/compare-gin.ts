@@ -1,0 +1,145 @@
+// Move-by-move comparison of a Gin Rummy rule pack with OpenSpiel's gin_rummy.
+//
+//   python3 tools/openspiel/gin_trajectories.py --games 1000 > /tmp/gin.jsonl
+//   npx tsx tools/openspiel/compare-gin.ts <games.jsonl[.gz]> [path/to/pack.ts] [--json out.json]
+//
+// Each OpenSpiel game is replayed through the pack: the deal and every stock draw
+// are rigged to match, and at each decision the pack's legal choices (mapped to
+// OpenSpiel's action names) must equal OpenSpiel's, for the same player. The
+// final points must equal OpenSpiel's returns.
+//
+// Measures (named as in Code World Models, arXiv 2510.04542, for comparison):
+//   transition accuracy = share of decision steps where player, legal set and
+//                         (at the end) returns agree, over all replayed steps
+//   game agreement      = share of games that agree at every step and at the end
+// OpenSpiel up to 2.0.2 differs from the rule (and from current OpenSpiel source)
+// in two places: whether an 11-card hand may knock, and chains of layoffs on a
+// run. Steps where that alone explains a difference are counted separately
+// ("legacy") and the game is followed on.
+//
+// The pack must use the interface in docs/games/gin-rummy.md: zones stock,
+// upcard, hand@s1/s2, and the choice words take, pass, stock, upcard, knock.
+
+import type { Json } from '@ludidux/graph';
+import type { GamePack } from '@ludidux/core';
+import { playingcards } from '@ludidux/kit';
+import { Scenario } from '@ludidux/referee';
+
+const { slotOf, indexOf, rummy } = playingcards;
+const WORDS: Record<string, string> = { take: 'Draw upcard', upcard: 'Draw upcard', stock: 'Draw stock', pass: 'Pass', knock: 'Knock' };
+const WORDS_INV = new Set(Object.values(WORDS));
+const tokens = (s: string) => s.match(/../g) ?? [];
+const canonMeld = (slots: string[]) => [...slots].sort((a, b) => indexOf(a) - indexOf(b)).join('');
+const canonOS = (a: string) => (WORDS_INV.has(a) ? a : a.length > 2 ? canonMeld(tokens(a)) : a);
+
+interface Game { game: number; deal: number[]; steps: ({ chance: number } | { p: number; legal: string[]; a: string })[]; returns: number[] }
+
+export interface GinComparison {
+  pack: string;
+  games: number;
+  steps: number;
+  transitionAccuracy: number;
+  stepsAgreeExactly: number;
+  stepsLegacyOnly: number;
+  gamesAgree: number;
+  gamesWithLegacyDifference: number;
+  endsAgree: number;
+  gameAgreement: number;
+  errors: number;
+  firstDiffs: Json[];
+}
+
+/** Replay OpenSpiel games (JSON lines from gin_trajectories.py) through a pack. */
+export function compareGin(pack: GamePack, jsonl: string): GinComparison {
+  let steps = 0, agree = 0, legacy = 0, games = 0, gamesAgree = 0, gamesLegacy = 0, endsAgree = 0, errors = 0;
+  const firstDiffs: Json[] = [];
+  for (const line of jsonl.split('\n').filter(Boolean)) {
+    const g = JSON.parse(line) as Game;
+    games++;
+    try {
+      const draws = g.steps.filter((x): x is { chance: number } => 'chance' in x).map((x) => x.chance);
+      const used = new Set([...g.deal, ...draws]);
+      const rest = Array.from({ length: 52 }, (_, i) => i).filter((c) => !used.has(c));
+      const sc = Scenario.given(pack, { seats: 2, seed: `os-${g.game}` }).arrange(
+        {
+          'hand@s1': g.deal.slice(0, 10).map(slotOf),
+          'hand@s2': g.deal.slice(10, 20).map(slotOf),
+          upcard: [slotOf(g.deal[20])],
+          stock: [...rest, ...[...draws].reverse()].map(slotOf),
+        },
+        'stock',
+      );
+      const s = sc.session;
+      let ok = true;
+      let legacyOnly = false;
+      for (const st of g.steps) {
+        if ('chance' in st) continue;
+        steps++;
+        const seat = `s${st.p + 1}`;
+        const p = s.state.prompts.find((x) => x.seat === seat);
+        const name = (o: Json): string => {
+          if (typeof o === 'string') return WORDS[o] ?? (s.state.components[o] ? s.state.components[o].slot : o);
+          if (Array.isArray(o)) return canonMeld(o.map((x) => s.state.components[x as string]?.slot ?? String(x)));
+          return JSON.stringify(o);
+        };
+        const ours = p ? [...new Set(p.options.map(name))].sort() : [];
+        const theirs = [...new Set(st.legal.map(canonOS))].sort();
+        const same = JSON.stringify(ours) === JSON.stringify(theirs);
+        if (same) agree++;
+        else {
+          // Only the knock option differs, and OpenSpiel's older 11-card method explains it?
+          const diff = [...ours.filter((x) => !theirs.includes(x)), ...theirs.filter((x) => !ours.includes(x))];
+          const hand = s.state.zones[`hand@${seat}`].items.map((id) => indexOf(s.state.components[id].slot));
+          const up = s.state.zones.upcard.items.map((id) => indexOf(s.state.components[id].slot));
+          const h11 = hand.length === 11 ? hand : [...hand, ...up];
+          const knocker = s.state.vars.knocker as string | null;
+          const legacyLayoffs = () => {
+            if (p?.label !== 'lay-off' || !knocker) return false;
+            const ix = (id: string) => indexOf(s.state.components[id].slot);
+            const melds = ((s.state.vars[`laid@${knocker}`] ?? []) as string[][]).map((m) => m.map(ix));
+            const prev = ((s.state.vars.laidOff ?? []) as string[]).map(ix);
+            const old = new Set(rummy.layoffsLegacy(melds, prev));
+            const expect = ['Pass', ...hand.filter((c) => old.has(c)).map(slotOf)].sort();
+            return JSON.stringify(expect) === JSON.stringify(theirs);
+          };
+          if ((diff.length === 1 && diff[0] === 'Knock' && h11.length === 11 && rummy.minDeadwood(h11) !== rummy.minDeadwoodLegacy(h11)) || legacyLayoffs()) {
+            legacy++;
+            legacyOnly = true;
+          } else if (ok) {
+            firstDiffs.push({ game: g.game, step: steps, seat, prompt: p?.label ?? null, ours, theirs } as Json);
+          }
+          if (!legacyOnly) ok = false;
+        }
+        const pick = p?.options.find((o) => name(o) === canonOS(st.a));
+        if (!p || pick === undefined) {
+          ok = false;
+          break;
+        }
+        s.answer({ seat, prompt: p.id, choice: pick });
+      }
+      const pts = [s.state.counters['points@s1'] ?? 0, s.state.counters['points@s2'] ?? 0];
+      const endOk = !!s.state.result && pts[0] === g.returns[0] && pts[1] === g.returns[1];
+      if (endOk) endsAgree++;
+      else if (ok && firstDiffs.length < 20) firstDiffs.push({ game: g.game, end: true, ours: pts, theirs: g.returns, over: !!s.state.result } as Json);
+      if (ok && endOk && !legacyOnly) gamesAgree++;
+      if (legacyOnly) gamesLegacy++;
+    } catch (e) {
+      errors++;
+      if (firstDiffs.length < 20) firstDiffs.push({ game: g.game, error: String((e as Error).message ?? e).slice(0, 300) });
+    }
+  }
+  return {
+    pack: pack.id,
+    games,
+    steps,
+    transitionAccuracy: steps ? (agree + legacy) / steps : 0,
+    stepsAgreeExactly: agree,
+    stepsLegacyOnly: legacy,
+    gamesAgree,
+    gamesWithLegacyDifference: gamesLegacy,
+    endsAgree,
+    gameAgreement: games ? (gamesAgree + gamesLegacy) / games : 0,
+    errors,
+    firstDiffs: firstDiffs.slice(0, 10),
+  };
+}

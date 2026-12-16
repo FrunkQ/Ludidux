@@ -1,0 +1,19 @@
+{
+  "pack": "ldx.gin-rummy",
+  "game": "gin-rummy",
+  "status": "rulings follow docs/games/gin-rummy.md and OpenSpiel's gin_rummy defaults",
+  "rulings": [
+    { "ambiguity": "A1", "reading": "may-discard", "ref": "A turn", "reason": "The card just taken from the upcard may be discarded straight back." },
+    { "ambiguity": "A2", "reading": "undercut", "ref": "Scoring", "reason": "Equal deadwood is an undercut: the other player scores the difference (0) plus 25." },
+    { "ambiguity": "A3", "reading": "none-on-gin", "ref": "Laying off", "reason": "Nothing may be laid off on gin; the other player only lays their own melds." },
+    { "ambiguity": "A4", "reading": "knock-with-upcard", "ref": "The wall", "reason": "At the wall the player may knock using the upcard if that brings deadwood to 10 or less; otherwise the hand ends with no score." },
+    { "ambiguity": "A5", "reading": "chain", "ref": "Laying off", "reason": "A card laid off on a run extends it for later layoffs (8, then 7, then 6)." }
+  ],
+  "ambiguities": [
+    { "id": "A1", "question": "May a player discard the upcard they just took?", "readings": [{ "id": "may-discard", "text": "Yes" }, { "id": "not-same-card", "text": "No, a different card" }] },
+    { "id": "A2", "question": "What happens when deadwood is equal?", "readings": [{ "id": "undercut", "text": "Undercut: the other player scores 25" }, { "id": "knocker-wins", "text": "The knocker scores 0" }] },
+    { "id": "A3", "question": "May the other player lay off on gin?", "readings": [{ "id": "none-on-gin", "text": "No" }, { "id": "allowed", "text": "Yes" }] },
+    { "id": "A4", "question": "What may the player do at the wall?", "readings": [{ "id": "knock-with-upcard", "text": "Knock with the upcard or end the hand" }, { "id": "draw-last", "text": "Draw from the last two cards" }] },
+    { "id": "A5", "question": "Does a laid-off card extend a run for further layoffs?", "readings": [{ "id": "chain", "text": "Yes" }, { "id": "once", "text": "Only cards touching the original run" }] }
+  ]
+}

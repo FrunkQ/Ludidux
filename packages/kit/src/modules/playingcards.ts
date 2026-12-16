@@ -159,6 +159,28 @@ export namespace rummy {
     return hand.filter((_, i) => minDeadwood(hand.filter((__, j) => j !== i), handSize) <= limit);
   }
 
+  /** OpenSpiel up to 2.0.2: a run is extended by earlier layoffs only once, so chains (8, then 7, then 6) stop early. For comparisons only. */
+  export function layoffsLegacy(melds: readonly (readonly number[])[], previous: readonly number[]): number[] {
+    const out = new Set<number>();
+    const ends = (run: number[]) => {
+      const e: number[] = [];
+      if (Math.min(...run) % 13 > 0) e.push(Math.min(...run) - 1);
+      if (Math.max(...run) % 13 < 12) e.push(Math.max(...run) + 1);
+      return e;
+    };
+    for (const m0 of melds) {
+      const m = [...m0];
+      if (m.every((c) => rankOf(c) === rankOf(m[0]))) {
+        if (m.length === 3) for (let s = 0; s < 4; s++) if (!m.some((c) => suitOf(c) === s)) out.add(s * 13 + rankOf(m[0]) - 1);
+        continue;
+      }
+      const first = ends(m);
+      for (const c of previous) if (first.includes(c)) m.push(c);
+      for (const c of ends(m)) out.add(c);
+    }
+    return [...out].sort((a, b) => a - b);
+  }
+
   /** Cards that may be laid off on the knocker's melds, given the cards already laid off (in order). */
   export function layoffs(melds: readonly (readonly number[])[], previous: readonly number[]): number[] {
     const out = new Set<number>();

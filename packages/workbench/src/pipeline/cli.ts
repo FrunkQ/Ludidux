@@ -60,6 +60,8 @@ if (fake) {
   rulebook = [{ kind: 'text', name: 'dry-run.txt', data: 'Dry run: no rulebook.' }];
 } else {
   const files = many('rulebook');
+  // Traditional games carry their own rules text in the repo.
+  if (!files.length && game === 'gin-rummy') files.push(join(root, 'docs/games/gin-rummy.md'));
   if (!files.length) {
     console.error('--rulebook <file> is required for a real run (pdf or text; it is sent to the model, never copied into the repo)');
     process.exit(2);
