@@ -80,19 +80,34 @@ export function componentSheet(p: GamePack): Json {
   };
 }
 
-/** Share of the gold's components (by count and prop values, names ignored) the candidate's sheet has. */
+/**
+ * Share of the gold's components the candidate's sheet has: a gold row is matched
+ * by a candidate row with the same count whose prop values include all of the
+ * gold row's values (names ignored; extra props allowed).
+ */
 export function componentMatch(gold: GamePack, cand: Json): number {
-  const key = (count: number, props: Record<string, unknown>) => `${count}|${Object.values(props ?? {}).map(Number).sort((a, b) => a - b).join(',')}`;
-  const want = new Map<string, number>();
-  for (const c of gold.components) want.set(key(c.count ?? 1, c.props ?? {}), (want.get(key(c.count ?? 1, c.props ?? {})) ?? 0) + 1);
-  const got = new Map<string, number>();
-  const rows = ((cand as { components?: { count?: number; props?: Record<string, unknown> }[] })?.components ?? []);
-  for (const c of rows) got.set(key(c.count ?? 1, c.props ?? {}), (got.get(key(c.count ?? 1, c.props ?? {})) ?? 0) + 1);
+  const vals = (props: Record<string, unknown> | undefined) => Object.values(props ?? {}).map(Number).filter((n) => Number.isFinite(n));
+  const contains = (big: number[], small: number[]) => {
+    const left = [...big];
+    for (const x of small) {
+      const i = left.indexOf(x);
+      if (i < 0) return false;
+      left.splice(i, 1);
+    }
+    return true;
+  };
+  const rows = ((cand as { components?: { count?: number; props?: Record<string, unknown> }[] })?.components ?? []).map((c) => ({ count: c.count ?? 1, vals: vals(c.props), used: false }));
   let hit = 0;
   let total = 0;
-  for (const [k, n] of want) {
+  for (const g of gold.components) {
+    const n = g.count ?? 1;
     total += n;
-    hit += Math.min(n, got.get(k) ?? 0);
+    const want = vals(g.props);
+    const m = rows.find((r) => !r.used && r.count === n && contains(r.vals, want));
+    if (m) {
+      m.used = true;
+      hit += n;
+    }
   }
   return total ? hit / total : 0;
 }
@@ -110,7 +125,7 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     pack: { id: o.gold ? `${o.gold.pack.id}.candidate` : 'candidate', version: '0.0.0', hash: '' },
     game: o.gold?.name,
     tier: o.tier,
-    config: { model: o.model.model, effort: o.effort ?? 'high', context: o.context.id, repairRounds: o.repairRounds ?? 4 },
+    config: { model: o.model.model, effort: o.effort ?? 'medium', context: o.context.id, repairRounds: o.repairRounds ?? 4 },
     stages,
     findings: [],
     ambiguities: [],
@@ -126,7 +141,14 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     total += e.usd;
     writeFileSync(join(dir, 'replies', `${req.job}.txt`), reply.text);
     log(`${req.job}: ${reply.tokens.in}+${reply.tokens.cacheRead} in, ${reply.tokens.out} out${reply.tokens.searches ? `, ${reply.tokens.searches} searches` : ''}, $${e.usd.toFixed(4)}, ${(reply.ms / 1000).toFixed(0)}s, stop ${reply.stop}`);
+    const cut = reply.stop === 'max_tokens';
     const job: JobRecord = { id: req.job, stage, role, model: reply.model, contextPack: o.context.id, inputs: o.rulebook.map((a) => a.name), outputs: [], tokens: { in: reply.tokens.in + reply.tokens.cacheRead + reply.tokens.cacheWrite, out: reply.tokens.out }, costUsd: e.usd, ms: reply.ms, round } as JobRecord;
+    (job as JobRecord & { stop?: string }).stop = reply.stop;
+    if (cut || !reply.text.trim()) {
+      const s = stages[stages.length - 1];
+      s?.jobs.push(job);
+      throw new Error(`${req.job}: ${cut ? `reply cut off at ${maxTokens} output tokens (thinking counts too)` : 'empty reply'}; stopping rather than paying for more calls`);
+    }
     return { text: reply.text, job, sources: reply.sources ?? [], searches: reply.tokens.searches ?? 0 };
   };
   const stage = (name: StageName): Stage => {
@@ -144,7 +166,7 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     const s1 = stage('intake');
     const r1 = await ask('intake', 'reader', `Stage 1, intake. Read the attached rulebook and list its rule sections in order, as JSON in one \`\`\`json block:
 {"players": {"min": n, "max": n}, "sections": [{"ref": "short section reference such as 'Setup ¶2'", "topic": "a few words in your own words"}], "examples": [{"ref": "...", "about": "what the worked example shows"}]}
-Refs must let a reader find the section in the rulebook. No quoted text.`, 8000);
+Refs must let a reader find the section in the rulebook. No quoted text.`, 16000);
     s1.jobs.push(r1.job);
     const intake = json(r1.text);
     writeFileSync(join(dir, 'intake.json'), JSON.stringify(intake, null, 1));
@@ -157,7 +179,8 @@ Refs must let a reader find the section in the rulebook. No quoted text.`, 8000)
     const r2 = await ask('components', 'builder', `Stage 2, components. From the rulebook, write the component sheet as JSON in one \`\`\`json block, in the shapes the Kit uses (see ZoneDef, ComponentDef and CounterDef in the example packs):
 {"players": {"min": n, "max": n}, "zones": [...], "components": [{"slot": "neutral id", "type": "...", "count": n, "props": {"name": integer}, "zone": "starting zone"}], "counters": [...], "vars": [...]}
 Every physical component the rules use, with exact counts. Integer props only. Neutral slot ids only.
-Section outline from stage 1: ${JSON.stringify(intake)}`, 16000);
+Write the JSON compactly: one component per line, no extra spaces.
+Section outline from stage 1: ${JSON.stringify(intake)}`, 32000);
     s2.jobs.push(r2.job);
     let sheet = json(r2.text);
     writeFileSync(join(dir, 'components.model.json'), JSON.stringify(sheet, null, 1));
@@ -178,7 +201,7 @@ Section outline from stage 1: ${JSON.stringify(intake)}`, 16000);
 Then list every place where the rulebook could reasonably be read more than one way, as JSON in one \`\`\`json block:
 [{"id": "A1", "ref": "...", "question": "...", "readings": [{"id": "short-id", "text": "..."}], "chosen": "reading id", "reason": "...", "search": "a short web search query in the game's own terms (its title and card or action names) that would find a ruling"}]
 The search queries are kept with this run only, never in the rule pack.
-Approved component sheet (use these zone names and slots): ${JSON.stringify(sheet)}`, 24000);
+Approved component sheet (use these zone names and slots): ${JSON.stringify(sheet)}`, 48000);
     s3.jobs.push(r3.job);
     const spec = fenced(r3.text, 'markdown')[0] ?? fenced(r3.text, 'md')[0] ?? r3.text;
     const amb = (fenced(r3.text, 'json')[0] ? JSON.parse(fenced(r3.text, 'json')[0]) : []) as { id: string; ref: string; question: string; readings: { id: string; text: string }[]; chosen?: string; reason?: string; search?: string }[];
@@ -191,7 +214,7 @@ Approved component sheet (use these zone names and slots): ${JSON.stringify(shee
       const rs = await ask('spec', 'settle', `Stage 3b, settle ambiguities. For each ambiguity below, run a general web search in the game's own terms (publisher FAQs, errata, designer answers, rules discussions), then decide which reading the evidence supports.
 Return JSON in one \`\`\`json block: [{"id": "A1", "chosen": "reading id, or null if the evidence does not settle it", "confidence": "high|medium|low", "sources": ["url", ...], "reason": "one or two sentences in your own words; no quotes from the sources"}]
 Only settle from what you found; if the search finds nothing relevant, give chosen null.
-Ambiguities: ${JSON.stringify(amb)}`, 16000, 0, { maxUses: Math.min(o.settle.maxSearches, amb.length * 2), blockedDomains: o.settle.blockedDomains });
+Ambiguities: ${JSON.stringify(amb)}`, 32000, 0, { maxUses: Math.min(o.settle.maxSearches, amb.length * 2), blockedDomains: o.settle.blockedDomains });
       s3.jobs.push(rs.job);
       const settled = (fenced(rs.text, 'json')[0] ? JSON.parse(fenced(rs.text, 'json')[0]) : []) as { id: string; chosen: string | null; confidence: string; sources: string[]; reason: string }[];
       writeFileSync(join(dir, 'settled.json'), JSON.stringify({ settled, searched: rs.sources }, null, 1));
@@ -222,7 +245,7 @@ One or more tests per rule id, including the rulebook's worked examples and the 
 Return the file in one block that starts with \`\`\`ts rules.test.ts
 Spec:
 ${spec}
-${rulings}Approved component sheet: ${JSON.stringify(sheet)}`, 24000);
+${rulings}Approved component sheet: ${JSON.stringify(sheet)}`, 64000);
     s4.jobs.push(r4.job);
     let tests = namedBlocks(r4.text)['rules.test.ts'] ?? fenced(r4.text, 'ts')[0] ?? '';
     writeFileSync(join(cand, 'tests', 'rules.test.ts'), tests);
@@ -239,7 +262,7 @@ ${tests}
 Spec:
 ${spec}
 ${rulings}Approved component sheet: ${JSON.stringify(sheet)}
-Return the file in one block that starts with \`\`\`ts pack.ts`, 48000);
+Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
     s5.jobs.push(r5.job);
     let packTs = namedBlocks(r5.text)['pack.ts'] ?? fenced(r5.text, 'ts')[0] ?? '';
     writeFileSync(join(cand, 'pack.ts'), packTs);
@@ -273,7 +296,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 48000);
       } catch {
         check = { loaded: false, error: clip(c.out, 2000) };
       }
-      if (!check.loaded) failures.push(`Loading the pack failed:\n${check.error ?? clip(c.out, 2000)}`);
+      if (!check.loaded || check.error) failures.push(`Loading or checking the pack failed:\n${check.error ?? clip(c.out, 2000)}`);
       const lintErr = (check.lint ?? []).filter((l) => l.startsWith('error'));
       if (lintErr.length) failures.push(`Lint:\n${lintErr.join('\n')}`);
       metrics.refereeFailures = (check.referee ?? []).reduce((a, r) => a + r.failures, 0);
@@ -305,7 +328,7 @@ ${tests}
 Spec:
 ${spec}
 ${rulings}
-Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts pack.ts . Only if a test itself contradicts the spec, also return the whole corrected test file in a block starting \`\`\`ts rules.test.ts and say in one line why.`, 48000, round + 1);
+Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts pack.ts . Only if a test itself contradicts the spec, also return the whole corrected test file in a block starting \`\`\`ts rules.test.ts and say in one line why.`, 96000, round + 1);
       s6.jobs.push(rr.job);
       const nb = namedBlocks(rr.text);
       if (nb['pack.ts']) packTs = nb['pack.ts'];

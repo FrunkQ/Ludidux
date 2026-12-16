@@ -4,3 +4,4 @@ export type { GamePack, ZoneDef, ComponentDef, CounterDef, VarDef, RuleRef, Trig
 export * as deckbuilding from './modules/deckbuilding.js';
 export * as market from './modules/market.js';
 export * as tiles from './modules/tiles.js';
+export * as playingcards from './modules/playingcards.js';

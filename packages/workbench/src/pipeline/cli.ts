@@ -4,7 +4,7 @@
 //   npx tsx packages/workbench/src/pipeline/cli.ts --game hundred-four --fake          (dry run, no model, no cost)
 //   npx tsx packages/workbench/src/pipeline/cli.ts --game hundred-four --fake --fault  (dry run through a repair round)
 //
-// Options: --tier label, --effort low|medium|high|xhigh|max, --rounds N (repair rounds, default 4),
+// Options: --tier label, --effort low|medium|high|xhigh|max (default medium; thinking counts against each reply's token limit), --rounds N (repair rounds, default 4),
 // --games N (referee games per seat count, default 200), --cap USD (default 25),
 // --ledger path (default runs/ledger.jsonl), --searches N (web searches per run to settle
 // ambiguities, default 10, $0.01 each plus result tokens), --no-settle. Spending is refused once the cap could be passed.
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { packs } from '../../../../packs/registry.js';
 import type { AnswerKey } from '../formats.js';
 import { buildContextPack } from './context.js';
-import { AnthropicModel, FakeModel, Ledger, type Attachment, type ModelClient } from './model.js';
+import { AnthropicModel, FakeModel, Ledger, pdfPages, type Attachment, type ModelClient } from './model.js';
 import { componentSheet, runPipeline } from './pipeline.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -64,13 +64,14 @@ if (fake) {
     console.error('--rulebook <file> is required for a real run (pdf or text; it is sent to the model, never copied into the repo)');
     process.exit(2);
   }
-  rulebook = files.map((f) => (f.toLowerCase().endsWith('.pdf') ? { kind: 'pdf', name: basename(f), data: readFileSync(f).toString('base64') } : { kind: 'text', name: basename(f), data: readFileSync(f, 'utf8') }));
+  rulebook = files.map((f) => (f.toLowerCase().endsWith('.pdf') ? { kind: 'pdf', name: basename(f), data: readFileSync(f).toString('base64'), pages: pdfPages(readFileSync(f)) } : { kind: 'text', name: basename(f), data: readFileSync(f, 'utf8') }));
   model = new AnthropicModel(modelId);
 }
 
 const ledger = new Ledger(resolve(root, opt('ledger', 'runs/ledger.jsonl')!), Number(opt('cap', '25')));
 const context = buildContextPack(root, [game]);
 console.log(`run ${runId}: ${modelId}, context ${context.id} (${context.files.length} files, ${context.text.length} chars), spent so far $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);
+for (const a of rulebook) if (a.kind === 'pdf') console.log(`rulebook ${a.name}: ${a.pages} pages`);
 const run = await runPipeline({
   root,
   runId,

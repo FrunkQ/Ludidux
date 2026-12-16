@@ -31,6 +31,8 @@ describe('pipeline plumbing', () => {
     expect(componentMatch(gold, sheet)).toBe(1);
     const renamed = { components: sheet.components.map((c, i) => ({ ...c, slot: `x${i}`, props: { a: c.props.value, b: c.props.heads } })) };
     expect(componentMatch(gold, renamed)).toBe(1);
+    const extra = { components: sheet.components.map((c) => ({ ...c, props: { ...c.props, extra: 99 } })) };
+    expect(componentMatch(gold, extra)).toBe(1);
     const missing = { components: sheet.components.slice(0, 52) };
     expect(componentMatch(gold, missing)).toBe(0.5);
   });

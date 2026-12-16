@@ -10,6 +10,17 @@ export interface Attachment {
   kind: 'pdf' | 'text';
   name: string;
   data: string; // base64 for pdf, plain text for text
+  /** Pages, for a PDF (the API counts PDFs by page, not by file size). */
+  pages?: number;
+}
+
+/** Rough input tokens for an attachment: about 2,500 a PDF page (text plus page image), 1 per 3.5 characters of text. */
+export const attachmentTokens = (a: Attachment) => (a.kind === 'pdf' ? (a.pages ?? 30) * 2500 : a.data.length / 3.5);
+
+/** Page count of a PDF from its bytes (counts page objects). */
+export function pdfPages(bytes: Buffer): number {
+  const m = bytes.toString('latin1').match(/\/Type\s*\/Page(?!s)/g);
+  return m ? m.length : 30;
 }
 
 export interface ModelRequest {
@@ -87,10 +98,10 @@ export class Ledger {
   check(model: string, req: ModelRequest): void {
     const p = PRICES[model];
     if (!p) throw new Error(`no price for model ${model}`);
-    const chars = req.system.length + req.prompt.length + (req.attachments ?? []).reduce((a, x) => a + (x.kind === 'pdf' ? x.data.length : x.data.length), 0);
+    const inTokens = (req.system.length + req.prompt.length) / 3 + (req.attachments ?? []).reduce((a, x) => a + attachmentTokens(x), 0);
     // Search results come back as input tokens: allow about 20k tokens per search.
     const searches = req.webSearch?.maxUses ?? 0;
-    const worst = ((chars / 3 + searches * 20_000) * p.in + req.maxTokens * p.out) / 1e6 + searches * SEARCH_PRICE;
+    const worst = ((inTokens + searches * 20_000) * p.in + req.maxTokens * p.out) / 1e6 + searches * SEARCH_PRICE;
     const spent = this.spent();
     if (spent + worst > this.capUsd) {
       throw new Error(`spending cap: $${spent.toFixed(2)} spent, this call could cost up to $${worst.toFixed(2)}, cap $${this.capUsd}`);
@@ -137,7 +148,7 @@ export class AnthropicModel implements ModelClient {
         model: this.model,
         max_tokens: req.maxTokens,
         system: [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }],
-        output_config: { effort: req.effort ?? 'high' },
+        output_config: { effort: req.effort ?? 'medium' },
         messages,
         ...(tools ? { tools } : {}),
         ...(container ? { container } : {}),

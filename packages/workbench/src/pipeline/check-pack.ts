@@ -18,6 +18,7 @@ const out: Record<string, unknown> = {};
 try {
   const mod = await import(pathToFileURL(file).href);
   const pack = mod.default as GamePack;
+  if (!pack || typeof pack !== 'object' || !Array.isArray(pack.components)) throw new Error('pack.ts has no definePack default export');
   out.loaded = true;
   out.lint = lintPack(pack).map((i) => `${i.level}: ${i.message}`);
   const { min, max } = pack.players;
