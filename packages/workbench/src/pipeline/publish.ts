@@ -20,8 +20,7 @@ const found: Run[] = [];
 for (const d of existsSync(dir) ? readdirSync(dir).sort() : []) {
   const f = join(dir, d, 'run.json');
   if (!existsSync(f)) continue;
-  const text = readFileSync(f, 'utf8').replace(/[^"\\/:]+\.pdf\b/gi, 'rulebook.pdf');
-  const r = JSON.parse(text) as Run;
+  const r = hideFileNames(JSON.parse(readFileSync(f, 'utf8'))) as Run;
   if (r.config.model === 'fake' && !dry) continue;
   const finished = r.stages.length > 0 && r.stages.every((st) => st.status === 'pass' || st.status === 'skipped');
   if (!finished && !failedToo) continue;
@@ -35,3 +34,11 @@ for (const e of ledger.entries()) byModel[e.model] = (byModel[e.model] ?? 0) + e
 data.spend = { usd: Number(ledger.spent().toFixed(4)), cap: 25, byModel };
 writeFileSync(dataFile, JSON.stringify(data, null, 1));
 console.log(`${found.length} pipeline runs added; spend $${ledger.spent().toFixed(4)}`);
+
+// Rulebook file names become a placeholder; web links are left as they are.
+function hideFileNames(v: unknown): unknown {
+  if (typeof v === 'string') return /^https?:\/\//i.test(v) ? v : v.replace(/[^\s"\\/:]+\.pdf\b/gi, 'rulebook.pdf');
+  if (Array.isArray(v)) return v.map(hideFileNames);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, hideFileNames(x)]));
+  return v;
+}
