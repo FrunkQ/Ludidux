@@ -38,7 +38,7 @@ try {
   const { min, max } = pack.players;
   const counts = [...new Set([min, Math.round((min + max) / 2), max])];
   out.referee = counts.map((seats) => {
-    const r = simulate(pack, { seats, games, bots: 'random', seed: 'gate', maxFailures: 3, sealedEvery: 0 });
+    const r = simulate(pack, { seats, games, bots: 'random', seed: 'gate', maxFailures: 3, sealedEvery: 10 });
     return {
       seats,
       games: r.games,
