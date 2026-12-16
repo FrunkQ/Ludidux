@@ -6,7 +6,8 @@
 //
 // Options: --tier label, --effort low|medium|high|xhigh|max, --rounds N (repair rounds, default 4),
 // --games N (referee games per seat count, default 200), --cap USD (default 25),
-// --ledger path (default runs/ledger.jsonl). Spending is refused once the cap could be passed.
+// --ledger path (default runs/ledger.jsonl), --searches N (web searches per run to settle
+// ambiguities, default 10, $0.01 each plus result tokens), --no-settle. Spending is refused once the cap could be passed.
 
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -49,6 +50,7 @@ if (fake) {
     const stage = req.job.split('.')[0];
     if (stage === 'intake') return '```json\n' + JSON.stringify({ players: gold.players, sections: gold.rules.map((r) => ({ ref: r.ref, topic: r.id })), examples: [] }) + '\n```';
     if (stage === 'components') return '```json\n' + JSON.stringify(componentSheet(gold)) + '\n```';
+    if (req.job.startsWith('spec.settle')) return '```json\n' + JSON.stringify(key.rulings.map((r) => ({ id: r.ambiguity, chosen: r.reading, confidence: 'high', sources: ['https://example.org/dry-run'], reason: 'dry run' }))) + '\n```';
     if (stage === 'spec') return '```markdown\n' + gold.rules.map((r) => `${r.id} (${r.ref}): see rulebook`).join('\n') + '\n```\n```json\n' + JSON.stringify(key.ambiguities.map((a) => ({ ...a, ref: '', chosen: a.readings[0].id, reason: 'dry run' }))) + '\n```';
     if (stage === 'scenarios') return '```ts rules.test.ts\n' + tests + '```';
     if (stage === 'encode') return '```ts pack.ts\n' + (flag('fault') ? broken : packTs) + '```';
@@ -81,6 +83,8 @@ const run = await runPipeline({
   repairRounds: Number(opt('rounds', '4')),
   refereeGames: Number(opt('games', '200')),
   effort: opt('effort') as never,
+  // Ambiguities are settled by a general web search unless --no-settle (at most --searches, default 10, per run).
+  settle: flag('no-settle') ? undefined : { maxSearches: Number(opt('searches', '10')), blockedDomains: [] },
   log: (l) => console.log(`  ${l}`),
 });
 console.log(`done: ${run.stages.map((s) => `${s.name} ${s.status}`).join(', ')}; this run $${run.config.costUsd}; total $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);

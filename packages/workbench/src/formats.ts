@@ -58,6 +58,8 @@ export interface Ambiguity {
   /** Measured stakes per reading from variant playouts (e.g. win-rate shift), when run. */
   stakes?: Record<string, Evidence[]>;
   decision?: Decision;
+  /** A web search query in the game's own terms (kept with the run, never in a rule pack). */
+  search?: string;
 }
 
 export interface Decision {
@@ -67,6 +69,8 @@ export interface Decision {
   who?: string;
   reason: string;
   at?: string;
+  /** Links the decision rests on (web search results, a forum thread a person read). Links only, never their text. */
+  sources?: string[];
 }
 
 /** The person's rulings for one game, written once, so every model tier gets the same help. */

@@ -180,6 +180,11 @@ function ambiguityView() {
           h('div', { class: 'muted' }, a.ref),
           h('ul', {}, ...a.readings.map((r) => h('li', { class: a.decision?.choice === r.id ? 'chosen' : '' }, `${r.text}${a.decision?.choice === r.id ? ' (chosen)' : ''}`, h('span', { class: 'muted' }, ' · stakes: not measured yet')))),
           a.decision ? h('div', {}, `Decided by ${a.decision.by}: ${a.decision.reason}`) : h('div', {}, 'Not decided'),
+          a.decision?.sources?.length ? h('div', { class: 'muted' }, 'Sources: ', ...a.decision.sources.flatMap((u, i) => [i ? ' · ' : '', h('a', { href: u, target: '_blank', rel: 'noopener' }, new URL(u).hostname)])) : '',
+          // Person route: opens an ordinary search results page in the browser; nothing is fetched by Ludidux.
+          a.search
+            ? h('div', {}, h('a', { href: `https://duckduckgo.com/?q=${encodeURIComponent(a.search)}`, target: '_blank', rel: 'noopener' }, 'Search the web'), ' · ', h('a', { href: `https://duckduckgo.com/?q=${encodeURIComponent(`site:boardgamegeek.com/thread ${a.search}`)}`, target: '_blank', rel: 'noopener' }, 'Search the BGG rules forums'))
+            : '',
         ),
       ),
     ),

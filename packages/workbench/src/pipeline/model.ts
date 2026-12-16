@@ -20,12 +20,16 @@ export interface ModelRequest {
   attachments?: Attachment[];
   maxTokens: number;
   effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+  /** Let the model run a general web search (Anthropic's server-side tool). */
+  webSearch?: { maxUses: number; blockedDomains?: string[] };
 }
 
 export interface ModelReply {
   text: string;
   model: string;
-  tokens: { in: number; out: number; cacheRead: number; cacheWrite: number };
+  tokens: { in: number; out: number; cacheRead: number; cacheWrite: number; searches?: number };
+  /** Pages the web search returned (links only). */
+  sources?: string[];
   stop: string;
   ms: number;
 }
@@ -34,6 +38,9 @@ export interface ModelClient {
   readonly model: string;
   call(req: ModelRequest): Promise<ModelReply>;
 }
+
+/** US dollars per web search (list price $10 per 1,000). */
+export const SEARCH_PRICE = 0.01;
 
 /** US dollars per million tokens (input, output), first-party API list prices. */
 export const PRICES: Record<string, { in: number; out: number }> = {
@@ -47,7 +54,7 @@ export const PRICES: Record<string, { in: number; out: number }> = {
 export function costOf(model: string, t: ModelReply['tokens']): number {
   const p = PRICES[model];
   if (!p) throw new Error(`no price for model ${model}: add it to PRICES before spending`);
-  return (t.in * p.in + t.cacheWrite * p.in * 1.25 + t.cacheRead * p.in * 0.1 + t.out * p.out) / 1e6;
+  return (t.in * p.in + t.cacheWrite * p.in * 1.25 + t.cacheRead * p.in * 0.1 + t.out * p.out) / 1e6 + (t.searches ?? 0) * SEARCH_PRICE;
 }
 
 export interface LedgerEntry {
@@ -81,7 +88,9 @@ export class Ledger {
     const p = PRICES[model];
     if (!p) throw new Error(`no price for model ${model}`);
     const chars = req.system.length + req.prompt.length + (req.attachments ?? []).reduce((a, x) => a + (x.kind === 'pdf' ? x.data.length : x.data.length), 0);
-    const worst = ((chars / 3) * p.in + req.maxTokens * p.out) / 1e6;
+    // Search results come back as input tokens: allow about 20k tokens per search.
+    const searches = req.webSearch?.maxUses ?? 0;
+    const worst = ((chars / 3 + searches * 20_000) * p.in + req.maxTokens * p.out) / 1e6 + searches * SEARCH_PRICE;
     const spent = this.spent();
     if (spent + worst > this.capUsd) {
       throw new Error(`spending cap: $${spent.toFixed(2)} spent, this call could cost up to $${worst.toFixed(2)}, cap $${this.capUsd}`);
@@ -113,24 +122,51 @@ export class AnthropicModel implements ModelClient {
     }
     content.push({ type: 'text', text: req.prompt });
     const t0 = Date.now();
-    const stream = client.messages.stream({
-      model: this.model,
-      max_tokens: req.maxTokens,
-      system: [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }],
-      output_config: { effort: req.effort ?? 'high' },
-      messages: [{ role: 'user', content: content as never }],
-    } as never);
-    const msg = await stream.finalMessage();
-    if (msg.stop_reason === 'refusal') throw new Error(`model declined the request (${req.job})`);
-    const text = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
-    const u = msg.usage;
-    return {
-      text,
-      model: this.model,
-      stop: String(msg.stop_reason),
-      ms: Date.now() - t0,
-      tokens: { in: u.input_tokens, out: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 },
-    };
+    const tools = req.webSearch
+      ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: req.webSearch.maxUses, ...(req.webSearch.blockedDomains?.length ? { blocked_domains: req.webSearch.blockedDomains } : {}) }]
+      : undefined;
+    const messages: unknown[] = [{ role: 'user', content }];
+    const tokens = { in: 0, out: 0, cacheRead: 0, cacheWrite: 0, searches: 0 };
+    const sources: string[] = [];
+    let text = '';
+    let stop = '';
+    let container: string | undefined;
+    // A turn that uses server tools can pause; resend it unchanged to resume (capped).
+    for (let i = 0; i < 5; i++) {
+      const stream = client.messages.stream({
+        model: this.model,
+        max_tokens: req.maxTokens,
+        system: [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }],
+        output_config: { effort: req.effort ?? 'high' },
+        messages,
+        ...(tools ? { tools } : {}),
+        ...(container ? { container } : {}),
+      } as never);
+      const msg = (await stream.finalMessage()) as unknown as {
+        content: { type: string; text?: string; content?: unknown }[];
+        stop_reason: string;
+        usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number; server_tool_use?: { web_search_requests?: number } };
+        container?: { id: string } | null;
+      };
+      const u = msg.usage;
+      tokens.in += u.input_tokens;
+      tokens.out += u.output_tokens;
+      tokens.cacheRead += u.cache_read_input_tokens ?? 0;
+      tokens.cacheWrite += u.cache_creation_input_tokens ?? 0;
+      tokens.searches += u.server_tool_use?.web_search_requests ?? 0;
+      if (msg.container?.id) container = msg.container.id;
+      for (const b of msg.content) {
+        if (b.type === 'text') text += b.text ?? '';
+        if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) {
+          for (const r of b.content as { url?: string }[]) if (r.url && !sources.includes(r.url)) sources.push(r.url);
+        }
+      }
+      stop = msg.stop_reason;
+      if (stop !== 'pause_turn') break;
+      messages.push({ role: 'assistant', content: msg.content });
+    }
+    if (stop === 'refusal') throw new Error(`model declined the request (${req.job})`);
+    return { text, model: this.model, stop, ms: Date.now() - t0, tokens, sources };
   }
 }
 

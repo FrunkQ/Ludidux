@@ -38,6 +38,18 @@ export interface PipelineOptions {
   repairRounds?: number;
   refereeGames?: number;
   effort?: ModelRequest['effort'];
+  /**
+   * Settle ambiguities with an ordinary general web search, without a person
+   * (Alex, 16 Dec 11:47-11:48): whatever a general search returns may be read,
+   * BGG pages included. BoardGameGeek's API is never used here; anything from
+   * it is only ever shown to a person. Rulings are recorded in our own words with
+   * source links; rule packs carry only the encoded rule and the links.
+   * Ludidux runs no fetcher of its own: searches go through Anthropic's
+   * server-side web search, whose crawler honours robots.txt. Only result links
+   * and the model's own-words reasons are stored; page text and quotes are not,
+   * and nothing from BGG goes into any training or fine-tuning data.
+   */
+  settle?: { maxSearches: number; blockedDomains: string[] };
   log?: (line: string) => void;
 }
 
@@ -106,16 +118,16 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
   const save = () => writeFileSync(join(dir, 'run.json'), JSON.stringify(run, null, 1));
   let total = 0;
 
-  const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0): Promise<{ text: string; job: JobRecord }> => {
-    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}\n\n${o.context.text}`, prompt, attachments: o.rulebook, maxTokens, effort: o.effort };
+  const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0, webSearch?: ModelRequest['webSearch']): Promise<{ text: string; job: JobRecord; sources: string[]; searches: number }> => {
+    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}\n\n${o.context.text}`, prompt, attachments: o.rulebook, maxTokens, effort: o.effort, webSearch };
     o.ledger.check(o.model.model, req);
     const reply = await o.model.call(req);
     const e = o.ledger.record(o.runId, req, reply);
     total += e.usd;
     writeFileSync(join(dir, 'replies', `${req.job}.txt`), reply.text);
-    log(`${req.job}: ${reply.tokens.in}+${reply.tokens.cacheRead} in, ${reply.tokens.out} out, $${e.usd.toFixed(4)}, ${(reply.ms / 1000).toFixed(0)}s, stop ${reply.stop}`);
+    log(`${req.job}: ${reply.tokens.in}+${reply.tokens.cacheRead} in, ${reply.tokens.out} out${reply.tokens.searches ? `, ${reply.tokens.searches} searches` : ''}, $${e.usd.toFixed(4)}, ${(reply.ms / 1000).toFixed(0)}s, stop ${reply.stop}`);
     const job: JobRecord = { id: req.job, stage, role, model: reply.model, contextPack: o.context.id, inputs: o.rulebook.map((a) => a.name), outputs: [], tokens: { in: reply.tokens.in + reply.tokens.cacheRead + reply.tokens.cacheWrite, out: reply.tokens.out }, costUsd: e.usd, ms: reply.ms, round } as JobRecord;
-    return { text: reply.text, job };
+    return { text: reply.text, job, sources: reply.sources ?? [], searches: reply.tokens.searches ?? 0 };
   };
   const stage = (name: StageName): Stage => {
     const s: Stage = { name, status: 'pending', gates: [], jobs: [] };
@@ -164,15 +176,38 @@ Section outline from stage 1: ${JSON.stringify(intake)}`, 16000);
     const s3 = stage('spec');
     const r3 = await ask('spec', 'builder', `Stage 3, rules spec. Write the rules as a numbered list in your own words, one rule per id (R1, R2, ...), each with its rulebook ref, in one \`\`\`markdown block. Cover setup, turn structure, every action and card effect, scoring, end of game and ties.
 Then list every place where the rulebook could reasonably be read more than one way, as JSON in one \`\`\`json block:
-[{"id": "A1", "ref": "...", "question": "...", "readings": [{"id": "short-id", "text": "..."}], "chosen": "reading id", "reason": "..."}]
+[{"id": "A1", "ref": "...", "question": "...", "readings": [{"id": "short-id", "text": "..."}], "chosen": "reading id", "reason": "...", "search": "a short web search query in the game's own terms (its title and card or action names) that would find a ruling"}]
+The search queries are kept with this run only, never in the rule pack.
 Approved component sheet (use these zone names and slots): ${JSON.stringify(sheet)}`, 24000);
     s3.jobs.push(r3.job);
     const spec = fenced(r3.text, 'markdown')[0] ?? fenced(r3.text, 'md')[0] ?? r3.text;
-    const amb = (fenced(r3.text, 'json')[0] ? JSON.parse(fenced(r3.text, 'json')[0]) : []) as { id: string; ref: string; question: string; readings: { id: string; text: string }[]; chosen?: string; reason?: string }[];
+    const amb = (fenced(r3.text, 'json')[0] ? JSON.parse(fenced(r3.text, 'json')[0]) : []) as { id: string; ref: string; question: string; readings: { id: string; text: string }[]; chosen?: string; reason?: string; search?: string }[];
     writeFileSync(join(dir, 'spec.md'), spec);
     writeFileSync(join(dir, 'ambiguities.model.json'), JSON.stringify(amb, null, 1));
-    run.ambiguities = amb.map((a) => ({ id: a.id, rules: [], ref: a.ref, question: a.question, readings: a.readings, decision: a.chosen ? { choice: a.chosen, by: 'agent', reason: a.reason ?? '' } : undefined })) as Run['ambiguities'];
+    run.ambiguities = amb.map((a) => ({ id: a.id, rules: [], ref: a.ref, question: a.question, readings: a.readings, search: a.search, decision: a.chosen ? { choice: a.chosen, by: 'agent', reason: a.reason ?? '' } : undefined })) as Run['ambiguities'];
     let rulings = '';
+    // 3b settle: a general web search per ambiguity; the model picks a reading and cites its sources.
+    if (o.settle && amb.length) {
+      const rs = await ask('spec', 'settle', `Stage 3b, settle ambiguities. For each ambiguity below, run a general web search in the game's own terms (publisher FAQs, errata, designer answers, rules discussions), then decide which reading the evidence supports.
+Return JSON in one \`\`\`json block: [{"id": "A1", "chosen": "reading id, or null if the evidence does not settle it", "confidence": "high|medium|low", "sources": ["url", ...], "reason": "one or two sentences in your own words; no quotes from the sources"}]
+Only settle from what you found; if the search finds nothing relevant, give chosen null.
+Ambiguities: ${JSON.stringify(amb)}`, 16000, 0, { maxUses: Math.min(o.settle.maxSearches, amb.length * 2), blockedDomains: o.settle.blockedDomains });
+      s3.jobs.push(rs.job);
+      const settled = (fenced(rs.text, 'json')[0] ? JSON.parse(fenced(rs.text, 'json')[0]) : []) as { id: string; chosen: string | null; confidence: string; sources: string[]; reason: string }[];
+      writeFileSync(join(dir, 'settled.json'), JSON.stringify({ settled, searched: rs.sources }, null, 1));
+      let n = 0;
+      for (const x of settled) {
+        const a = run.ambiguities.find((y) => y.id === x.id);
+        if (!a || !x.chosen) continue;
+        n++;
+        a.decision = { choice: x.chosen, by: 'agent', reason: `${x.reason} (web search, ${x.confidence} confidence)`, sources: x.sources };
+      }
+      s3.gates.push({ gate: 'settled-by-search', pass: true, metrics: { ambiguities: amb.length, settled: n, searches: rs.searches }, findings: [] });
+      if (!o.gold) {
+        const lines = settled.filter((x) => x.chosen && x.confidence !== 'low').map((x) => `- ${x.id}: use reading ${x.chosen} (${x.reason})`);
+        if (lines.length) rulings = `\nRulings settled from published sources:\n${lines.join('\n')}\n`;
+      }
+    }
     if (o.gold) {
       rulings = `\nRulings already made by the person (these override your own readings):\n${o.gold.key.rulings.map((r) => `- ${r.ref}: ${r.reason}`).join('\n')}\n`;
       s3.gates.push({ gate: 'ambiguities-listed', pass: true, metrics: { found: amb.length, inKey: o.gold.key.ambiguities?.length ?? 0 }, findings: [] });

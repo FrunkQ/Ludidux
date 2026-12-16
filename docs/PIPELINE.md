@@ -25,3 +25,22 @@ npx tsx packages/workbench/src/pipeline/publish.ts
   the person at the checkpoints, after the model's own attempt has been scored. The
   context pack leaves the game under test out. Fidelity against the hand encoding and
   the held-back scenarios are measured at the end and never shown to the model.
+
+## Settling ambiguities by web search
+
+After the rules spec, each ambiguity the model found gets an ordinary general web
+search (Anthropic's server-side tool, `--searches`, default 10 per run, $0.01 each plus
+result tokens, all in the ledger). The model picks the reading the evidence supports
+and records its reason in its own words with the source links (`runs/<id>/settled.json`).
+Low-confidence or unsettled questions stay open for a person. Rules (Alex, 16 Dec):
+
+- Whatever an ordinary general search returns may be read, BGG pages included.
+- BoardGameGeek's API is never used by this route. Anything from the API (if a key
+  arrives) is shown to a person only and never passed to a model.
+- Ludidux runs no crawler: the search tool's own crawler honours robots.txt.
+- Only links and own-words reasons are kept. No page text or quotes, and nothing from
+  BGG goes into training or fine-tuning data.
+- Rule packs carry only the encoded rule and the links.
+
+The workbench's Ambiguity board also offers the person route: "Search the web" and
+"Search the BGG rules forums" open an ordinary results page in the browser.
