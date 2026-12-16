@@ -1,6 +1,8 @@
 // Add finished pipeline runs (runs/*/run.json) and the spend total to the
 // workbench data, without re-running the referee data.
-//   npx tsx packages/workbench/src/pipeline/publish.ts [--include-dry-runs]
+//   npx tsx packages/workbench/src/pipeline/publish.ts [--include-dry-runs] [--include-failed]
+// Runs that stopped or failed a gate are left out unless asked for, and rulebook
+// file names are replaced by a placeholder (the repo is public).
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -12,13 +14,17 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const dataFile = join(root, 'apps/web/public/workbench/data.json');
 const data = JSON.parse(readFileSync(dataFile, 'utf8')) as { runs: Run[]; spend?: unknown };
 const dry = process.argv.includes('--include-dry-runs');
+const failedToo = process.argv.includes('--include-failed');
 const dir = join(root, 'runs');
 const found: Run[] = [];
 for (const d of existsSync(dir) ? readdirSync(dir).sort() : []) {
   const f = join(dir, d, 'run.json');
   if (!existsSync(f)) continue;
-  const r = JSON.parse(readFileSync(f, 'utf8')) as Run;
+  const text = readFileSync(f, 'utf8').replace(/[^"\\/:]+\.pdf\b/gi, 'rulebook.pdf');
+  const r = JSON.parse(text) as Run;
   if (r.config.model === 'fake' && !dry) continue;
+  const finished = r.stages.length > 0 && r.stages.every((st) => st.status === 'pass' || st.status === 'skipped');
+  if (!finished && !failedToo) continue;
   found.push(r);
 }
 const ids = new Set(found.map((r) => r.id));

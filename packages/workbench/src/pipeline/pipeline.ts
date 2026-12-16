@@ -6,7 +6,7 @@
 //   3 spec         -> numbered rules in own words + ambiguities  [person checkpoint]
 //   4 scenarios    -> scenario tests from the spec and the rulebook's examples
 //   5 encode       -> pack.ts with the Kit
-//   6 referee      -> typecheck, lint, scenarios, playouts; repair rounds on failure
+//   6 referee      -> typecheck, lint, scenarios, playouts, every rule fired; repair rounds on failure
 //   7 run-through  -> person plays it in the mockup       [person checkpoint, not automated]
 //
 // Calibration mode (a gold game with an answer key): the answer key stands in
@@ -305,6 +305,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
       }
       const never = [...new Set((check.referee ?? []).flatMap((r) => r.rulesNeverFired))];
       metrics.rulesNeverFired = never.length;
+      if (never.length) failures.push(`Rules never fired: ${never.join(', ')}. Every rule in the spec must be tagged on the blocks that carry it out (rule id on the block or its enclosing rule) and must fire during random playouts.`);
       const pass = failures.length === 0;
       s6.gates.push({ gate: `round-${round}`, pass, metrics, findings: failures.map((f) => f.split('\n')[0]) } as GateResult);
       log(`referee round ${round}: ${pass ? 'PASS' : failures.map((f) => f.split('\n')[0]).join('; ')}`);
