@@ -80,6 +80,11 @@ Kit macros are plain TypeScript functions returning blocks (see `eliminate` and
    sealed-copy check fails). Store the slot or a number instead: a script value
    such as `(api, id) => api.state.components[id].slot`, then find the card again
    by slot when it is needed.
+10. A choice list computed from a hidden zone must never be empty. A phone runs the
+   game on a copy where other players' hidden cards are stand-ins, so a list that
+   is empty only with the stand-ins stalls or diverges there (the referee's
+   phone-copy check). Give a fallback, such as the whole hand; `ifNone: 'skip'` is
+   not the fix, because it changes the flow on the phone only.
 
 ## Checking your work
 

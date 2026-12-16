@@ -74,8 +74,11 @@ the hand ends with no score.
 ## Hands without a knock
 
 The hand also ends with no score if the upcard is taken 50 times in the hand in
-normal draws, or if both players in turn take the upcard and discard that same
-card straight back.
+normal draws (taking the first upcard does not count towards the 50), or if both
+players in turn take the upcard and discard that same card straight back. For this
+second check, taking the first upcard at the start of the hand does count: if one
+player takes the first upcard and throws it straight back, and the other player
+then takes it and throws it straight back too, the hand ends.
 
 ## Scoring
 

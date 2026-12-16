@@ -7,7 +7,7 @@ import { canonical, type Json } from '@ludidux/graph';
 import { TABLE, determinize, seal, unseal, view, type GameState, type Runtime, type SeatId, type Viewer } from '@ludidux/core';
 
 export type InvariantName =
-  | 'conservation' | 'bounds' | 'progress' | 'termination' | 'secrecy' | 'determinism' | 'legality' | 'ending' | 'engine';
+  | 'conservation' | 'bounds' | 'progress' | 'termination' | 'secrecy' | 'determinism' | 'legality' | 'ending' | 'engine' | 'phone-copy';
 
 export interface Violation {
   invariant: InvariantName;
@@ -125,6 +125,20 @@ function compIdsIn(v: Json, s: GameState): string[] {
   return [];
 }
 
+/** First place two JSON values differ, as a path with both values (short). */
+export function firstDifference(a: unknown, b: unknown, path = ''): string | null {
+  if (canonical(a as Json) === canonical(b as Json)) return null;
+  if (a && b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)) {
+    const keys = [...new Set([...Object.keys(a as object), ...Object.keys(b as object)])].sort();
+    for (const k of keys) {
+      const d = firstDifference((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${path}.${k}`);
+      if (d) return d;
+    }
+  }
+  const short = (v: unknown) => { const t = v === undefined ? 'missing' : JSON.stringify(v); return t.length > 160 ? t.slice(0, 160) + '...' : t; };
+  return `${path || '(root)'}: ${short(a)} vs ${short(b)}`;
+}
+
 /**
  * Sealed state (what a phone may hold to run the Core itself): it must not
  * change when only hidden information changes, and unsealing it must give the
@@ -135,13 +149,14 @@ export function checkSealed(rt: Runtime, s: GameState, salt: string): Violation[
   for (const seat of s.seats) {
     const sealed = seal(rt, s, seat);
     const other = seal(rt, determinize(s, seat, `${salt}:${seat}`), seat);
-    if (canonical(sealed.state) !== canonical(other.state)) out.push({ invariant: 'secrecy', message: `${seat}'s sealed state changes with hidden information (an id leaks through the flow or vars)` });
+    if (canonical(sealed.state) !== canonical(other.state)) out.push({ invariant: 'secrecy', message: `${seat}'s sealed state changes with hidden information (an id leaks through the flow or vars). First difference: ${firstDifference(sealed.state, other.state)}` });
     try {
       const u = unseal(rt, sealed, salt);
-      const strip = (v: ReturnType<typeof view>) => canonical({ ...v, log: [] });
-      if (strip(view(rt, u, seat)) !== strip(view(rt, s, seat))) out.push({ invariant: 'secrecy', message: `${seat}'s unsealed state shows a different view from the table's` });
+      const strip = (v: ReturnType<typeof view>) => ({ ...v, log: [] });
+      const d = firstDifference(strip(view(rt, u, seat)), strip(view(rt, s, seat)));
+      if (d) out.push({ invariant: 'phone-copy', message: `${seat}'s phone copy (hidden cards replaced by stand-ins) reached a different view from the table's. First difference (phone vs table): ${d}. Usually a choice list built from hidden cards behaved differently with the stand-ins; such lists must never be empty and must not change the flow (ifNone: 'skip' is not the fix).` });
     } catch (e) {
-      out.push({ invariant: 'engine', message: `${seat}'s sealed state cannot be unsealed: ${e instanceof Error ? e.message : String(e)}` });
+      out.push({ invariant: 'phone-copy', message: `${seat}'s phone copy (hidden cards replaced by stand-ins) failed: ${e instanceof Error ? e.message : String(e)}. A choice list computed from hidden cards came out empty with the stand-ins; make such lists never empty (e.g. fall back to the whole hand), rather than adding ifNone: 'skip'.` });
     }
   }
   return out;
