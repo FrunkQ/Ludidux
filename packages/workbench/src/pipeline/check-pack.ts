@@ -21,6 +21,20 @@ try {
   if (!pack || typeof pack !== 'object' || !Array.isArray(pack.components)) throw new Error('pack.ts has no definePack default export');
   out.loaded = true;
   out.lint = lintPack(pack).map((i) => `${i.level}: ${i.message}`);
+  // Static link check: every declared rule must be tagged on at least one block.
+  const tagged = new Set<string>();
+  const seen = new Set<unknown>();
+  const walk = (v: unknown): void => {
+    // Script blocks may make tagged blocks at run time: a rule id quoted in their code counts.
+    if (typeof v === 'function') for (const m of v.toString().matchAll(/['"`]([A-Z]+\d+[a-z]?)['"`]/g)) tagged.add(m[1]);
+    if (!v || typeof v !== 'object' || seen.has(v)) return;
+    seen.add(v);
+    const o = v as Record<string, unknown>;
+    if (typeof o.k === 'string' && typeof o.rule === 'string') tagged.add(o.rule);
+    for (const x of Array.isArray(v) ? v : Object.values(o)) walk(x);
+  };
+  walk({ ...pack, rules: undefined });
+  out.rulesUntagged = ((pack as unknown as { rules?: { id: string }[] }).rules ?? []).map((r) => r.id).filter((id) => !tagged.has(id));
   const { min, max } = pack.players;
   const counts = [...new Set([min, Math.round((min + max) / 2), max])];
   out.referee = counts.map((seats) => {

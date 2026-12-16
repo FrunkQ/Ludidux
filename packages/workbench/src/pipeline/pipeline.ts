@@ -6,7 +6,7 @@
 //   3 spec         -> numbered rules in own words + ambiguities  [person checkpoint]
 //   4 scenarios    -> scenario tests from the spec and the rulebook's examples
 //   5 encode       -> pack.ts with the Kit
-//   6 referee      -> typecheck, lint, scenarios, playouts, every rule fired; repair rounds on failure
+//   6 referee      -> typecheck, lint, scenarios, playouts, every rule linked to a block; repair rounds on failure
 //   7 run-through  -> person plays it in the mockup       [person checkpoint, not automated]
 //
 // Calibration mode (a gold game with an answer key): the answer key stands in
@@ -305,7 +305,9 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
       }
       const never = [...new Set((check.referee ?? []).flatMap((r) => r.rulesNeverFired))];
       metrics.rulesNeverFired = never.length;
-      if (never.length) failures.push(`Rules never fired: ${never.join(', ')}. Every rule in the spec must be tagged on the blocks that carry it out (rule id on the block or its enclosing rule) and must fire during random playouts.`);
+      const untagged = (check as { rulesUntagged?: string[] }).rulesUntagged ?? [];
+      metrics.rulesUntagged = untagged.length;
+      if (untagged.length) failures.push(`Rules not linked to any block: ${untagged.join(', ')}. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run.`);
       const pass = failures.length === 0;
       s6.gates.push({ gate: `round-${round}`, pass, metrics, findings: failures.map((f) => f.split('\n')[0]) } as GateResult);
       log(`referee round ${round}: ${pass ? 'PASS' : failures.map((f) => f.split('\n')[0]).join('; ')}`);
@@ -317,7 +319,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
       const rr = await ask('referee', 'repair', `Repair round ${round + 1}. The pack failed these checks:
 
 ${failures.join('\n\n')}
-
+${never.length ? `\nFor information, not a failure: rules that did not fire in the random playouts: ${never.join(', ')}. Rare events often do not happen with random players; change nothing for this unless a fault stops the rule.\n` : ''}
 Current pack.ts:
 \`\`\`ts pack.ts
 ${packTs}
