@@ -1,0 +1,37 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { packs } from '../../../../packs/registry.js';
+import { costOf, FakeModel, Ledger, namedBlocks, type ModelRequest } from './model.js';
+import { componentMatch, componentSheet } from './pipeline.js';
+
+const req = (maxTokens: number): ModelRequest => ({ job: 'x', system: 's', prompt: 'p', maxTokens });
+
+describe('pipeline plumbing', () => {
+  it('prices calls and refuses one that could pass the cap', async () => {
+    expect(costOf('claude-opus-5-5', { in: 1e6, out: 1e6, cacheRead: 0, cacheWrite: 0 })).toBe(24);
+    const ledger = new Ledger(join(mkdtempSync(join(tmpdir(), 'ldx-')), 'ledger.jsonl'), 1);
+    ledger.record('r', req(10), { text: '', model: 'claude-opus-5-5', ms: 0, stop: 'end_turn', tokens: { in: 100_000, out: 20_000, cacheRead: 0, cacheWrite: 0 } });
+    expect(ledger.spent()).toBeCloseTo(0.8);
+    expect(() => ledger.check('claude-opus-5-5', req(20_000))).toThrow(/spending cap/);
+    expect(() => ledger.check('claude-haiku-5-5', req(20_000))).not.toThrow();
+    expect(() => ledger.check('some-unpriced-model', req(10))).toThrow(/no price/);
+  });
+
+  it('reads named code blocks from a reply', async () => {
+    const m = new FakeModel(() => 'Here.\n```ts pack.ts\nexport default 1;\n```\nand\n```ts rules.test.ts\nit();\n```');
+    const r = await m.call(req(10));
+    expect(namedBlocks(r.text)).toEqual({ 'pack.ts': 'export default 1;\n', 'rules.test.ts': 'it();\n' });
+  });
+
+  it('scores a component sheet against the gold one, ignoring names', () => {
+    const gold = packs['hundred-four'];
+    const sheet = componentSheet(gold) as { components: { slot: string; props: Record<string, number> }[] };
+    expect(componentMatch(gold, sheet)).toBe(1);
+    const renamed = { components: sheet.components.map((c, i) => ({ ...c, slot: `x${i}`, props: { a: c.props.value, b: c.props.heads } })) };
+    expect(componentMatch(gold, renamed)).toBe(1);
+    const missing = { components: sheet.components.slice(0, 52) };
+    expect(componentMatch(gold, missing)).toBe(0.5);
+  });
+});

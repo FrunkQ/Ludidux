@@ -1,0 +1,164 @@
+// Model access for the creation pipeline: one small interface, a real client
+// (Anthropic API, key from the environment) and a fake one for dry runs, plus
+// the spending ledger that every call goes through.
+
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+export interface Attachment {
+  /** A rulebook or other source document. Rulebooks are never copied into the repo. */
+  kind: 'pdf' | 'text';
+  name: string;
+  data: string; // base64 for pdf, plain text for text
+}
+
+export interface ModelRequest {
+  /** Job id, for the ledger and the build log. */
+  job: string;
+  system: string;
+  prompt: string;
+  attachments?: Attachment[];
+  maxTokens: number;
+  effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+}
+
+export interface ModelReply {
+  text: string;
+  model: string;
+  tokens: { in: number; out: number; cacheRead: number; cacheWrite: number };
+  stop: string;
+  ms: number;
+}
+
+export interface ModelClient {
+  readonly model: string;
+  call(req: ModelRequest): Promise<ModelReply>;
+}
+
+/** US dollars per million tokens (input, output), first-party API list prices. */
+export const PRICES: Record<string, { in: number; out: number }> = {
+  'claude-fable-5-2': { in: 8, out: 40 },
+  'claude-opus-5-5': { in: 4, out: 20 },
+  'claude-sonnet-5-5': { in: 2, out: 10 },
+  'claude-haiku-5-5': { in: 0.1, out: 0.5 },
+  fake: { in: 0, out: 0 },
+};
+
+export function costOf(model: string, t: ModelReply['tokens']): number {
+  const p = PRICES[model];
+  if (!p) throw new Error(`no price for model ${model}: add it to PRICES before spending`);
+  return (t.in * p.in + t.cacheWrite * p.in * 1.25 + t.cacheRead * p.in * 0.1 + t.out * p.out) / 1e6;
+}
+
+export interface LedgerEntry {
+  at: string;
+  run: string;
+  job: string;
+  model: string;
+  tokens: ModelReply['tokens'];
+  usd: number;
+}
+
+/**
+ * Every model call is written here (JSON lines) and counted against the cap.
+ * A call is refused before it is sent if its worst case (all of max_tokens used)
+ * could take the total past the cap.
+ */
+export class Ledger {
+  constructor(readonly path: string, readonly capUsd: number) {}
+
+  entries(): LedgerEntry[] {
+    if (!existsSync(this.path)) return [];
+    return readFileSync(this.path, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as LedgerEntry);
+  }
+
+  spent(): number {
+    return this.entries().reduce((a, e) => a + e.usd, 0);
+  }
+
+  /** Throws when the call could break the cap. Input is estimated from its length. */
+  check(model: string, req: ModelRequest): void {
+    const p = PRICES[model];
+    if (!p) throw new Error(`no price for model ${model}`);
+    const chars = req.system.length + req.prompt.length + (req.attachments ?? []).reduce((a, x) => a + (x.kind === 'pdf' ? x.data.length : x.data.length), 0);
+    const worst = ((chars / 3) * p.in + req.maxTokens * p.out) / 1e6;
+    const spent = this.spent();
+    if (spent + worst > this.capUsd) {
+      throw new Error(`spending cap: $${spent.toFixed(2)} spent, this call could cost up to $${worst.toFixed(2)}, cap $${this.capUsd}`);
+    }
+  }
+
+  record(run: string, req: ModelRequest, reply: ModelReply): LedgerEntry {
+    const e: LedgerEntry = { at: new Date().toISOString(), run, job: req.job, model: reply.model, tokens: reply.tokens, usd: costOf(reply.model, reply.tokens) };
+    mkdirSync(dirname(this.path), { recursive: true });
+    appendFileSync(this.path, JSON.stringify(e) + '\n');
+    return e;
+  }
+}
+
+/** The real thing. The key comes from ANTHROPIC_API_KEY (or an `ant auth login` profile). */
+export class AnthropicModel implements ModelClient {
+  constructor(readonly model: string) {}
+
+  async call(req: ModelRequest): Promise<ModelReply> {
+    const { default: Anthropic } = await import('@anthropic-ai/sdk');
+    const client = new Anthropic();
+    const content: unknown[] = [];
+    for (const a of req.attachments ?? []) {
+      content.push(
+        a.kind === 'pdf'
+          ? { type: 'document', title: a.name, source: { type: 'base64', media_type: 'application/pdf', data: a.data }, cache_control: { type: 'ephemeral' } }
+          : { type: 'document', title: a.name, source: { type: 'text', media_type: 'text/plain', data: a.data }, cache_control: { type: 'ephemeral' } },
+      );
+    }
+    content.push({ type: 'text', text: req.prompt });
+    const t0 = Date.now();
+    const stream = client.messages.stream({
+      model: this.model,
+      max_tokens: req.maxTokens,
+      system: [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }],
+      output_config: { effort: req.effort ?? 'high' },
+      messages: [{ role: 'user', content: content as never }],
+    } as never);
+    const msg = await stream.finalMessage();
+    if (msg.stop_reason === 'refusal') throw new Error(`model declined the request (${req.job})`);
+    const text = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+    const u = msg.usage;
+    return {
+      text,
+      model: this.model,
+      stop: String(msg.stop_reason),
+      ms: Date.now() - t0,
+      tokens: { in: u.input_tokens, out: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 },
+    };
+  }
+}
+
+/** Dry runs: answers come from a function of the job id (usually canned files). No network, no cost. */
+export class FakeModel implements ModelClient {
+  readonly model = 'fake';
+  readonly calls: ModelRequest[] = [];
+  constructor(private answer: (req: ModelRequest) => string) {}
+
+  async call(req: ModelRequest): Promise<ModelReply> {
+    this.calls.push(req);
+    const text = this.answer(req);
+    return { text, model: 'fake', stop: 'end_turn', ms: 0, tokens: { in: Math.ceil((req.system.length + req.prompt.length) / 4), out: Math.ceil(text.length / 4), cacheRead: 0, cacheWrite: 0 } };
+  }
+}
+
+/** Named fenced blocks (```ts pack.ts) of a reply, by name. */
+export function namedBlocks(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const re = /```[a-zA-Z]*[ \t]+([\w./-]+)[^\n]*\n([\s\S]*?)```/g;
+  for (let m = re.exec(text); m; m = re.exec(text)) out[m[1]] = m[2];
+  return out;
+}
+
+/** The fenced blocks of a reply, by language tag (```ts, ```json ...). */
+export function fenced(text: string, lang?: string): string[] {
+  const out: string[] = [];
+  const re = /```([a-zA-Z]*)[^\n]*\n([\s\S]*?)```/g;
+  for (let m = re.exec(text); m; m = re.exec(text)) if (!lang || m[1] === lang || (lang === 'ts' && m[1] === 'typescript')) out.push(m[2]);
+  return out;
+}

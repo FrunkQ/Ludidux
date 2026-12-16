@@ -1,0 +1,47 @@
+// Child process: load a candidate pack and run the machine gates that need it in
+// memory (lint, referee playouts, fidelity against the gold pack). Runs in its
+// own process so a runaway candidate can be killed by a timeout.
+//   tsx check-pack.ts <candidate pack.ts> <games> [gold pack name]
+// Prints one JSON object on the last line of stdout.
+
+import { pathToFileURL } from 'node:url';
+import type { GamePack } from '@ludidux/core';
+import { lintPack } from '@ludidux/kit';
+import { simulate } from '@ludidux/referee';
+import { packs } from '../../../../packs/registry.js';
+import { fidelity } from '../fidelity.js';
+
+const [file, gamesArg, goldName] = process.argv.slice(2);
+const games = Number(gamesArg ?? 200);
+
+const out: Record<string, unknown> = {};
+try {
+  const mod = await import(pathToFileURL(file).href);
+  const pack = mod.default as GamePack;
+  out.loaded = true;
+  out.lint = lintPack(pack).map((i) => `${i.level}: ${i.message}`);
+  const { min, max } = pack.players;
+  const counts = [...new Set([min, Math.round((min + max) / 2), max])];
+  out.referee = counts.map((seats) => {
+    const r = simulate(pack, { seats, games, bots: 'random', seed: 'gate', maxFailures: 3, sealedEvery: 0 });
+    return {
+      seats,
+      games: r.games,
+      failures: r.failures,
+      byInvariant: r.byInvariant,
+      first: r.failed[0] ? { seed: r.failed[0].seed, violations: r.failed[0].violations.slice(0, 3) } : null,
+      rulesNeverFired: r.stats.rulesNeverFired,
+    };
+  });
+  if (goldName) {
+    const gold = packs[goldName];
+    out.fidelity = counts.map((seats) => {
+      const f = fidelity(gold, pack, { seats, games: Math.max(10, Math.floor(games / 10)), seed: 'gate' });
+      return { seats, games: f.games, agreed: f.agreed, divergences: f.divergences.slice(0, 3).map((d) => ({ seed: d.seed, at: d.at, what: d.what, gold: d.gold, candidate: d.candidate })) };
+    });
+  }
+} catch (e) {
+  out.loaded ??= false;
+  out.error = String((e as Error).stack ?? e).split('\n').slice(0, 8).join('\n');
+}
+console.log(JSON.stringify(out));

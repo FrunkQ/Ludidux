@@ -74,6 +74,8 @@ export interface AnswerKey {
   pack: string;
   game: string;
   rulings: { ambiguity: string; reading: string; reason: string; ref: string }[];
+  /** The ambiguities the rulings answer, with their readings (scored against what a builder model finds). */
+  ambiguities: { id: string; question: string; readings: { id: string; text: string }[] }[];
   /** Checkpoint answers the pipeline may ask for (component list sign-off and so on), by checkpoint and question. */
   checkpoints?: Record<string, Record<string, string>>;
 }

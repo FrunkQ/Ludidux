@@ -1,0 +1,321 @@
+// The creation pipeline: rulebook in, rule pack out, with machine gates after
+// each stage and a record of every job, token and dollar.
+//
+//   1 intake       rulebook -> section outline (refs only, no quoted text)
+//   2 components   -> zones, components, counters      [person checkpoint]
+//   3 spec         -> numbered rules in own words + ambiguities  [person checkpoint]
+//   4 scenarios    -> scenario tests from the spec and the rulebook's examples
+//   5 encode       -> pack.ts with the Kit
+//   6 referee      -> typecheck, lint, scenarios, playouts; repair rounds on failure
+//   7 run-through  -> person plays it in the mockup       [person checkpoint, not automated]
+//
+// Calibration mode (a gold game with an answer key): the answer key stands in
+// for the person at the checkpoints, so every tier gets the same corrections.
+// The component sheet and rulings are given after the model's own attempt has
+// been scored. Fidelity and held-back scenarios are measured at the end and are
+// never fed back to the model.
+
+import { execFile } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { hashOf, type Json } from '@ludidux/graph';
+import type { GamePack } from '@ludidux/core';
+import type { AnswerKey, GateResult, JobRecord, Run, Stage, StageName } from '../formats.js';
+import type { ContextPack } from './context.js';
+import { fenced, namedBlocks, type Attachment, type Ledger, type ModelClient, type ModelRequest } from './model.js';
+
+export interface PipelineOptions {
+  root: string;
+  runId: string;
+  model: ModelClient;
+  ledger: Ledger;
+  context: ContextPack;
+  rulebook: Attachment[];
+  /** Tier label for comparisons (for example "opus-5.5"). */
+  tier: string;
+  /** Calibration: the gold pack's short name and its answer key. */
+  gold?: { name: string; pack: GamePack; key: AnswerKey };
+  repairRounds?: number;
+  refereeGames?: number;
+  effort?: ModelRequest['effort'];
+  log?: (line: string) => void;
+}
+
+const SYSTEM = `You turn board game rulebooks into Ludidux rule packs.
+Ludidux is a TypeScript engine; a rule pack is one definePack({...}) call built with the Kit.
+Rule packs hold raw rules only: neutral ids (slots such as card-7 or a-c3), integer props, and references to rulebook sections such as "Setup ¶2". Never copy the game's title, card names, printed text, flavour or art, and never quote the rulebook; describe rules in your own words.
+Below is the reference material: the encoding guide, the Kit's source and example packs with their tests. Follow their patterns exactly.`;
+
+function sh(cmd: string, args: string[], cwd: string, timeoutMs: number): Promise<{ code: number; out: string }> {
+  return new Promise((res) => {
+    execFile(cmd, args, { cwd, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
+      const code = err ? ((err as { code?: number }).code ?? 1) : 0;
+      res({ code: typeof code === 'number' ? code : 1, out: `${stdout}\n${stderr}` });
+    });
+  });
+}
+
+const clip = (s: string, n = 4000) => (s.length > n ? `${s.slice(0, n)}\n... (${s.length - n} more characters)` : s);
+
+/** A component sheet as data: what the person approves at checkpoint 2. */
+export function componentSheet(p: GamePack): Json {
+  return {
+    players: p.players as unknown as Json,
+    zones: p.zones as unknown as Json,
+    components: p.components.map((c) => ({ slot: c.slot, type: c.type, count: c.count ?? 1, props: (c.props ?? {}) as Json, zone: c.zone })) as Json,
+    counters: (p.counters ?? []) as unknown as Json,
+    vars: (p.vars ?? []) as unknown as Json,
+  };
+}
+
+/** Share of the gold's components (by count and prop values, names ignored) the candidate's sheet has. */
+export function componentMatch(gold: GamePack, cand: Json): number {
+  const key = (count: number, props: Record<string, unknown>) => `${count}|${Object.values(props ?? {}).map(Number).sort((a, b) => a - b).join(',')}`;
+  const want = new Map<string, number>();
+  for (const c of gold.components) want.set(key(c.count ?? 1, c.props ?? {}), (want.get(key(c.count ?? 1, c.props ?? {})) ?? 0) + 1);
+  const got = new Map<string, number>();
+  const rows = ((cand as { components?: { count?: number; props?: Record<string, unknown> }[] })?.components ?? []);
+  for (const c of rows) got.set(key(c.count ?? 1, c.props ?? {}), (got.get(key(c.count ?? 1, c.props ?? {})) ?? 0) + 1);
+  let hit = 0;
+  let total = 0;
+  for (const [k, n] of want) {
+    total += n;
+    hit += Math.min(n, got.get(k) ?? 0);
+  }
+  return total ? hit / total : 0;
+}
+
+export async function runPipeline(o: PipelineOptions): Promise<Run> {
+  const dir = resolve(o.root, 'runs', o.runId);
+  const cand = join(dir, 'candidate');
+  mkdirSync(join(cand, 'tests'), { recursive: true });
+  mkdirSync(join(dir, 'replies'), { recursive: true });
+  const log = o.log ?? (() => {});
+  const stages: Stage[] = [];
+  const run: Run = {
+    id: o.runId,
+    kind: 'pipeline',
+    pack: { id: o.gold ? `${o.gold.pack.id}.candidate` : 'candidate', version: '0.0.0', hash: '' },
+    game: o.gold?.name,
+    tier: o.tier,
+    config: { model: o.model.model, effort: o.effort ?? 'high', context: o.context.id, repairRounds: o.repairRounds ?? 4 },
+    stages,
+    findings: [],
+    ambiguities: [],
+  };
+  const save = () => writeFileSync(join(dir, 'run.json'), JSON.stringify(run, null, 1));
+  let total = 0;
+
+  const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0): Promise<{ text: string; job: JobRecord }> => {
+    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}\n\n${o.context.text}`, prompt, attachments: o.rulebook, maxTokens, effort: o.effort };
+    o.ledger.check(o.model.model, req);
+    const reply = await o.model.call(req);
+    const e = o.ledger.record(o.runId, req, reply);
+    total += e.usd;
+    writeFileSync(join(dir, 'replies', `${req.job}.txt`), reply.text);
+    log(`${req.job}: ${reply.tokens.in}+${reply.tokens.cacheRead} in, ${reply.tokens.out} out, $${e.usd.toFixed(4)}, ${(reply.ms / 1000).toFixed(0)}s, stop ${reply.stop}`);
+    const job: JobRecord = { id: req.job, stage, role, model: reply.model, contextPack: o.context.id, inputs: o.rulebook.map((a) => a.name), outputs: [], tokens: { in: reply.tokens.in + reply.tokens.cacheRead + reply.tokens.cacheWrite, out: reply.tokens.out }, costUsd: e.usd, ms: reply.ms, round } as JobRecord;
+    return { text: reply.text, job };
+  };
+  const stage = (name: StageName): Stage => {
+    const s: Stage = { name, status: 'pending', gates: [], jobs: [] };
+    stages.push(s);
+    return s;
+  };
+  const json = (text: string): Json => {
+    const b = fenced(text, 'json')[0] ?? text;
+    return JSON.parse(b) as Json;
+  };
+
+  try {
+    // 1 intake
+    const s1 = stage('intake');
+    const r1 = await ask('intake', 'reader', `Stage 1, intake. Read the attached rulebook and list its rule sections in order, as JSON in one \`\`\`json block:
+{"players": {"min": n, "max": n}, "sections": [{"ref": "short section reference such as 'Setup ¶2'", "topic": "a few words in your own words"}], "examples": [{"ref": "...", "about": "what the worked example shows"}]}
+Refs must let a reader find the section in the rulebook. No quoted text.`, 8000);
+    s1.jobs.push(r1.job);
+    const intake = json(r1.text);
+    writeFileSync(join(dir, 'intake.json'), JSON.stringify(intake, null, 1));
+    s1.gates.push({ gate: 'parses', pass: true, metrics: { sections: ((intake as { sections?: unknown[] }).sections ?? []).length }, findings: [] });
+    s1.status = 'pass';
+    save();
+
+    // 2 components
+    const s2 = stage('components');
+    const r2 = await ask('components', 'builder', `Stage 2, components. From the rulebook, write the component sheet as JSON in one \`\`\`json block, in the shapes the Kit uses (see ZoneDef, ComponentDef and CounterDef in the example packs):
+{"players": {"min": n, "max": n}, "zones": [...], "components": [{"slot": "neutral id", "type": "...", "count": n, "props": {"name": integer}, "zone": "starting zone"}], "counters": [...], "vars": [...]}
+Every physical component the rules use, with exact counts. Integer props only. Neutral slot ids only.
+Section outline from stage 1: ${JSON.stringify(intake)}`, 16000);
+    s2.jobs.push(r2.job);
+    let sheet = json(r2.text);
+    writeFileSync(join(dir, 'components.model.json'), JSON.stringify(sheet, null, 1));
+    if (o.gold) {
+      const match = componentMatch(o.gold.pack, sheet);
+      s2.gates.push({ gate: 'components-match-gold', pass: match === 1, metrics: { match }, findings: [] });
+      sheet = componentSheet(o.gold.pack);
+      s2.person = { minutes: 0, corrections: match === 1 ? 0 : 1 };
+      log(`components: ${(match * 100).toFixed(0)}% of the gold sheet; continuing with the approved sheet`);
+    }
+    writeFileSync(join(dir, 'components.json'), JSON.stringify(sheet, null, 1));
+    s2.status = 'pass';
+    save();
+
+    // 3 spec
+    const s3 = stage('spec');
+    const r3 = await ask('spec', 'builder', `Stage 3, rules spec. Write the rules as a numbered list in your own words, one rule per id (R1, R2, ...), each with its rulebook ref, in one \`\`\`markdown block. Cover setup, turn structure, every action and card effect, scoring, end of game and ties.
+Then list every place where the rulebook could reasonably be read more than one way, as JSON in one \`\`\`json block:
+[{"id": "A1", "ref": "...", "question": "...", "readings": [{"id": "short-id", "text": "..."}], "chosen": "reading id", "reason": "..."}]
+Approved component sheet (use these zone names and slots): ${JSON.stringify(sheet)}`, 24000);
+    s3.jobs.push(r3.job);
+    const spec = fenced(r3.text, 'markdown')[0] ?? fenced(r3.text, 'md')[0] ?? r3.text;
+    const amb = (fenced(r3.text, 'json')[0] ? JSON.parse(fenced(r3.text, 'json')[0]) : []) as { id: string; ref: string; question: string; readings: { id: string; text: string }[]; chosen?: string; reason?: string }[];
+    writeFileSync(join(dir, 'spec.md'), spec);
+    writeFileSync(join(dir, 'ambiguities.model.json'), JSON.stringify(amb, null, 1));
+    run.ambiguities = amb.map((a) => ({ id: a.id, rules: [], ref: a.ref, question: a.question, readings: a.readings, decision: a.chosen ? { choice: a.chosen, by: 'agent', reason: a.reason ?? '' } : undefined })) as Run['ambiguities'];
+    let rulings = '';
+    if (o.gold) {
+      rulings = `\nRulings already made by the person (these override your own readings):\n${o.gold.key.rulings.map((r) => `- ${r.ref}: ${r.reason}`).join('\n')}\n`;
+      s3.gates.push({ gate: 'ambiguities-listed', pass: true, metrics: { found: amb.length, inKey: o.gold.key.ambiguities?.length ?? 0 }, findings: [] });
+    }
+    s3.status = 'pass';
+    save();
+
+    // 4 scenarios
+    const s4 = stage('scenarios');
+    const r4 = await ask('scenarios', 'builder', `Stage 4, scenario tests. Write tests/rules.test.ts for this game in the style of the example packs' tests (vitest, Scenario.given(pack, { seats }).arrange({...}).play(...)), importing the pack as \`import pack from '../pack.js';\`.
+One or more tests per rule id, including the rulebook's worked examples and the tricky cases from the ambiguity list. Test outcomes, not internals. Use only the zones, slots and counters of the approved sheet.
+Return the file in one block that starts with \`\`\`ts rules.test.ts
+Spec:
+${spec}
+${rulings}Approved component sheet: ${JSON.stringify(sheet)}`, 24000);
+    s4.jobs.push(r4.job);
+    let tests = namedBlocks(r4.text)['rules.test.ts'] ?? fenced(r4.text, 'ts')[0] ?? '';
+    writeFileSync(join(cand, 'tests', 'rules.test.ts'), tests);
+    s4.status = tests ? 'pass' : 'fail';
+    save();
+
+    // 5 encode
+    const s5 = stage('encode');
+    const r5 = await ask('encode', 'builder', `Stage 5, encode. Write pack.ts: one \`export default definePack({...})\` built with '@ludidux/kit', like the example packs. Tag every block with R('Rn', ...) for the spec rule it implements, and give every rule a ref. Use the approved component sheet exactly (zone names, slots, counts, props, counters).
+The pack must pass these scenario tests:
+\`\`\`ts rules.test.ts
+${tests}
+\`\`\`
+Spec:
+${spec}
+${rulings}Approved component sheet: ${JSON.stringify(sheet)}
+Return the file in one block that starts with \`\`\`ts pack.ts`, 48000);
+    s5.jobs.push(r5.job);
+    let packTs = namedBlocks(r5.text)['pack.ts'] ?? fenced(r5.text, 'ts')[0] ?? '';
+    writeFileSync(join(cand, 'pack.ts'), packTs);
+    s5.status = packTs ? 'pass' : 'fail';
+    save();
+
+    // 6 referee + repair
+    const s6 = stage('referee');
+    const rounds = o.repairRounds ?? 4;
+    writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../tsconfig.json', include: ['candidate/**/*.ts'] }));
+    writeFileSync(join(dir, 'vitest.config.mjs'), `export default { test: { root: ${JSON.stringify(o.root)}, testTimeout: 120000, include: [${JSON.stringify(cand.replace(/\\/g, '/') + '/tests/**/*.test.ts')}] } };\n`);
+    const tsc = join(o.root, 'node_modules', 'typescript', 'bin', 'tsc');
+    const vitest = join(o.root, 'node_modules', 'vitest', 'vitest.mjs');
+    const tsx = join(o.root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+    for (let round = 0; ; round++) {
+      const failures: string[] = [];
+      const metrics: Record<string, number> = { round };
+      const t = await sh(process.execPath, [tsc, '--noEmit', '-p', join(dir, 'tsconfig.json')], o.root, 180_000);
+      metrics.typeErrors = (t.out.match(/error TS/g) ?? []).length;
+      if (t.code !== 0) failures.push(`Type check:\n${clip(t.out.trim())}`);
+      const v = await sh(process.execPath, [vitest, 'run', '--config', join(dir, 'vitest.config.mjs')], o.root, 300_000);
+      const passed = Number(/Tests\s+(?:(\d+) failed \| )?(\d+) passed/.exec(v.out)?.[2] ?? 0);
+      const failed = Number(/Tests\s+(\d+) failed/.exec(v.out)?.[1] ?? 0);
+      metrics.testsPassed = passed;
+      metrics.testsFailed = failed;
+      if (v.code !== 0) failures.push(`Scenario tests:\n${clip(v.out.replace(/\x1b\[[0-9;]*m/g, '').trim(), 6000)}`);
+      const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), String(o.refereeGames ?? 200)], o.root, 600_000);
+      let check: { loaded?: boolean; error?: string; lint?: string[]; referee?: { seats: number; failures: number; first: unknown; rulesNeverFired: string[] }[] } = {};
+      try {
+        check = JSON.parse(c.out.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '{}');
+      } catch {
+        check = { loaded: false, error: clip(c.out, 2000) };
+      }
+      if (!check.loaded) failures.push(`Loading the pack failed:\n${check.error ?? clip(c.out, 2000)}`);
+      const lintErr = (check.lint ?? []).filter((l) => l.startsWith('error'));
+      if (lintErr.length) failures.push(`Lint:\n${lintErr.join('\n')}`);
+      metrics.refereeFailures = (check.referee ?? []).reduce((a, r) => a + r.failures, 0);
+      for (const r of check.referee ?? []) {
+        if (r.failures) failures.push(`Referee playouts at ${r.seats} seats: ${r.failures} failing games. First: ${clip(JSON.stringify(r.first), 2000)}`);
+      }
+      const never = [...new Set((check.referee ?? []).flatMap((r) => r.rulesNeverFired))];
+      metrics.rulesNeverFired = never.length;
+      const pass = failures.length === 0;
+      s6.gates.push({ gate: `round-${round}`, pass, metrics, findings: failures.map((f) => f.split('\n')[0]) } as GateResult);
+      log(`referee round ${round}: ${pass ? 'PASS' : failures.map((f) => f.split('\n')[0]).join('; ')}`);
+      save();
+      if (pass || round >= rounds) {
+        s6.status = pass ? 'pass' : 'fail';
+        break;
+      }
+      const rr = await ask('referee', 'repair', `Repair round ${round + 1}. The pack failed these checks:
+
+${failures.join('\n\n')}
+
+Current pack.ts:
+\`\`\`ts pack.ts
+${packTs}
+\`\`\`
+Current tests/rules.test.ts:
+\`\`\`ts rules.test.ts
+${tests}
+\`\`\`
+Spec:
+${spec}
+${rulings}
+Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts pack.ts . Only if a test itself contradicts the spec, also return the whole corrected test file in a block starting \`\`\`ts rules.test.ts and say in one line why.`, 48000, round + 1);
+      s6.jobs.push(rr.job);
+      const nb = namedBlocks(rr.text);
+      if (nb['pack.ts']) packTs = nb['pack.ts'];
+      if (nb['rules.test.ts']) tests = nb['rules.test.ts'];
+      writeFileSync(join(cand, 'pack.ts'), packTs);
+      writeFileSync(join(cand, 'tests', 'rules.test.ts'), tests);
+    }
+
+    // Measures (never shown to the model): fidelity against the gold pack, held-back scenarios.
+    if (o.gold) {
+      const m: Record<string, number> = {};
+      const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), '100', o.gold.name], o.root, 900_000);
+      try {
+        const check = JSON.parse(c.out.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '{}') as { fidelity?: { games: number; agreed: number; divergences: unknown[] }[] };
+        const f = check.fidelity ?? [];
+        m.fidelityGames = f.reduce((a, x) => a + x.games, 0);
+        m.fidelityAgreed = f.reduce((a, x) => a + x.agreed, 0);
+        writeFileSync(join(dir, 'fidelity.json'), JSON.stringify(f, null, 1));
+      } catch {
+        m.fidelityGames = 0;
+        m.fidelityAgreed = 0;
+      }
+      const held = join(o.root, 'packs', o.gold.name, 'key', 'heldback.test.ts');
+      if (existsSync(held)) {
+        mkdirSync(join(cand, 'key'), { recursive: true });
+        copyFileSync(held, join(cand, 'key', 'heldback.test.ts'));
+        writeFileSync(join(dir, 'vitest.held.mjs'), `export default { test: { root: ${JSON.stringify(o.root)}, testTimeout: 120000, include: [${JSON.stringify(cand.replace(/\\/g, '/') + '/key/**/*.test.ts')}] } };\n`);
+        const v = await sh(process.execPath, [vitest, 'run', '--config', join(dir, 'vitest.held.mjs')], o.root, 300_000);
+        m.heldbackPassed = Number(/Tests\s+(?:(\d+) failed \| )?(\d+) passed/.exec(v.out)?.[2] ?? 0);
+        m.heldbackFailed = Number(/Tests\s+(\d+) failed/.exec(v.out)?.[1] ?? 0);
+      }
+      stages.push({ name: 'runthrough', status: 'skipped', gates: [{ gate: 'measures', pass: m.fidelityGames > 0 && m.fidelityAgreed === m.fidelityGames && !m.heldbackFailed, metrics: m, findings: [] }], jobs: [] });
+      log(`measures: fidelity ${m.fidelityAgreed}/${m.fidelityGames} games agree, held-back ${m.heldbackPassed ?? 0} passed ${m.heldbackFailed ?? 0} failed`);
+    }
+  } catch (e) {
+    const msg = String((e as Error).message ?? e);
+    const last = stages[stages.length - 1];
+    if (last) {
+      last.status = 'fail';
+      last.gates.push({ gate: 'error', pass: false, metrics: {}, findings: [msg] });
+    }
+    log(`stopped: ${msg}`);
+  }
+  run.config.costUsd = Number(total.toFixed(4));
+  run.pack.hash = existsSync(join(cand, 'pack.ts')) ? hashOf(readFileSync(join(cand, 'pack.ts'), 'utf8')) : '';
+  save();
+  return run;
+}

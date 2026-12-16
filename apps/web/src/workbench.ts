@@ -11,6 +11,8 @@ interface Data {
   generated: string;
   games: number;
   runs: Run[];
+  /** From the spending ledger (all model calls, including failed runs). */
+  spend?: { usd: number; cap: number };
 }
 
 const app = document.getElementById('app')!;
@@ -33,7 +35,7 @@ const TIERS = ['hand', 'Fable', 'Opus', 'Sonnet', 'Haiku', 'local (Ovid)'];
 
 const games = () => [...new Set(data.runs.map((r) => r.game!).filter(Boolean))];
 const pill = (ok: boolean | null, text: string) => h('span', { class: `pill ${ok === null ? 'wait' : ok ? 'ok' : 'bad'}` }, text);
-const spend = () => data.runs.flatMap((r) => r.stages.flatMap((s) => s.jobs)).reduce((a, j) => a + (j.costUsd ?? 0), 0);
+const spend = () => data.spend?.usd ?? data.runs.flatMap((r) => r.stages.flatMap((s) => s.jobs)).reduce((a, j) => a + (j.costUsd ?? 0), 0);
 
 function nav() {
   return h(
