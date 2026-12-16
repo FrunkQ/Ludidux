@@ -75,6 +75,11 @@ Kit macros are plain TypeScript functions returning blocks (see `eliminate` and
 8. Hidden information belongs to zones. Do not hide things by leaving them out
    of the flow. `owner` for hands, `hidden` for decks, `countOnly` for piles
    others may count, `peek` when a rule lets someone look.
+9. Never keep a component id in a var or counter. Vars are public, and an id that
+   later moves into a hidden zone tells every phone which card it is (the referee's
+   sealed-copy check fails). Store the slot or a number instead: a script value
+   such as `(api, id) => api.state.components[id].slot`, then find the card again
+   by slot when it is needed.
 
 ## Checking your work
 
