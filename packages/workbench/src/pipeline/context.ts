@@ -14,15 +14,16 @@ export interface ContextPack {
   files: string[];
 }
 
-export function buildContextPack(root: string, exclude: string[]): ContextPack {
+export function buildContextPack(root: string, exclude: string[], hideModules: string[] = []): ContextPack {
   const files: string[] = [
     'docs/ENCODING.md',
     'packages/kit/src/builders.ts',
     'packages/kit/src/modules/deckbuilding.ts',
     'packages/kit/src/modules/market.ts',
     'packages/kit/src/modules/tiles.ts',
+    'packages/kit/src/modules/playingcards.ts',
     'packages/referee/src/scenario.ts',
-  ];
+  ].filter((f) => !hideModules.some((m) => f === `packages/kit/src/modules/${m}.ts`));
   const packsDir = join(root, 'packs');
   for (const name of readdirSync(packsDir).sort()) {
     if (exclude.includes(name) || !existsSync(join(packsDir, name, 'pack.ts'))) continue;

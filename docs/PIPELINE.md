@@ -21,6 +21,7 @@ npx tsx packages/workbench/src/pipeline/publish.ts
   `run.json`, and the shared spending ledger `runs/ledger.jsonl`.
 - Spending cap: `--cap` (default 25 US dollars) over the whole ledger. A call is refused
   before it is sent if its worst case could pass the cap.
+- Kit modules (deck building, market, tiles, playing cards) are in the context pack; `--hide-module <name>` leaves one out for a run without the mechanism library.
 - Calibration: the game's answer key (`packs/<game>/key/answer-key.json`) stands in for
   the person at the checkpoints, after the model's own attempt has been scored. The
   context pack leaves the game under test out. Fidelity against the hand encoding and

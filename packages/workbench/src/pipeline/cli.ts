@@ -71,7 +71,8 @@ if (fake) {
 }
 
 const ledger = new Ledger(resolve(root, opt('ledger', 'runs/ledger.jsonl')!), Number(opt('cap', '25')));
-const context = buildContextPack(root, [game]);
+// --hide-module <name> (repeatable) leaves a Kit module out of the context pack, for runs without the mechanism library.
+const context = buildContextPack(root, [game], many('hide-module'));
 console.log(`run ${runId}: ${modelId}, context ${context.id} (${context.files.length} files, ${context.text.length} chars), spent so far $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);
 for (const a of rulebook) if (a.kind === 'pdf') console.log(`rulebook ${a.name}: ${a.pages} pages`);
 const run = await runPipeline({
