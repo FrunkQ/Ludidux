@@ -6,6 +6,15 @@
 
 import type { Json } from '@ludidux/graph';
 import type { CompView, HiddenView, Prompt, SeatView, ZoneView } from '@ludidux/core';
+import { cardBackSvg, cardFaceSvg, cardName, isStandardCardSlot, isStandardCardType } from './cards.js';
+
+/** The pack being drawn (set by renderView; rendering is synchronous). */
+let packId = '';
+const standard = (c: CompView | HiddenView) => isStandardCardType(packId, c.type) && ('hidden' in c || isStandardCardSlot(c.slot));
+function svgIn(el: HTMLElement, svg: string): HTMLElement {
+  el.innerHTML = svg;
+  return el;
+}
 
 export interface RenderOptions {
   /** Called when the viewer picks a legal answer. */
@@ -39,6 +48,7 @@ const seatName = (seat: string, o: RenderOptions) => o.names?.[seat] ?? seat;
 /** Plain words for a component, used for its label and for screen readers. */
 export function describeComponent(c: CompView | HiddenView): string {
   if ('hidden' in c) return `face-down ${c.type}`;
+  if (standard(c)) return cardName(c.slot);
   const props = Object.entries(c.props).map(([k, v]) => `${k} ${v}`).join(', ');
   return `${c.type} ${c.slot}${props ? `: ${props}` : ''}`;
 }
@@ -50,9 +60,18 @@ interface Pick {
 }
 
 function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: RenderOptions): HTMLElement {
-  if ('hidden' in c) return h('div', { class: `comp ${c.type} back`, role: 'img', 'aria-label': describeComponent(c) });
+  if ('hidden' in c) {
+    const back = h('div', { class: `comp ${c.type} back`, role: 'img', 'aria-label': describeComponent(c) });
+    if (standard(c)) {
+      back.classList.add('pcard');
+      svgIn(back, cardBackSvg());
+    }
+    return back;
+  }
   const main = Object.values(c.props)[0];
-  const el = h(
+  const el = standard(c)
+    ? svgIn(h('div', { class: `comp ${c.type} pcard${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: cardName(c.slot) }), cardFaceSvg(c.slot))
+    : h(
     'div',
     { class: `comp ${c.type}${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id },
     h('span', { class: 'big' }, String(main ?? c.slot)),
@@ -75,7 +94,13 @@ function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: M
   const body = h('div', { class: `zone-items shape-${z.shape}` });
   if (!z.items) body.append(h('span', { class: 'count-only' }, `${z.count} (size only)`));
   else if (z.shape === 'stack' && z.items.length > 1 && z.items.every((i) => 'hidden' in i)) {
-    body.append(h('div', { class: `comp ${z.items[0].type} back stack`, role: 'img', 'aria-label': `${z.count} face-down` }, h('span', { class: 'big' }, String(z.count))));
+    const pile = h('div', { class: `comp ${z.items[0].type} back stack`, role: 'img', 'aria-label': `${z.count} face-down` });
+    if (standard(z.items[0])) {
+      pile.classList.add('pcard');
+      svgIn(pile, cardBackSvg());
+      pile.append(h('span', { class: 'pile-count' }, String(z.count)));
+    } else pile.append(h('span', { class: 'big' }, String(z.count)));
+    body.append(pile);
   } else if (z.shape === 'grid' && z.items.length && z.items.every((i) => 'at' in i && i.at)) {
     // Grid zones lay components out by the first two numbers of their position; the rest (a rotation, a feature) shows in the label.
     const placed = z.items as CompView[];
@@ -125,6 +150,7 @@ function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
 
 /** Render one viewer's view: a seat device, a spectator, or the table. */
 export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
+  packId = view.pack;
   const legal = new Map<string, Pick>();
   const legalZones = new Map<string, Prompt>();
   for (const p of view.prompts) {

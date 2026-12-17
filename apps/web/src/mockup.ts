@@ -9,6 +9,9 @@ import { packs } from '../../../packs/registry.js';
 import { ChoiceNavigator, gamepadPlugin, keyboardPlugin } from './ui/input.js';
 import { forgetGame, keepAwake, loadGame, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
+import { registerStandardDecks } from './ui/cards.js';
+
+registerStandardDecks(Object.values(packs));
 
 const SAVE_KEY = 'mockup';
 const app = document.getElementById('app')!;

@@ -13,6 +13,9 @@ import { packs } from '../../../packs/registry.js';
 import { ChoiceNavigator, detectCapabilities, gamepadPlugin, keyboardPlugin, scanPlugin } from './ui/input.js';
 import { keepAwake } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
+import { registerStandardDecks } from './ui/cards.js';
+
+registerStandardDecks(Object.values(packs));
 
 const ID_KEY = 'ludidux.player.id';
 const NAME_KEY = 'ludidux.player.name';

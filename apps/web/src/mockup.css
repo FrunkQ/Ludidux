@@ -60,3 +60,14 @@ body.play main { padding: 0.75rem; }
 .evidence { font-size: 0.85rem; }
 .chosen { font-weight: 600; }
 .stages { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+
+/* Standard playing cards drawn by code (ui/cards.ts). */
+.comp.pcard { width: 3.4rem; height: 4.76rem; padding: 0; border: none; background: none; border-radius: 0.3rem; box-shadow: 0 1px 3px #0005; }
+.comp.pcard .pcard-svg { width: 100%; height: 100%; display: block; }
+.view.large .comp.pcard { width: 5rem; height: 7rem; }
+.comp.pcard.stack { box-shadow: 2px 2px 0 #fffdf8, 3px 3px 0 #b9b4a8, 4px 4px 4px #0005; }
+.comp.pcard .pile-count { position: absolute; bottom: 0.2rem; right: 0.25rem; background: #fffdf8; color: #1b1b1f; border-radius: 0.6rem; padding: 0 0.35rem; font-size: 0.7rem; font-weight: 700; }
+.shape-set .comp.pcard + .comp.pcard, .shape-row .comp.pcard + .comp.pcard { margin-left: -1.1rem; }
+.comp-choice + .comp-choice .comp.pcard, .comp-choice .comp.pcard { margin-left: 0; }
+.comp-choice:hover .comp.pcard { transform: translateY(-0.4rem); }
+.comp.pcard { transition: transform 0.12s; }

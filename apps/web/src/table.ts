@@ -11,6 +11,9 @@ import { TableHost, type SeatOwner } from '@ludidux/shell';
 import { packs } from '../../../packs/registry.js';
 import { forgetGame, keepAwake, loadGame, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
+import { registerStandardDecks } from './ui/cards.js';
+
+registerStandardDecks(Object.values(packs));
 
 const SAVE_KEY = 'table';
 const ROOM_KEY = 'ludidux.table.room';
