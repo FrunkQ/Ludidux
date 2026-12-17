@@ -4,66 +4,98 @@ import { arrangeable, HandArranger, ordersFor } from './hand.js';
 
 const card = (id: string, slot: string, rank: number, suit: number): CompView => ({ id, slot, type: 'card', props: { rank, suit } });
 const hand = [card('a', '7h', 7, 3), card('b', 'As', 1, 0), card('c', '7s', 7, 0), card('d', 'Kh', 13, 3)];
-const ids = (groups: CompView[][]) => groups.map((g) => g.map((c) => c.id));
+const ids = (l: CompView[][]) => l.map((g) => g.map((c) => c.id));
+/** The hand flattened, then each bin: [[hand...], [bin1...], ...]. */
+const shown = (a: HandArranger, items: CompView[] = hand) => {
+  const l = a.layout('h', items);
+  return [l.main.flat().map((c) => c.id), ...l.bins.map((b) => b.cards.map((c) => c.id))];
+};
+const memStorage = () => {
+  const mem = new Map<string, string>();
+  return { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) } as Storage;
+};
 
 describe('hand arrangement', () => {
-  it('starts in the dealt order and keeps the player arrangement through moves', () => {
+  it('starts in the dealt order and keeps the player order through moves', () => {
     const a = new HandArranger();
-    expect(ids(a.layout('hand@s1', hand).groups)).toEqual([['a', 'b', 'c', 'd']]);
-    a.move('hand@s1', hand, 'd', 0, 0);
-    expect(ids(a.layout('hand@s1', hand).groups)).toEqual([['d', 'a', 'b', 'c']]);
-    a.move('hand@s1', hand, 'a', 1, 0); // a new group
-    expect(ids(a.layout('hand@s1', hand).groups)).toEqual([['d', 'b', 'c'], ['a']]);
-    a.move('hand@s1', hand, 'b', 0, 3); // to the end of its own group
-    expect(ids(a.layout('hand@s1', hand).groups)).toEqual([['d', 'c', 'b'], ['a']]);
+    expect(shown(a)).toEqual([['a', 'b', 'c', 'd']]);
+    a.move('h', hand, 'd', 0, 0);
+    expect(shown(a)).toEqual([['d', 'a', 'b', 'c']]);
+    a.move('h', hand, 'b', 0, 4); // to the end
+    expect(shown(a)).toEqual([['d', 'a', 'c', 'b']]);
   });
 
-  it('sort cycles through orders and comes back to the player arrangement', () => {
+  it('sets cards aside in bins, moves between bins, and disbands a bin back into the hand', () => {
+    const a = new HandArranger();
+    a.move('h', hand, 'a', 1, 0); // onto the "+": a new bin
+    a.move('h', hand, 'c', 2, 0); // another new bin
+    a.move('h', hand, 'd', 1, 1); // into the first bin, after a
+    expect(shown(a)).toEqual([['b'], ['a', 'd'], ['c']]);
+    a.move('h', hand, 'c', 1, 0); // the second bin empties and goes
+    expect(shown(a)).toEqual([['b'], ['c', 'a', 'd']]);
+    a.disband('h', 0);
+    expect(shown(a)).toEqual([['b', 'c', 'a', 'd']]);
+  });
+
+  it('sort cycles through orders of the hand, leaves bins alone, and comes back to the player order', () => {
     const a = new HandArranger();
     a.move('h', hand, 'd', 0, 0);
+    a.move('h', hand, 'a', 1, 0);
     const seen: string[] = [];
     for (let i = 0; i < 3; i++) {
       const l = a.layout('h', hand);
       seen.push(l.current);
+      expect(ids(l.bins.map((b) => b.cards))).toEqual([['a']]);
       a.cycleSort('h', hand);
     }
     expect(seen).toEqual(['your order', 'by suit', 'by rank']);
-    expect(ids(a.layout('h', hand).groups)).toEqual([['d', 'a', 'b', 'c']]);
+    expect(shown(a)).toEqual([['d', 'b', 'c'], ['a']]);
   });
 
-  it('groups by suit with ranks in order; by rank puts sets together and lone cards side by side', () => {
+  it('shows suits as runs with ranks in order; by rank puts sets together and lone cards side by side', () => {
     const a = new HandArranger();
     a.cycleSort('h', hand);
-    expect(ids(a.layout('h', hand).groups)).toEqual([['b', 'c'], ['a', 'd']]);
+    expect(ids(a.layout('h', hand).main)).toEqual([['b', 'c'], ['a', 'd']]);
     a.cycleSort('h', hand);
-    expect(ids(a.layout('h', hand).groups)).toEqual([['b'], ['c', 'a'], ['d']]);
+    expect(ids(a.layout('h', hand).main)).toEqual([['b'], ['c', 'a'], ['d']]);
     const more = [...hand, card('e', '2c', 2, 1), card('f', '3c', 3, 1)];
-    expect(ids(a.layout('h', more).groups)).toEqual([['b', 'e', 'f'], ['c', 'a'], ['d']]);
+    expect(ids(a.layout('h', more).main)).toEqual([['b', 'e', 'f'], ['c', 'a'], ['d']]);
   });
 
-  it('dragging while sorted keeps what the player sees', () => {
+  it('reordering a sorted hand keeps what the player sees; binning from it keeps the sort', () => {
     const a = new HandArranger();
-    a.cycleSort('h', hand); // by suit: [b c] [a d]
+    a.cycleSort('h', hand); // by suit: b c | a d
+    a.move('h', hand, 'a', 1, 0);
+    expect(a.layout('h', hand).current).toBe('by suit');
     a.move('h', hand, 'd', 0, 0);
     const l = a.layout('h', hand);
     expect(l.current).toBe('your order');
-    expect(ids(l.groups)).toEqual([['d', 'b', 'c'], ['a']]);
+    expect(shown(a)).toEqual([['d', 'b', 'c'], ['a']]);
   });
 
-  it('drops played cards, adds drawn ones to the last group, and starts fresh on a new hand', () => {
+  it('drops played cards, puts drawn ones in the hand, and starts fresh on a new hand', () => {
     const a = new HandArranger();
     a.move('h', hand, 'a', 1, 0);
-    const after = [hand[1], hand[2], hand[0], card('e', '2c', 2, 1)].filter((c) => c.id !== 'c');
-    expect(ids(a.layout('h', after).groups)).toEqual([['b', 'd'].filter((x) => after.some((c) => c.id === x)), ['a', 'e']]);
+    const after = [hand[0], hand[1], hand[3], card('e', '2c', 2, 1)];
+    expect(shown(a, after)).toEqual([['b', 'd', 'e'], ['a']]);
     const fresh = [card('x', '3d', 3, 2), card('y', '4d', 4, 2)];
-    expect(ids(a.layout('h', fresh).groups)).toEqual([['x', 'y']]);
+    expect(shown(a, fresh)).toEqual([['x', 'y']]);
   });
 
-  it('keeps the arrangement in storage', () => {
-    const mem = new Map<string, string>();
-    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) } as Storage;
-    new HandArranger(storage, 'k').move('h', hand, 'd', 0, 0);
-    expect(ids(new HandArranger(storage, 'k').layout('h', hand).groups)).toEqual([['d', 'a', 'b', 'c']]);
+  it('keeps the arrangement through a reload, and sort and bin names from game to game', () => {
+    const tab = memStorage();
+    const device = memStorage();
+    const a = new HandArranger(tab, 'game1', device);
+    a.move('h', hand, 'd', 0, 0);
+    a.move('h', hand, 'b', 1, 0);
+    a.rename('h', 0, 'play later');
+    a.cycleSort('h', hand);
+    expect(shown(new HandArranger(tab, 'game1', device))).toEqual([['c', 'a', 'd'], ['b']]);
+    // Next game: a different hand, same device.
+    const b = new HandArranger(tab, 'game2', device);
+    expect(b.layout('h', hand).current).toBe('by suit');
+    b.move('h', hand, 'c', 1, 0);
+    expect(b.layout('h', hand).bins[0].name).toBe('play later');
   });
 
   it('offers type and prop orders for any game, skipping props that do not vary', () => {

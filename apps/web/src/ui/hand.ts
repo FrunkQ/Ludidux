@@ -1,7 +1,8 @@
 // A player's own hand, arranged on their own screen. Dragging a card moves it
-// within the hand or into a group (a new group too); the sort button steps
-// through orders and, pressed enough times, returns to the player's own
-// arrangement, which sorting never overwrites. All of this is display only:
+// within the hand, or onto the small "+" to set it aside in a bin ("play
+// later", "play soon"); a bin can be named and disbanded back into the hand.
+// The sort button steps through orders of the hand and, pressed enough times,
+// returns to the player's own order, which sorting never overwrites. All of this is display only:
 // it changes nothing in the game and tells no one else anything. A rule pack
 // turns it off for a zone whose order the rules fix (ZoneDef.fixedOrder).
 
@@ -16,11 +17,24 @@ interface Order {
   compare: (a: CompView, b: CompView) => number;
 }
 
+interface Bin {
+  name: string;
+  ids: string[];
+}
+
 interface ZoneArrangement {
-  /** The player's own arrangement: groups of component ids. */
-  groups: string[][];
-  /** 0 = the player's own arrangement, 1.. = sort orders. */
-  sort: number;
+  /** The hand itself, in the player's own order. */
+  hand: string[];
+  /** Bins the player set aside inside their hand ("play later", "play soon"). */
+  bins: Bin[];
+  /** The sort order shown, by label; '' = the player's own order. */
+  sort: string;
+}
+
+/** Remembered on the device from game to game. */
+interface Prefs {
+  sort: string;
+  binNames: string[];
 }
 
 const num = (c: CompView, k: string) => (typeof c.props[k] === 'number' ? (c.props[k] as number) : 0);
@@ -61,22 +75,36 @@ export function arrangeable(z: ZoneView, viewer: string): boolean {
 }
 
 export interface HandLayout {
-  groups: CompView[][];
+  /** The hand, in runs to show with a small gap between (suits when sorted by suit). */
+  main: CompView[][];
+  bins: { name: string; cards: CompView[] }[];
   /** What the sort button shows now, e.g. "your order", "by suit". */
   current: string;
   /** What pressing it gives next. */
   next: string;
 }
 
+const OWN = 'your order';
+const PREFS_KEY = 'ludidux.hand.prefs';
+
 export class HandArranger {
   private zones: Record<string, ZoneArrangement> = {};
+  private prefs: Prefs = { sort: '', binNames: [] };
   /** True while a card is being dragged: hold re-renders until it lands. */
   dragging = false;
   onChange: () => void = () => {};
 
-  /** storage keeps the arrangement through a reload (per tab); key names the game. */
-  constructor(private readonly storage: Storage | null = null, private key = 'ludidux.hand') {
+  /**
+   * storage keeps this game's arrangement through a reload (per tab); key names the game.
+   * prefsStorage keeps the player's habits (sort order, bin names) from game to game on this device.
+   */
+  constructor(private readonly storage: Storage | null = null, private key = 'ludidux.hand', private readonly prefsStorage: Storage | null = null) {
     this.load();
+    try {
+      this.prefs = { ...this.prefs, ...JSON.parse(prefsStorage?.getItem(PREFS_KEY) ?? '{}') };
+    } catch {
+      /* keep defaults */
+    }
   }
 
   /** Start fresh for another game (different pack or table). */
@@ -89,7 +117,9 @@ export class HandArranger {
 
   private load() {
     try {
-      this.zones = JSON.parse(this.storage?.getItem(this.key) ?? '{}') ?? {};
+      const z = JSON.parse(this.storage?.getItem(this.key) ?? '{}') ?? {};
+      // Keep only arrangements in the current shape.
+      this.zones = Object.fromEntries(Object.entries(z).filter(([, a]) => Array.isArray((a as ZoneArrangement).hand))) as Record<string, ZoneArrangement>;
     } catch {
       this.zones = {};
     }
@@ -98,6 +128,7 @@ export class HandArranger {
   private save() {
     try {
       this.storage?.setItem(this.key, JSON.stringify(this.zones));
+      this.prefsStorage?.setItem(PREFS_KEY, JSON.stringify(this.prefs));
     } catch {
       /* storage full or blocked: arrangement just won't survive a reload */
     }
@@ -108,14 +139,15 @@ export class HandArranger {
     const ids = items.map((c) => c.id);
     const here = new Set(ids);
     let a = this.zones[zoneId];
+    const kept = (l: string[]) => l.filter((id) => here.has(id));
     // No arrangement yet, or a fresh hand sharing no card with the old one: start from the dealt order.
-    if (!a || !a.groups.some((g) => g.some((id) => here.has(id)))) a = { groups: [ids], sort: a?.sort ?? 0 };
-    const groups = a.groups.map((g) => g.filter((id) => here.has(id))).filter((g) => g.length);
-    const placed = new Set(groups.flat());
-    const fresh = ids.filter((id) => !placed.has(id));
-    // New cards join the end of the last group.
-    if (fresh.length) groups.length ? groups[groups.length - 1].push(...fresh) : groups.push(fresh);
-    a = { groups, sort: a.sort };
+    if (!a || ![a.hand, ...a.bins.map((b) => b.ids)].some((l) => kept(l).length)) a = { hand: ids, bins: [], sort: a?.sort ?? this.prefs.sort };
+    const bins = a.bins.map((b) => ({ name: b.name, ids: kept(b.ids) })).filter((b) => b.ids.length);
+    const hand = kept(a.hand);
+    const placed = new Set([...hand, ...bins.flatMap((b) => b.ids)]);
+    // New cards join the hand, at the end.
+    hand.push(...ids.filter((id) => !placed.has(id)));
+    a = { hand, bins, sort: a.sort };
     this.zones[zoneId] = a;
     return a;
   }
@@ -124,59 +156,92 @@ export class HandArranger {
     const cards = items as CompView[];
     const byId = new Map(cards.map((c) => [c.id, c]));
     const a = this.reconcile(zoneId, cards);
-    const orders = ordersFor(cards);
-    if (a.sort > orders.length) a.sort = 0;
-    const names = ['your order', ...orders.map((o) => o.label)];
-    const current = names[a.sort];
-    const next = names[(a.sort + 1) % names.length];
-    if (a.sort === 0) return { groups: a.groups.map((g) => g.map((id) => byId.get(id)!)), current, next };
-    const o = orders[a.sort - 1];
-    const sorted = [...cards].sort(o.compare);
+    const orders = ordersFor(a.hand.map((id) => byId.get(id)!));
+    const names = [OWN, ...orders.map((o) => o.label)];
+    const at = Math.max(0, names.indexOf(a.sort || OWN));
+    const current = names[at];
+    const next = names[(at + 1) % names.length];
+    const bins = a.bins.map((b) => ({ name: b.name, cards: b.ids.map((id) => byId.get(id)!) }));
+    const hand = a.hand.map((id) => byId.get(id)!);
+    if (at === 0) return { main: hand.length ? [hand] : [], bins, current, next };
+    const o = orders[at - 1];
+    const sorted = [...hand].sort(o.compare);
     const runs: CompView[][] = [];
     for (const c of sorted) {
       const last = runs[runs.length - 1];
       if (last && o.group(last[0]) === o.group(c)) last.push(c);
       else runs.push([c]);
     }
-    // Cards sharing a value sit together (a suit, a set of one rank); lone cards next to each other share a group.
-    const groups: CompView[][] = [];
+    // Cards sharing a value sit together (a suit, a set of one rank); lone cards next to each other share a run.
+    const main: CompView[][] = [];
     let singles: CompView[] | null = null;
     for (const r of runs) {
       if (r.length > 1) {
-        groups.push(r);
+        main.push(r);
         singles = null;
       } else if (singles) singles.push(r[0]);
-      else groups.push((singles = [r[0]]));
+      else main.push((singles = [r[0]]));
     }
-    return { groups, current, next };
+    return { main, bins, current, next };
   }
 
-  /** Step to the next sort order; after the last one, back to the player's own arrangement. */
+  /** Step to the next sort order of the hand; after the last one, back to the player's own order. Bins stay as they are. */
   cycleSort(zoneId: string, items: Item[]): void {
-    const a = this.zones[zoneId] ?? this.reconcile(zoneId, items as CompView[]);
-    a.sort = (a.sort + 1) % (ordersFor(items as CompView[]).length + 1);
+    const l = this.layout(zoneId, items);
+    const a = this.zones[zoneId];
+    a.sort = l.next === OWN ? '' : l.next;
+    this.prefs.sort = a.sort;
     this.save();
     this.onChange();
   }
 
   /**
-   * Move a card to position `index` of group `group` (group = number of groups
-   * makes a new group at the end). Dragging while sorted keeps what the player
-   * sees: the sorted layout becomes their own arrangement, then the card moves.
+   * Move a card to position `index` of group `group`: 0 is the hand, 1.. the
+   * bins, and one past the last bin starts a new bin. Reordering the hand while
+   * it is sorted keeps what the player sees: the sorted order becomes their own.
    */
   move(zoneId: string, items: Item[], compId: string, group: number, index: number): void {
-    const shown = this.layout(zoneId, items).groups.map((g) => g.map((c) => c.id));
-    const from = shown.findIndex((g) => g.includes(compId));
+    const l = this.layout(zoneId, items);
+    const a = this.zones[zoneId];
+    const lists = [a.hand, ...a.bins.map((b) => b.ids)];
+    const from = lists.findIndex((x) => x.includes(compId));
     if (from < 0) return;
-    const fromAt = shown[from].indexOf(compId);
-    shown[from].splice(fromAt, 1);
+    if (from === 0 && group === 0 && a.sort) {
+      a.hand = l.main.flat().map((c) => c.id);
+      a.sort = '';
+      lists[0] = a.hand;
+    }
+    const src = lists[from];
+    const fromAt = src.indexOf(compId);
+    src.splice(fromAt, 1);
     // Positions were measured with the card still in place.
     if (group === from && index > fromAt) index--;
-    if (group >= shown.length) shown.push([compId]);
-    else shown[group].splice(Math.max(0, Math.min(index, shown[group].length)), 0, compId);
-    this.zones[zoneId] = { groups: shown.filter((g) => g.length), sort: 0 };
+    if (group >= lists.length) a.bins.push({ name: this.prefs.binNames[a.bins.length] ?? '', ids: [compId] });
+    else if (group === 0 && a.sort) a.hand.push(compId); // a sorted hand places it anyway
+    else lists[group].splice(Math.max(0, Math.min(index, lists[group].length)), 0, compId);
+    a.bins = a.bins.filter((b) => b.ids.length);
     this.save();
     this.onChange();
+  }
+
+  /** Put a bin's cards back in the hand. */
+  disband(zoneId: string, bin: number): void {
+    const a = this.zones[zoneId];
+    const b = a?.bins[bin];
+    if (!b) return;
+    a.hand.push(...b.ids);
+    a.bins.splice(bin, 1);
+    this.save();
+    this.onChange();
+  }
+
+  /** Name a bin; the name is offered again for that bin in later games. */
+  rename(zoneId: string, bin: number, name: string): void {
+    const b = this.zones[zoneId]?.bins[bin];
+    if (!b) return;
+    b.name = name.trim();
+    this.prefs.binNames[bin] = b.name;
+    this.save();
   }
 }
 

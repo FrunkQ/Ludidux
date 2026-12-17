@@ -125,7 +125,7 @@ function join(code: string, name: string) {
   let hintNote = '';
   let runtime: Runtime | null = null;
   // The player's own hand arrangement: kept on this device only (per tab, so it survives a reload).
-  const arranger = new HandArranger(sessionStorage);
+  const arranger = new HandArranger(sessionStorage, 'ludidux.hand', localStorage);
   arranger.onChange = () => render();
   let showOthers = localStorage.getItem(OTHERS_KEY) === '1';
 
@@ -160,6 +160,12 @@ function join(code: string, name: string) {
   function render() {
     // Mid-drag the hand must stay put; the drop redraws with the latest view.
     if (arranger.dragging) return;
+    // Don't redraw under someone naming a bin; catch up when they finish.
+    const typing = document.activeElement;
+    if (typing instanceof HTMLInputElement && typing.classList.contains('bin-name')) {
+      typing.addEventListener('blur', () => setTimeout(render), { once: true });
+      return;
+    }
     const v = client.view;
     if (client.game) arranger.setKey(`ludidux.hand.${code}.${client.game.packHash}`);
     // A hint belongs to one open prompt; drop it once that prompt is gone.

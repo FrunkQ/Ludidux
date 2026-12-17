@@ -135,17 +135,22 @@ function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: M
   return el;
 }
 
-/** The viewer's own hand, in their own arrangement: groups they can drag cards between, and a sort button. */
+/** The viewer's own hand, in their own arrangement: bins they can set cards aside in, and a sort button. */
 function handEl(id: string, z: ZoneView, title: string, legal: Map<string, Pick>, legalZones: Map<string, Prompt>, o: RenderOptions, arranger: HandArranger): HTMLElement {
   const items = z.items!;
   const lay = arranger.layout(id, items);
+  const card = (c: CompView) => h('span', { class: 'hand-card', 'data-comp': c.id }, componentEl(c, legal, o));
   const body = h('div', { class: `zone-items hand shape-${z.shape}`, 'aria-label': `${title}, drag cards to arrange them` });
-  lay.groups.forEach((g, i) => {
-    const group = h('div', { class: 'hand-group', 'data-group': String(i) });
-    for (const c of g) group.append(h('span', { class: 'hand-card', 'data-comp': c.id }, componentEl(c, legal, o)));
-    body.append(group);
+  body.append(h('div', { class: 'hand-group hand-main', 'data-group': '0' }, ...lay.main.map((run) => h('span', { class: 'hand-run' }, ...run.map(card)))));
+  lay.bins.forEach((b, i) => {
+    const name = h('input', { class: 'bin-name', type: 'text', placeholder: 'bin', 'aria-label': 'name this bin', maxlength: '20' }) as HTMLInputElement;
+    name.value = b.name;
+    name.onchange = () => arranger.rename(id, i, name.value);
+    const out = h('button', { class: 'bin-out', title: 'Put these cards back in your hand', 'aria-label': `put ${b.name || 'bin'} back in your hand` }, '×');
+    out.onclick = () => arranger.disband(id, i);
+    body.append(h('div', { class: 'hand-group hand-bin', 'data-group': String(i + 1) }, h('div', { class: 'bin-head' }, name, out), h('span', { class: 'hand-run' }, ...b.cards.map(card))));
   });
-  body.append(h('div', { class: 'hand-new', 'aria-hidden': 'true' }, 'new group'));
+  body.append(h('div', { class: 'hand-new', title: 'Drag a card here to set it aside in a bin', 'aria-hidden': 'true' }, '+'));
   enableDrag(body, id, items, arranger);
   const sort = h('button', { class: 'hand-sort', title: `Sorted: ${lay.current}. Press for ${lay.next}.`, 'aria-label': `Sort hand, now ${lay.current}, next ${lay.next}` }, `⇅ ${lay.current}`);
   sort.onclick = () => arranger.cycleSort(id, items);

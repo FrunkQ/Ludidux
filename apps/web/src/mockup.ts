@@ -67,7 +67,7 @@ const arrangers: Record<string, HandArranger> = {};
 const othersOpen: Record<string, boolean> = {};
 function arrangerFor(seat: string): HandArranger {
   if (!arrangers[seat]) {
-    arrangers[seat] = new HandArranger();
+    arrangers[seat] = new HandArranger(null, 'mockup', localStorage);
     arrangers[seat].onChange = render;
   }
   return arrangers[seat];
@@ -75,6 +75,11 @@ function arrangerFor(seat: string): HandArranger {
 
 function render() {
   if (Object.values(arrangers).some((a) => a.dragging)) return;
+  const typing = document.activeElement;
+  if (typing instanceof HTMLInputElement && typing.classList.contains('bin-name')) {
+    typing.addEventListener('blur', () => setTimeout(render), { once: true });
+    return;
+  }
   const total = host.session.history.length;
   timeline.max = String(total);
   if (scrub === null) timeline.value = String(total);
