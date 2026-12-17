@@ -2,7 +2,8 @@
 // (tools/openspiel/rummy_vectors.py).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { indexOf, rummy, slotOf, standardDeck } from './playingcards.js';
+import { indexOf, slotOf, standardDeck } from './playingcards.js';
+import { rummy } from './rummy.js';
 
 interface Vec { hand: number[]; minDeadwood: number; legalMelds: number[][]; legalMeldsAll: number[][]; knockDiscards?: number[]; melds?: number[][]; layoffs?: number[]; prev?: number[]; layoffs2?: number[] }
 const vectors = JSON.parse(readFileSync(new URL('./rummy.vectors.json', import.meta.url), 'utf8')) as Vec[];

@@ -22,6 +22,7 @@ export function buildContextPack(root: string, exclude: string[], hideModules: s
     'packages/kit/src/modules/market.ts',
     'packages/kit/src/modules/tiles.ts',
     'packages/kit/src/modules/playingcards.ts',
+    'packages/kit/src/modules/rummy.ts',
     'packages/referee/src/scenario.ts',
   ].filter((f) => !hideModules.some((m) => f === `packages/kit/src/modules/${m}.ts`));
   const packsDir = join(root, 'packs');

@@ -12,11 +12,11 @@ import type { Json } from '@ludidux/graph';
 import type { HookApi } from '@ludidux/core';
 import {
   $, R, adjust, cards, counter, chooseOption, count, definePack, endGame, eq, isNull, let_, list, lit, loop, move, ne, neg, nextSeat,
-  prompt, scriptValue, seats, seq, setCounter, setVar, shuffle, top, v, when, zone, forEach, repeat, gt, playingcards,
+  prompt, scriptValue, seats, seq, setCounter, setVar, shuffle, top, v, when, zone, forEach, repeat, gt, playingcards, rummy,
   type Comp, type E, type List, type Seat, type Stmt,
 } from '@ludidux/kit';
 
-const { rummy, indexOf, standardDeck } = playingcards;
+const { indexOf, standardDeck } = playingcards;
 const KNOCK = 10;
 const GIN_BONUS = 25;
 const UNDERCUT_BONUS = 25;

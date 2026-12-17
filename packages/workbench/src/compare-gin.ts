@@ -22,10 +22,10 @@
 
 import type { Json } from '@ludidux/graph';
 import type { GamePack } from '@ludidux/core';
-import { playingcards } from '@ludidux/kit';
+import { playingcards, rummy } from '@ludidux/kit';
 import { Scenario } from '@ludidux/referee';
 
-const { slotOf, indexOf, rummy } = playingcards;
+const { slotOf, indexOf } = playingcards;
 const WORDS: Record<string, string> = { take: 'Draw upcard', upcard: 'Draw upcard', stock: 'Draw stock', pass: 'Pass', knock: 'Knock' };
 const WORDS_INV = new Set(Object.values(WORDS));
 const tokens = (s: string) => s.match(/../g) ?? [];
