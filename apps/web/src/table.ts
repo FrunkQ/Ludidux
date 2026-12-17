@@ -17,6 +17,7 @@ registerStandardDecks(Object.values(packs));
 
 const SAVE_KEY = 'table';
 const ROOM_KEY = 'ludidux.table.room';
+let aliveTimer = 0;
 const OWNERS_KEY = 'ludidux.table.owners';
 const app = document.getElementById('app')!;
 
@@ -106,6 +107,11 @@ function open(game: Session, owners: Record<string, SeatOwner>) {
   const local = new LocalHost({ room: code }, events);
   transports = [peer, local];
   local.start();
+  // Heartbeat so player tabs in this browser join over the local channel instead of the network.
+  clearInterval(aliveTimer);
+  const alive = () => localStorage.setItem('ludidux.table.alive', JSON.stringify({ code, t: Date.now() }));
+  alive();
+  aliveTimer = window.setInterval(alive, 2000);
   peer.start().catch((e: unknown) => events.onError?.(e));
   keepAwake();
   render();
@@ -135,7 +141,7 @@ function render() {
     'section',
     { class: 'join' },
     qr,
-    h('div', {}, h('p', {}, 'Join on your phone: scan the code, or open'), h('p', {}, h('a', { href: joinUrl, target: '_blank' }, joinUrl)), h('p', { class: 'room' }, code), h('p', { class: 'net' }, netStatus)),
+    h('div', {}, h('p', {}, 'Join on your phone: scan the code, or open'), h('p', {}, h('a', { href: joinUrl, target: '_blank' }, joinUrl)), h('p', { class: 'room' }, code), h('p', { class: 'net' }, netStatus), h('p', {}, h('a', { href: `${new URL('/play.html', location.href).pathname}?local#${encodeURIComponent(code)}`, target: '_blank' }, 'Add a test player in a new tab'))),
   );
 
   const seatList = h(

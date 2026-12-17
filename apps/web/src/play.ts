@@ -25,10 +25,21 @@ const COLOUR_KEY = 'ludidux.player.colour';
 // Players keep their own colour in every game. Names go with colours so no one relies on colour alone.
 const COLOURS: [string, string][] = [['red', '#d64545'], ['blue', '#3b6fd8'], ['green', '#2f9e4f'], ['yellow', '#e0b020'], ['purple', '#8a4fd0'], ['orange', '#e07a20'], ['teal', '#1f9e9e'], ['pink', '#d955a0']];
 const app = document.getElementById('app')!;
-// ?local joins a table in another window of this browser (mockups and tests).
-// Each window is its own player then, so ids live in per-tab storage.
-const LOCAL = new URLSearchParams(location.search).has('local');
-const store = LOCAL ? sessionStorage : localStorage;
+// A table open in another tab of this same browser is joined directly (no network):
+// the table page leaves a heartbeat in localStorage, and ?local forces it (mockups and
+// tests). Each tab is its own player then, so ids and names live in per-tab storage.
+const TABLE_ALIVE_KEY = 'ludidux.table.alive';
+function tableInThisBrowser(code: string | undefined): boolean {
+  if (!code) return false;
+  try {
+    const a = JSON.parse(localStorage.getItem(TABLE_ALIVE_KEY) ?? 'null') as { code: string; t: number } | null;
+    return !!a && a.code === code && Date.now() - a.t < 8000;
+  } catch {
+    return false;
+  }
+}
+let LOCAL = new URLSearchParams(location.search).has('local') || tableInThisBrowser(parseJoinUrl(location.href)?.roomCode);
+let store = LOCAL ? sessionStorage : localStorage;
 
 function playerId(): string {
   let id = store.getItem(ID_KEY);
@@ -63,6 +74,11 @@ function ask() {
 }
 
 function join(code: string, name: string) {
+  if (!LOCAL && tableInThisBrowser(code)) {
+    LOCAL = true;
+    store = sessionStorage;
+    store.setItem(NAME_KEY, name);
+  }
   const info = parseJoinUrl(location.href);
   let conn = 'connecting';
   const local = LOCAL;
