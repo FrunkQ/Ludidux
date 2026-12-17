@@ -7,6 +7,7 @@ import type { GameState, SeatId } from '@ludidux/core';
 import hundredFour from '../../../../packs/hundred-four/pack.js';
 import type { GameRecord } from './learn.js';
 import type { LearnGame } from './games.js';
+import type { FeatureCtx, FeatureMenu } from './policy.js';
 
 const ROWS = ['row1', 'row2', 'row3', 'row4'];
 
@@ -42,6 +43,7 @@ export function hundredFourGame(seatCount: number): LearnGame {
     sides: ['s1'],
     opponents: ['careful', 'random'],
     careful,
+    features,
     sideName: () => 'one of ' + seatCount + ' players',
     render(s, seat) {
       const hand = items(s, `hand@${seat}`).map((id) => val(s, id)).sort((a, b) => a - b);
@@ -145,3 +147,42 @@ function careful(s: GameState, seat: SeatId, legal: string[]): string {
   if (best) return best.id;
   return [...legal].sort((a, b) => val(s, a) - val(s, b))[0];
 }
+
+// ---------------------------------------------------------------- facts for tested policies
+
+const rowPoints = (s: GameState, r: string) => items(s, r).reduce((a, id) => a + heads(s, id), 0);
+/** The row a card would land on now (ignoring cards others play this turn), or null if it is below every row. */
+function target(s: GameState, v: number): string | null {
+  let best: string | null = null;
+  for (const r of ROWS) {
+    const cs = items(s, r);
+    const end = val(s, cs[cs.length - 1]);
+    if (end < v && (!best || end > val(s, items(s, best).slice(-1)[0]))) best = r;
+  }
+  return best;
+}
+const isCard = (x: string) => !x.startsWith('row');
+const cardOnly = (f: (c: FeatureCtx, x: string) => number) => (c: FeatureCtx, x: string) => (isCard(x) ? f(c, x) : null);
+const rowOnly = (f: (c: FeatureCtx, x: string) => number) => (c: FeatureCtx, x: string) => (isCard(x) ? null : f(c, x));
+const handOf = (c: FeatureCtx) => items(c.s, `hand@${c.seat}`).map((id) => val(c.s, id)).sort((a, b) => a - b);
+
+const features: FeatureMenu = {
+  context: {
+    turn: { about: 'turn number, 1 to 10', of: (c) => 11 - items(c.s, `hand@${c.seat}`).length - (items(c.s, `pending@${c.seat}`).length ? 1 : 0) },
+    cards_in_hand: { about: 'cards in your hand', of: (c) => items(c.s, `hand@${c.seat}`).length },
+    full_rows: { about: 'rows that already hold 5 cards', of: (c) => ROWS.filter((r) => items(c.s, r).length === 5).length },
+    my_penalty: { about: 'penalty points you have taken this hand', of: (c) => handPenalty(c.s, c.seat) },
+  },
+  move: {
+    card_value: { about: 'the number on the card', of: cardOnly((c, x) => val(c.s, x)) },
+    hand_position: { about: "where the card sits in your hand: 0 = your lowest card, 1 = your highest", of: cardOnly((c, x) => { const h = handOf(c); return h.length < 2 ? 0 : h.indexOf(val(c.s, x)) / (h.length - 1); }) },
+    below_all_rows: { about: '1 if the card is lower than the end of every row (you would have to take a row)', of: cardOnly((c, x) => (target(c.s, val(c.s, x)) ? 0 : 1)) },
+    gap: { about: 'how far the card is above the end of the row it would join (smaller = safer from others slipping in first); 200 if it is below every row', of: cardOnly((c, x) => { const t = target(c.s, val(c.s, x)); return t ? val(c.s, x) - val(c.s, items(c.s, t).slice(-1)[0]) : 200; }) },
+    target_row_cards: { about: 'cards already in the row the card would join (0 if below every row)', of: cardOnly((c, x) => { const t = target(c.s, val(c.s, x)); return t ? items(c.s, t).length : 0; }) },
+    would_be_sixth: { about: '1 if the row the card would join already holds 5 cards (you would take them)', of: cardOnly((c, x) => { const t = target(c.s, val(c.s, x)); return t && items(c.s, t).length === 5 ? 1 : 0; }) },
+    points_at_risk: { about: 'penalty points you would take right now with this card: the row it would complete, or the cheapest row if it is below every row, else 0', of: cardOnly((c, x) => { const t = target(c.s, val(c.s, x)); if (!t) return Math.min(...ROWS.map((r) => rowPoints(c.s, r))); return items(c.s, t).length === 5 ? rowPoints(c.s, t) : 0; }) },
+    card_points: { about: 'penalty points printed on the card itself', of: cardOnly((c, x) => heads(c.s, x)) },
+    row_points: { about: 'when you must take a row: the penalty points in that row', of: rowOnly((c, x) => rowPoints(c.s, x)) },
+    row_cards: { about: 'when you must take a row: the number of cards in that row', of: rowOnly((c, x) => items(c.s, x).length) },
+  },
+};
