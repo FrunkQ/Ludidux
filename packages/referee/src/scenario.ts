@@ -61,7 +61,8 @@ export class Scenario {
     return this;
   }
 
-  /** Change state outside the rules (test rigging), then re-ask open prompts. */
+  /** Change state outside the rules (test rigging), then re-ask open prompts.
+   *  Re-asking recomputes only the prompt's own choice spec: choices stored in an earlier block stay as they were. */
   rig(fn: (s: GameState) => void): this {
     fn(this.session.mutableStateForTests);
     this.session.reopenPrompts();

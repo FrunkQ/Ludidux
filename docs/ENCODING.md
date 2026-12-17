@@ -85,6 +85,10 @@ Kit macros are plain TypeScript functions returning blocks (see `eliminate` and
    is empty only with the stand-ins stalls or diverges there (the referee's
    phone-copy check). Give a fallback, such as the whole hand; `ifNone: 'skip'` is
    not the fix, because it changes the flow on the phone only.
+11. Work out a prompt's choices inside the prompt (`chooseOption(scriptValue(...))`
+   or the choice spec), not in an earlier block that stores them in a binding or
+   var. Scenario tests rig hands after a prompt has opened and then re-ask it;
+   only choices computed by the prompt itself are worked out again.
 
 ## Checking your work
 
