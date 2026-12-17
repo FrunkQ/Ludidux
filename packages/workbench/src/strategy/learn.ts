@@ -59,6 +59,8 @@ export interface LearnOptions {
   effort?: ModelRequest['effort'];
   seed?: string;
   concurrency?: number;
+  /** Show the model a table of results by opening over every game so far (default true). */
+  evidence?: boolean;
   log?: (line: string) => void;
 }
 
@@ -213,6 +215,24 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
     return `Game ${i + 1}: you were ${you} against a ${opp}. Result: ${g.result.toUpperCase()}.\n${lines.join('\n')}\n  final board:\n${g.finalBoard}`;
   };
 
+  /** Results over every game so far, grouped by how the game opened (your first move; as second player, their first move and your reply). */
+  function evidenceTable(all: GameRecord[]): string {
+    const groups = new Map<string, { win: number; tie: number; loss: number }>();
+    for (const g of all) {
+      const opp = g.opponent === 'perfect' ? 'strong' : 'weak';
+      const n = g.side === 's1' ? 1 : 2;
+      const open = g.moves.slice(0, n).map((m) => `${m.by === 'model' ? 'you' : 'them'} ${o.game.label(m.choice)}`).join(', ');
+      const k = `${g.side === 's1' ? 'first' : 'second'} vs ${opp}: ${open}`;
+      const e = groups.get(k) ?? { win: 0, tie: 0, loss: 0 };
+      e[g.result]++;
+      groups.set(k, e);
+    }
+    return [...groups.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+      .map(([k, v]) => `  ${k} -> ${v.win} won, ${v.tie} tied, ${v.loss} lost`)
+      .join('\n');
+  }
+
   async function reflect(r: RoundReport, bestNotes: string, round: number): Promise<string> {
     const tableText = Object.entries(r.table).map(([k, v]) => `  ${k}: ${v.win} won, ${v.tie} tied, ${v.loss} lost`).join('\n');
     const prompt = [
@@ -228,8 +248,18 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
       'GAME RECORDS',
       r.games.map(recordText).join('\n\n'),
       '',
+      ...(o.evidence === false
+        ? []
+        : [
+            `EVIDENCE: results of all ${allGames.length} games so far (every round), grouped by opening`,
+            evidenceTable(allGames),
+            '',
+          ]),
       bestNotes !== r.notes ? `For reference, your best-scoring notes so far were:\n${bestNotes}\n` : '',
       'Study the games. Work out why you lost or failed to win, and what you did that worked.',
+      ...(o.evidence === false
+        ? []
+        : ['Every claim in your notes about what works or what loses must agree with the evidence table. If the numbers contradict an idea, drop or reverse it. Where the evidence is thin, say so, and you may tell yourself to try an untested opening in some games to find out.']),
       'Then write improved strategy notes: plain English, at most 10 numbered points in priority order, one or two sentences each,',
       'written so a beginner could follow them and so you can follow them next game. Say what to do on the first move and how to respond to common openings.',
       'Put the notes, and nothing else, inside a fenced block that starts with ```notes',
@@ -240,6 +270,7 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
   }
 
   const rounds: RoundReport[] = [];
+  const allGames: GameRecord[] = [];
   let notes = '';
   let bestNotes = '';
   let bestScore = -1;
@@ -249,6 +280,7 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
     for (let round = 0; round < o.rounds; round++) {
       const before = spent;
       const games = await playRound(notes, round);
+      allGames.push(...games);
       const r = summarise(round, notes, games, 0);
       if (r.score >= bestScore) {
         bestScore = r.score;
