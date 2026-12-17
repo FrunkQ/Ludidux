@@ -70,6 +70,8 @@ export interface LearnOptions {
   effort?: ModelRequest['effort'];
   seed?: string;
   concurrency?: number;
+  /** Replay the same deals and opponent seeds every round (default true). */
+  sameDeals?: boolean;
   /** Show the model a table of results by opening over every game so far (default true). */
   evidence?: boolean;
   log?: (line: string) => void;
@@ -213,7 +215,8 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
     const jobs: (() => Promise<GameRecord>)[] = [];
     for (const side of sides)
       for (const opp of opponents)
-        for (let i = 0; i < o.gamesPerCell; i++) jobs.push(() => playOne(notes, side, opp, `r${round}.${side}.${opp}.${i}`));
+        // Same deals every round (unless sameDeals is false), so rounds differ by the notes, not by luck.
+        for (let i = 0; i < o.gamesPerCell; i++) jobs.push(() => playOne(notes, side, opp, `${o.sameDeals === false ? `r${round}.` : ''}${side}.${opp}.${i}`));
     const out: GameRecord[] = new Array(jobs.length);
     let next = 0;
     const workers = Array.from({ length: o.concurrency ?? 4 }, async () => {
@@ -338,7 +341,7 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
         bestRound = round;
         r.kept = true;
       }
-      log(`round ${round}: score ${r.score.toFixed(3)}, sound moves ${r.soundMoves}/${r.modelMoves}, ${JSON.stringify(r.table)} ${r.kept ? 'KEPT' : 'rejected (worse than best)'}`);
+      log(`round ${round}: score ${r.score.toFixed(3)}${solver ? `, sound moves ${r.soundMoves}/${r.modelMoves}` : ''}, ${JSON.stringify(r.table)} ${r.kept ? 'KEPT' : 'rejected (worse than best)'}`);
       rounds.push(r);
       if (round < o.rounds - 1) notes = await reflect(r, bestNotes, round);
       // A rejected candidate is dropped: the next reflection starts again from the best notes' games.

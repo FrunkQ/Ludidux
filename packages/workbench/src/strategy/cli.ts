@@ -5,7 +5,7 @@
 //
 // Options: --rounds N (default 5), --games N per side x opponent cell (default 4, so 16 games a round),
 // --budget USD for this run (default 0.5), --cap USD ledger cap (default 50), --effort low|medium (default low),
-// --ledger path (default runs/ledger.jsonl), --no-evidence (hide the results-by-opening table from the model). Writes runs/strategy/<run>/report.json and notes.md.
+// --ledger path (default runs/ledger.jsonl), --no-evidence (hide the results-by-opening table from the model), --new-deals (fresh deals each round instead of replaying the same ones). Writes runs/strategy/<run>/report.json and notes.md.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -46,6 +46,7 @@ const report = await learnStrategy({
   effort: (opt('effort', 'low') as 'low' | 'medium'),
   seed: opt('seed', runId),
   evidence: !argv.includes('--no-evidence'),
+  sameDeals: !argv.includes('--new-deals'),
   log: (l) => console.log(l),
 });
 
@@ -57,7 +58,7 @@ console.log(`done: $${report.usd.toFixed(4)}; best notes from round ${report.bes
 
 function notesMarkdown(r: LearnReport): string {
   const rows = r.rounds.map(
-    (x) => `| ${x.round} | ${x.score.toFixed(2)} | ${x.soundMoves}/${x.modelMoves} | ${Object.entries(x.table).map(([k, v]) => `${k} ${v.win}-${v.tie}-${v.loss}`).join('; ')} | ${x.kept ? 'kept' : 'rejected'} | $${x.usd.toFixed(4)} |`,
+    (x) => `| ${x.round} | ${x.score.toFixed(2)} | ${game.solvable ? `${x.soundMoves}/${x.modelMoves}` : 'n/a'} | ${Object.entries(x.table).map(([k, v]) => `${k} ${v.win}-${v.tie}-${v.loss}`).join('; ')} | ${x.kept ? 'kept' : 'rejected'} | $${x.usd.toFixed(4)} |`,
   );
   return [
     `# Strategy learning: ${r.game}, ${r.model}`,
