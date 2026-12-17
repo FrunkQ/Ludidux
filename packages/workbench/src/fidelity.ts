@@ -1,7 +1,8 @@
 // Fidelity check: does a candidate encoding play like the gold (hand-encoded)
 // pack? Both run with content draws, so the same seed deals the same slots in
 // both. A bot plays the gold game; after every answer the two games are
-// compared on what a person could observe (zones as slot lists, counters,
+// compared on what a person could observe (zones as slot lists, counters both
+// packs declare,
 // seat status, who is being asked and with which options, the result). The
 // gold answer is translated into the candidate's matching option. The first
 // difference is reported with a replay, and the check stops there.
@@ -47,7 +48,7 @@ export interface FidelityReport {
 }
 
 /** What a person could observe, in slot terms, with names mapped to the gold pack's. */
-function observe(rt: Runtime, s: GameState, names: Record<string, string>, unordered: Set<string>): Record<string, Json> {
+function observe(rt: Runtime, s: GameState, names: Record<string, string>, unordered: Set<string>, shared: Set<string>): Record<string, Json> {
   const rename = (key: string) => {
     const [base, seat] = key.split('@');
     const b = names[base] ?? base;
@@ -63,7 +64,8 @@ function observe(rt: Runtime, s: GameState, names: Record<string, string>, unord
     if (items.length) zones[name] = unordered.has(base) || z.shape === 'set' ? [...items].sort() : items;
   }
   const counters: Record<string, number> = {};
-  for (const [k, v] of Object.entries(s.counters)) if (v !== 0) counters[rename(k)] = v;
+  // Only counters both packs declare: a pack's own bookkeeping (a pass count, say) is not play.
+  for (const [k, v] of Object.entries(s.counters)) if (v !== 0 && shared.has(rename(k).split('@')[0])) counters[rename(k)] = v;
   return { zones, counters, status: s.status, asking: asking(s), result: s.result ? [...s.result.winners].sort() : null };
 }
 
@@ -101,6 +103,8 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
   const rtC = new Runtime(candidate, { draws: 'content' });
   const names = opts.names ?? {};
   const unorderedG = new Set(opts.unordered ?? []);
+  const candCounters = new Set((rtC.graph.counters ?? []).map((c) => names[c.name] ?? c.name));
+  const shared = new Set((rtG.graph.counters ?? []).map((c) => c.name).filter((n) => candCounters.has(n)));
   const report: FidelityReport = {
     gold: { id: rtG.graph.id, hash: rtG.hash },
     candidate: { id: rtC.graph.id, hash: rtC.hash },
@@ -118,7 +122,7 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
     let diverged: Divergence | null = null;
     const compare = () => {
       report.positions++;
-      const d = firstDiff(observe(rtG, sg, {}, unorderedG), observe(rtC, sc, names, unorderedG));
+      const d = firstDiff(observe(rtG, sg, {}, unorderedG, shared), observe(rtC, sc, names, unorderedG, shared));
       if (d) diverged = { seed, at: replay.length, ...d, replay: [...replay] };
     };
     try {

@@ -365,7 +365,7 @@ Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts p
       }
       // Gin Rummy: move by move against OpenSpiel (the Code World Models measures).
       if (o.gold.name === 'gin-rummy') {
-        for (const f of ['gin-random-200', 'gin-knocky-200']) {
+        for (const f of ['gin-random-200', 'gin-knocky-200', 'gin-greedy-200', 'gin-gin-200']) {
           const out = join(dir, `openspiel-${f}.json`);
           await sh(process.execPath, [tsx, join(o.root, 'tools/openspiel/compare-gin.ts'), join(o.root, `tools/openspiel/fixtures/${f}.jsonl.gz`), join(cand, 'pack.ts'), '--json', out], o.root, 900_000);
           try {
@@ -380,7 +380,7 @@ Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts p
       }
       m.modelCalls = stages.reduce((a, st) => a + st.jobs.length, 0);
       stages.push({ name: 'runthrough', status: 'skipped', gates: [{ gate: 'measures', pass: m.fidelityGames > 0 && m.fidelityAgreed === m.fidelityGames && !m.heldbackFailed, metrics: m, findings: [] }], jobs: [] });
-      log(`measures: fidelity ${m.fidelityAgreed}/${m.fidelityGames} games agree, held-back ${m.heldbackPassed ?? 0} passed ${m.heldbackFailed ?? 0} failed${o.gold.name === 'gin-rummy' ? `, OpenSpiel steps ${m['gin-random-200.transitionAccuracy']} / ${m['gin-knocky-200.transitionAccuracy']}` : ''}`);
+      log(`measures: fidelity ${m.fidelityAgreed}/${m.fidelityGames} games agree, held-back ${m.heldbackPassed ?? 0} passed ${m.heldbackFailed ?? 0} failed${o.gold.name === 'gin-rummy' ? `, OpenSpiel games agree ${['random', 'knocky', 'greedy', 'gin'].map((f) => m[`gin-${f}-200.gameAgreement`]).join(' / ')}` : ''}`);
     }
   } catch (e) {
     const msg = String((e as Error).message ?? e);

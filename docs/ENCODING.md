@@ -89,6 +89,9 @@ Kit macros are plain TypeScript functions returning blocks (see `eliminate` and
    or the choice spec), not in an earlier block that stores them in a binding or
    var. Scenario tests rig hands after a prompt has opened and then re-ask it;
    only choices computed by the prompt itself are worked out again.
+12. In scenario tests, each card exists once (or as many times as its count). When
+   `arrange` deals hands, give every hand, pile and the stock different cards;
+   asking for the same card twice fails the test before the rules even run.
 
 ## Checking your work
 

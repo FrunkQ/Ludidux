@@ -36,15 +36,22 @@ export class Scenario {
   arrange(zones: Record<string, string[]>, spill = 'deck'): this {
     const s = this.session.mutableStateForTests;
     const chosen = new Set<string>();
+    const placedIn = new Map<string, string[]>();
+    let zoneNow = '';
     const pick = (slot: string): string => {
-      const prefer = Object.values(s.components).filter((c) => c.slot === slot && !chosen.has(c.id));
-      if (!prefer.length) throw new Error(`arrange: no free component with slot "${slot}"`);
+      const all = Object.values(s.components).filter((c) => c.slot === slot);
+      const prefer = all.filter((c) => !chosen.has(c.id));
+      if (!all.length) throw new Error(`arrange: no component has slot "${slot}"`);
+      if (!prefer.length)
+        throw new Error(`arrange: slot "${slot}" is asked for more times than the game has copies (${all.length}); already placed in ${(placedIn.get(slot) ?? []).join(', ')}, now asked for in ${zoneNow}. The same card cannot be in two places: pick a different card for one of them.`);
       chosen.add(prefer[0].id);
+      placedIn.set(slot, [...(placedIn.get(slot) ?? []), zoneNow]);
       return prefer[0].id;
     };
     const plan: Record<string, string[]> = {};
     for (const [z, slots] of Object.entries(zones)) {
       if (!s.zones[z]) throw new Error(`arrange: no zone "${z}"`);
+      zoneNow = z;
       plan[z] = slots.map(pick);
     }
     for (const z of Object.values(s.zones)) z.items = z.items.filter((id) => !chosen.has(id));

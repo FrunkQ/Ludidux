@@ -10,7 +10,8 @@
 //
 // Measures (named as in Code World Models, arXiv 2510.04542, for comparison):
 //   transition accuracy = share of decision steps where player, legal set and
-//                         (at the end) returns agree, over all replayed steps
+//                         (at the end) returns agree, over all OpenSpiel decisions (steps the pack
+//                         never reached, after a crash, count as disagreements)
 //   game agreement      = share of games that agree at every step and at the end
 // OpenSpiel up to 2.0.2 differs from the rule (and from current OpenSpiel source)
 // in two places: whether an 11-card hand may knock, and chains of layoffs on a
@@ -56,6 +57,8 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
   for (const line of jsonl.split('\n').filter(Boolean)) {
     const g = JSON.parse(line) as Game;
     games++;
+    // Every OpenSpiel decision counts; steps never reached (the pack crashed or stalled) count as failures.
+    steps += g.steps.filter((x) => !('chance' in x)).length;
     try {
       const draws = g.steps.filter((x): x is { chance: number } => 'chance' in x).map((x) => x.chance);
       const used = new Set([...g.deal, ...draws]);
@@ -74,7 +77,6 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
       let legacyOnly = false;
       for (const st of g.steps) {
         if ('chance' in st) continue;
-        steps++;
         const seat = `s${st.p + 1}`;
         const p = s.state.prompts.find((x) => x.seat === seat);
         const name = (o: Json): string => {
@@ -105,10 +107,10 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
           if ((diff.length === 1 && diff[0] === 'Knock' && h11.length === 11 && rummy.minDeadwood(h11) !== rummy.minDeadwoodLegacy(h11)) || legacyLayoffs()) {
             legacy++;
             legacyOnly = true;
-          } else if (ok) {
-            firstDiffs.push({ game: g.game, step: steps, seat, prompt: p?.label ?? null, ours, theirs } as Json);
+          } else {
+            if (ok && firstDiffs.length < 20) firstDiffs.push({ game: g.game, seat, prompt: p?.label ?? null, ours, theirs } as Json);
+            ok = false;
           }
-          if (!legacyOnly) ok = false;
         }
         const pick = p?.options.find((o) => name(o) === canonOS(st.a));
         if (!p || pick === undefined) {
@@ -118,11 +120,18 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
         s.answer({ seat, prompt: p.id, choice: pick });
       }
       const pts = [s.state.counters['points@s1'] ?? 0, s.state.counters['points@s2'] ?? 0];
-      const endOk = !!s.state.result && pts[0] === g.returns[0] && pts[1] === g.returns[1];
+      let endOk = !!s.state.result && pts[0] === g.returns[0] && pts[1] === g.returns[1];
+      // OpenSpiel 2.0.2 scores equal deadwood after a knock as 0 to 0; current OpenSpiel and the
+      // usual rules make it an undercut (the other player scores the 25 bonus).
+      const knocker = s.state.vars.knocker as string | null;
+      if (!endOk && s.state.result && knocker && g.returns[0] === 0 && g.returns[1] === 0 && pts[knocker === 's1' ? 0 : 1] === -25) {
+        endOk = true;
+        legacyOnly = true;
+      }
       if (endOk) endsAgree++;
       else if (ok && firstDiffs.length < 20) firstDiffs.push({ game: g.game, end: true, ours: pts, theirs: g.returns, over: !!s.state.result } as Json);
       if (ok && endOk && !legacyOnly) gamesAgree++;
-      if (legacyOnly) gamesLegacy++;
+      if (ok && endOk && legacyOnly) gamesLegacy++;
     } catch (e) {
       errors++;
       if (firstDiffs.length < 20) firstDiffs.push({ game: g.game, error: String((e as Error).message ?? e).slice(0, 300) });
