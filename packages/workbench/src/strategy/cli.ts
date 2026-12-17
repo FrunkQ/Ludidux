@@ -28,7 +28,7 @@ if (!game) {
 const fake = argv.includes('--fake');
 const modelId = fake ? 'fake' : opt('model', 'claude-haiku-5-5')!;
 const model: ModelClient = fake
-  ? new FakeModel((req) => (req.job.startsWith('move') ? `MOVE: ${req.prompt.match(/Legal moves: (\d)/)![1]}\nWHY: first legal cell` : '```notes\n1. Take the first free cell.\n```'))
+  ? new FakeModel((req) => (req.job.startsWith('move') ? `MOVE: ${req.prompt.match(/Legal moves: (?:row )?(\d+)/)![1]}\nWHY: first legal cell` : '```notes\n1. Take the first free cell.\n```'))
   : new AnthropicModel(modelId);
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
 const runId = `strategy-${game.name}-${modelId}-${stamp}`;

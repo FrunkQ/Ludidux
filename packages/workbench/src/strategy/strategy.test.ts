@@ -30,13 +30,29 @@ describe('exact solver on the 3x3 line games', () => {
 
 describe('learning loop (dry run)', () => {
   it('plays, reflects, keeps or rejects notes and explains, with no cost', async () => {
-    const model = new FakeModel((req) => (req.job.startsWith('move') ? `MOVE: ${req.prompt.match(/Legal moves: (\d)/)![1]}\nWHY: first` : '```notes\n1. Take the first free cell.\n```'));
+    const model = new FakeModel((req) => (req.job.startsWith('move') ? `MOVE: ${req.prompt.match(/Legal moves: (?:row )?(\d+)/)![1]}\nWHY: first` : '```notes\n1. Take the first free cell.\n```'));
     const r = await learnStrategy({
       game: learnGames['nine-cells'], model, ledger: new Ledger('/dev/null', 1), runId: 't', rounds: 2, gamesPerCell: 1, budgetUsd: 0.1, seed: 's',
     });
     expect(r.rounds).toHaveLength(2);
     expect(r.rounds[0].games).toHaveLength(4);
-    expect(r.rounds[0].table['first vs perfect'].win).toBe(0);
+    expect(r.rounds[0].table['X, first vs perfect'].win).toBe(0);
     expect(r.explanation.length).toBeGreaterThan(0);
+  });
+});
+
+describe('learning loop on a multi-seat hidden-choice game (dry run)', () => {
+  it('plays one measured hand at a table of four and builds the evidence table', async () => {
+    const model = new FakeModel((req) => (req.job.startsWith('move') ? `MOVE: ${req.prompt.match(/Legal moves: (?:row )?(\d+)/)![1]}\nWHY: lowest` : '```notes\n1. Play low.\n```'));
+    const r = await learnStrategy({
+      game: learnGames['hundred-four'], model, ledger: new Ledger('/dev/null', 1), runId: 't', rounds: 2, gamesPerCell: 1, budgetUsd: 0.1, seed: 's', concurrency: 2,
+    });
+    expect(r.rounds[0].games).toHaveLength(2);
+    const g = r.rounds[0].games[0];
+    expect(g.moves.filter((m) => m.by === 'model' && m.label === 'choose')).toHaveLength(10);
+    expect(r.rounds[0].fallbacks).toBe(0);
+    expect(g.points).toBeGreaterThanOrEqual(0);
+    const reflect = model.calls.find((c) => c.job.startsWith('reflect'))!.prompt;
+    expect(reflect).toMatch(/points per card/);
   });
 });

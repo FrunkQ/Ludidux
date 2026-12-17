@@ -6,12 +6,13 @@
 // from results alone.
 
 import { keyedInt } from '@ludidux/graph';
-import { legalAnswers, newGame, Runtime, type Answer, type GameState, type SeatId } from '@ludidux/core';
+import { applyAnswer, legalAnswers, newGame, Runtime, type Answer, type GameState, type SeatId } from '@ludidux/core';
+import { greedyBot, type Bot } from '@ludidux/referee';
 import { costOf, type Ledger, type ModelClient, type ModelReply, type ModelRequest } from '../pipeline/model.js';
 import type { LearnGame } from './games.js';
 import { Solver } from './solver.js';
 
-export type OpponentKind = 'perfect' | 'random';
+export type OpponentKind = 'perfect' | 'random' | 'greedy' | 'careful';
 
 export interface MoveRecord {
   seat: SeatId;
@@ -22,6 +23,12 @@ export interface MoveRecord {
   sound?: boolean;
   /** Model moves: the reply could not be read and a random legal move was used. */
   fallback?: boolean;
+  /** Model moves: what the game says about the move (e.g. which card of the hand it was). */
+  note?: string;
+  /** Model moves: the game's running tally for the seat before the move (e.g. penalty so far). */
+  tally?: number;
+  /** Prompt label (which kind of decision). */
+  label?: string;
 }
 
 export interface GameRecord {
@@ -29,6 +36,10 @@ export interface GameRecord {
   opponent: OpponentKind;
   moves: MoveRecord[];
   result: 'win' | 'tie' | 'loss';
+  /** 1 win, 0.5 tie, 0 loss; in games of more than two seats, the share of other seats beaten. */
+  points: number;
+  /** The game's tally for the seat at the end. */
+  finalTally?: number;
   finalBoard: string;
 }
 
@@ -93,7 +104,11 @@ class BudgetStop extends Error {}
 
 export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
   const rt = new Runtime(o.game.pack, {});
-  const solver = new Solver(rt, o.game.key);
+  const solver = o.game.solvable ? new Solver(rt, o.game.key) : null;
+  const seatCount = o.game.seats ?? 2;
+  const opponents: OpponentKind[] = o.game.opponents ?? ['perfect', 'random'];
+  const sides: SeatId[] = o.game.sides ?? ['s1', 's2'];
+  const many = seatCount > 2;
   const seed = o.seed ?? 'learn';
   const log = o.log ?? (() => {});
   let spent = 0;
@@ -109,7 +124,8 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
 
   async function modelMove(s: GameState, seat: SeatId, notes: string, tag: string): Promise<MoveRecord> {
     const legal = legalAnswers(s, seat);
-    const choices = legal.map((a) => String(a.choice));
+    const lab = (c: string) => o.game.label(c, s);
+    const choices = legal.map((a) => String(a.choice)).sort((a, b) => lab(a).localeCompare(lab(b), 'en', { numeric: true }));
     const base = [
       'RULES',
       o.game.rules,
@@ -118,26 +134,36 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
       notes.trim() || '(none yet: play as well as you can)',
       '',
       o.game.render(s, seat),
-      `Legal moves: ${choices.map(o.game.label).join(', ')}`,
+      `Legal moves: ${choices.map(lab).join(', ')}`,
     ].join('\n');
     let prompt = base;
     for (let attempt = 0; attempt < 2; attempt++) {
       const reply = await ask({ job: `move.${tag}.${attempt}`, system: MOVE_SYSTEM, prompt, maxTokens: 2000, effort: o.effort ?? 'low' });
-      const choice = o.game.parse(reply.text, choices);
+      const choice = o.game.parse(reply.text, choices, s);
       if (choice) {
         const why = reply.text.match(/WHY\s*:\s*(.+)/i)?.[1]?.trim();
         return { seat, by: 'model', choice, why };
       }
-      prompt = `${base}\n\nYour last reply was not a legal move. Choose one of: ${choices.map(o.game.label).join(', ')}.`;
+      prompt = `${base}\n\nYour last reply was not a legal move. Choose one of: ${choices.map(lab).join(', ')}.`;
     }
     const pick = choices[keyedInt(seed, `fallback:${tag}`, 0, choices.length)];
     return { seat, by: 'model', choice: pick, fallback: true };
   }
 
-  function opponentMove(s: GameState, seat: SeatId, kind: OpponentKind, tag: string, n: number): MoveRecord {
+  function opponentMove(s: GameState, seat: SeatId, kind: OpponentKind, tag: string, n: number, bots: Map<SeatId, Bot>): MoveRecord {
     const legal = legalAnswers(s, seat);
     let pool: Answer[] = legal;
+    if (kind === 'careful') {
+      if (!o.game.careful) throw new Error(`${o.game.name} has no careful bot`);
+      return { seat, by: 'opponent', choice: o.game.careful(s, seat, legal.map((a) => String(a.choice))) };
+    }
+    if (kind === 'greedy') {
+      let bot = bots.get(seat);
+      if (!bot) bots.set(seat, (bot = greedyBot(`${seed}:${tag}:${seat}`)));
+      return { seat, by: 'opponent', choice: String(bot.choose(rt, s, seat).choice) };
+    }
     if (kind === 'perfect') {
+      if (!solver) throw new Error(`${o.game.name} has no exact solver: use greedy or random opponents`);
       const g = solver.graded(s);
       const top = Math.max(...g.map((x) => x.value));
       pool = g.filter((x) => x.value === top).map((x) => x.answer);
@@ -147,31 +173,46 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
   }
 
   async function playOne(notes: string, side: SeatId, opponent: OpponentKind, tag: string): Promise<GameRecord> {
-    let s = newGame(rt, `${seed}:${tag}`, 2);
+    const s = newGame(rt, `${seed}:${tag}`, seatCount);
     const moves: MoveRecord[] = [];
+    const bots = new Map<SeatId, Bot>();
     let n = 0;
-    while (!s.result) {
-      const seat = s.prompts[0].seat;
+    const over = () => !!s.result || (o.game.outcome ? o.game.outcome(s, side) !== null : false);
+    while (!over()) {
+      // Simultaneous choices open several prompts at once; answer the model's first, so it never sees others' picks.
+      const p = s.prompts.find((x) => x.seat === side) ?? s.prompts[0];
+      const seat = p.seat;
       let m: MoveRecord;
       if (seat === side) {
-        const graded = solver.graded(s);
-        const top = Math.max(...graded.map((x) => x.value));
+        const graded = solver?.graded(s);
+        const tally = o.game.tally?.(s, seat);
         m = await modelMove(s, seat, notes, `${tag}.${n}`);
-        m.sound = graded.find((x) => String(x.answer.choice) === m.choice)!.value === top;
-      } else m = opponentMove(s, seat, opponent, tag, n);
+        m.label = p.label;
+        if (o.game.note) m.note = o.game.note(s, seat, p.label, m.choice);
+        if (tally !== undefined) m.tally = tally;
+        if (graded) {
+          const top = Math.max(...graded.map((x) => x.value));
+          m.sound = graded.find((x) => String(x.answer.choice) === m.choice)!.value === top;
+        }
+      } else m = opponentMove(s, seat, opponent, tag, n, bots);
       moves.push(m);
-      s = solver.after(s, { seat, prompt: s.prompts[0].id, choice: m.choice });
+      applyAnswer(rt, s, { seat, prompt: p.id, choice: m.choice });
       n++;
     }
-    const w = s.result.winners;
-    const result = w.length !== 1 ? 'tie' : w[0] === side ? 'win' : 'loss';
-    return { side, opponent, moves, result, finalBoard: o.game.render(s, side).split('\n').slice(1).join('\n') };
+    let points: number;
+    if (o.game.outcome) points = o.game.outcome(s, side)!;
+    else {
+      const w = s.result!.winners;
+      points = w.length !== 1 ? 0.5 : w[0] === side ? 1 : 0;
+    }
+    const result = points === 1 ? 'win' : points === 0 ? 'loss' : 'tie';
+    return { side, opponent, moves, result, points, finalTally: o.game.tally?.(s, side), finalBoard: o.game.finalBoard(s, side) };
   }
 
   async function playRound(notes: string, round: number): Promise<GameRecord[]> {
     const jobs: (() => Promise<GameRecord>)[] = [];
-    for (const side of ['s1', 's2'] as SeatId[])
-      for (const opp of ['perfect', 'random'] as OpponentKind[])
+    for (const side of sides)
+      for (const opp of opponents)
         for (let i = 0; i < o.gamesPerCell; i++) jobs.push(() => playOne(notes, side, opp, `r${round}.${side}.${opp}.${i}`));
     const out: GameRecord[] = new Array(jobs.length);
     let next = 0;
@@ -192,10 +233,10 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
     let total = 0;
     let fallbacks = 0;
     for (const g of games) {
-      const k = `${g.side === 's1' ? 'first' : 'second'} vs ${g.opponent}`;
+      const k = `${o.game.sideName(g.side)} vs ${g.opponent}`;
       table[k] ??= { win: 0, tie: 0, loss: 0 };
       table[k][g.result]++;
-      points += g.result === 'win' ? 1 : g.result === 'tie' ? 0.5 : 0;
+      points += g.points;
       for (const m of g.moves) {
         if (m.by !== 'model') continue;
         total++;
@@ -206,23 +247,29 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
     return { round, notes, score: points / games.length, soundMoves: sound, modelMoves: total, fallbacks, table, kept: false, games, usd };
   }
 
+  const oppName = (k: OpponentKind) =>
+    k === 'perfect' ? 'a strong opponent' : k === 'greedy' ? 'opponents who look one move ahead' : k === 'careful' ? 'careful opponents' : 'opponents who pick at random';
   const recordText = (g: GameRecord, i: number) => {
-    const opp = g.opponent === 'perfect' ? 'strong opponent' : 'weak opponent';
-    const you = g.side === 's1' ? 'X, first' : 'O, second';
-    const lines = g.moves.map((m) =>
-      m.by === 'model' ? `  you ${o.game.label(m.choice)}${m.why ? ` (your reason: ${m.why})` : ''}` : `  them ${o.game.label(m.choice)}`,
-    );
-    return `Game ${i + 1}: you were ${you} against a ${opp}. Result: ${g.result.toUpperCase()}.\n${lines.join('\n')}\n  final board:\n${g.finalBoard}`;
+    const lines = g.moves
+      .filter((m) => !many || m.by === 'model')
+      .map((m) =>
+        m.by === 'model'
+          ? `  you ${m.note ?? o.game.label(m.choice)}${m.why ? ` (your reason: ${m.why})` : ''}`
+          : `  them ${o.game.label(m.choice)}`,
+      );
+    const res = many ? `${g.points === 1 ? 'BEST' : g.points === 0 ? 'WORST' : 'MIDDLE'} at the table` : g.result.toUpperCase();
+    return `Game ${i + 1}: you were ${o.game.sideName(g.side)} against ${oppName(g.opponent)}. Result: ${res}.\n${lines.join('\n')}\n  end:\n${g.finalBoard}`;
   };
 
   /** Results over every game so far, grouped by how the game opened (your first move; as second player, their first move and your reply). */
   function evidenceTable(all: GameRecord[]): string {
+    if (o.game.evidence) return o.game.evidence(all);
     const groups = new Map<string, { win: number; tie: number; loss: number }>();
     for (const g of all) {
-      const opp = g.opponent === 'perfect' ? 'strong' : 'weak';
+      const opp = g.opponent === 'perfect' ? 'strong' : g.opponent === 'random' ? 'weak' : g.opponent;
       const n = g.side === 's1' ? 1 : 2;
       const open = g.moves.slice(0, n).map((m) => `${m.by === 'model' ? 'you' : 'them'} ${o.game.label(m.choice)}`).join(', ');
-      const k = `${g.side === 's1' ? 'first' : 'second'} vs ${opp}: ${open}`;
+      const k = `${o.game.sideName(g.side)} vs ${opp}: ${open}`;
       const e = groups.get(k) ?? { win: 0, tie: 0, loss: 0 };
       e[g.result]++;
       groups.set(k, e);
@@ -234,7 +281,9 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
   }
 
   async function reflect(r: RoundReport, bestNotes: string, round: number): Promise<string> {
-    const tableText = Object.entries(r.table).map(([k, v]) => `  ${k}: ${v.win} won, ${v.tie} tied, ${v.loss} lost`).join('\n');
+    const tableText = many
+      ? `  average share of other players beaten: ${(r.score * 100).toFixed(0)}% (100% = lowest penalty every game)`
+      : Object.entries(r.table).map(([k, v]) => `  ${k}: ${v.win} won, ${v.tie} tied, ${v.loss} lost`).join('\n');
     const prompt = [
       'RULES',
       o.game.rules,
@@ -242,7 +291,7 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
       'THE NOTES YOU PLAYED WITH',
       r.notes.trim() || '(none)',
       '',
-      'RESULTS (the strong opponent plays very well; the weak opponent picks moves at random)',
+      many ? 'RESULTS' : 'RESULTS (the strong opponent plays very well; the weak opponent picks moves at random)',
       tableText,
       '',
       'GAME RECORDS',
@@ -251,7 +300,7 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
       ...(o.evidence === false
         ? []
         : [
-            `EVIDENCE: results of all ${allGames.length} games so far (every round), grouped by opening`,
+            `EVIDENCE: all ${allGames.length} games so far (every round)${o.game.evidence ? '' : ', grouped by opening'}`,
             evidenceTable(allGames),
             '',
           ]),
@@ -259,9 +308,10 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
       'Study the games. Work out why you lost or failed to win, and what you did that worked.',
       ...(o.evidence === false
         ? []
-        : ['Every claim in your notes about what works or what loses must agree with the evidence table. If the numbers contradict an idea, drop or reverse it. Where the evidence is thin, say so, and you may tell yourself to try an untested opening in some games to find out.']),
+        : ['Every claim in your notes about what works or what loses must agree with the evidence table. If the numbers contradict an idea, drop or reverse it. Where the evidence is thin, say so, and you may tell yourself to try something untested in some games to find out.']),
       'Then write improved strategy notes: plain English, at most 10 numbered points in priority order, one or two sentences each,',
-      'written so a beginner could follow them and so you can follow them next game. Say what to do on the first move and how to respond to common openings.',
+      'written so a beginner could follow them and so you can follow them next game.',
+      o.game.notesHint ?? 'Say what to do on the first move and how to respond to common openings.',
       'Put the notes, and nothing else, inside a fenced block that starts with ```notes',
     ].join('\n');
     const reply = await ask({ job: `reflect.${round}`, system: LEARN_SYSTEM, prompt, maxTokens: 6000, effort: o.effort ?? 'low' });
@@ -314,7 +364,7 @@ export async function learnStrategy(o: LearnOptions): Promise<LearnReport> {
         bestNotes || '(none)',
         '',
         'Explain your strategy for this game in plain English to someone who has never played it, in under 200 words.',
-        'Say why it works, and what result you expect between two players who both play perfectly.',
+        o.game.explainHint ?? 'Say why it works, and what result you expect between two players who both play perfectly.',
       ].join('\n'),
       maxTokens: 4000,
       effort: o.effort ?? 'low',
