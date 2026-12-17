@@ -4,7 +4,9 @@
 //   tsx check-pack.ts <candidate pack.ts> <games> [gold pack name]
 // Prints one JSON object on the last line of stdout.
 
-import { pathToFileURL } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { GamePack } from '@ludidux/core';
 import { lintPack } from '@ludidux/kit';
 import { simulate } from '@ludidux/referee';
@@ -12,6 +14,9 @@ import { packs } from '../../../../packs/registry.js';
 import { fidelity } from '../fidelity.js';
 
 const [file, gamesArg, goldName] = process.argv.slice(2);
+// The gold game's answer key may name bookkeeping counters that fidelity should not compare.
+const keyFile = goldName ? join(dirname(fileURLToPath(import.meta.url)), '../../../../packs', goldName, 'key', 'answer-key.json') : '';
+const ignoreCounters = keyFile && existsSync(keyFile) ? ((JSON.parse(readFileSync(keyFile, 'utf8')) as { fidelityIgnoreCounters?: string[] }).fidelityIgnoreCounters ?? []) : [];
 const games = Number(gamesArg ?? 200);
 
 const out: Record<string, unknown> = {};
@@ -51,7 +56,7 @@ try {
   if (goldName) {
     const gold = packs[goldName];
     out.fidelity = counts.map((seats) => {
-      const f = fidelity(gold, pack, { seats, games: Math.max(10, Math.floor(games / 10)), seed: 'gate' });
+      const f = fidelity(gold, pack, { seats, games: Math.max(10, Math.floor(games / 10)), seed: 'gate', ignoreCounters });
       return { seats, games: f.games, agreed: f.agreed, divergences: f.divergences.slice(0, 3).map((d) => ({ seed: d.seed, at: d.at, what: d.what, gold: d.gold, candidate: d.candidate })) };
     });
   }

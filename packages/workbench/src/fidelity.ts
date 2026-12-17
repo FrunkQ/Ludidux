@@ -22,6 +22,8 @@ export interface FidelityOptions {
   names?: Record<string, string>;
   /** Zones whose order does not matter (compared as sorted lists). Default: zones whose shape is set. */
   unordered?: string[];
+  /** Gold counters that are bookkeeping, not play (left out of the comparison). From the answer key. */
+  ignoreCounters?: string[];
   maxAnswers?: number;
 }
 
@@ -104,7 +106,8 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
   const names = opts.names ?? {};
   const unorderedG = new Set(opts.unordered ?? []);
   const candCounters = new Set((rtC.graph.counters ?? []).map((c) => names[c.name] ?? c.name));
-  const shared = new Set((rtG.graph.counters ?? []).map((c) => c.name).filter((n) => candCounters.has(n)));
+  const ignored = new Set(opts.ignoreCounters ?? []);
+  const shared = new Set((rtG.graph.counters ?? []).map((c) => c.name).filter((n) => candCounters.has(n) && !ignored.has(n)));
   const report: FidelityReport = {
     gold: { id: rtG.graph.id, hash: rtG.hash },
     candidate: { id: rtC.graph.id, hash: rtC.hash },

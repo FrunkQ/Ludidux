@@ -18,8 +18,9 @@ The rest of the deck is the face-down stock.
 
 ## Melds and deadwood
 
-A meld is either three or four cards of the same rank, or three or more cards
-of the same suit in sequence (a run). A card can belong to only one meld at a
+A meld is either three or four cards of the same rank, or three, four or five
+cards of the same suit in sequence (a run). A longer sequence is laid as two
+melds, for example six cards as two runs of three. A card can belong to only one meld at a
 time. Cards not in a meld are deadwood. Deadwood is worth 1 for an ace, 2 to 10
 at face value, and 10 for a jack, queen or king. A hand's deadwood count is the
 lowest total the player can reach by arranging the hand into melds.

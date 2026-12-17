@@ -82,6 +82,8 @@ export interface AnswerKey {
   ambiguities: { id: string; question: string; readings: { id: string; text: string }[] }[];
   /** Checkpoint answers the pipeline may ask for (component list sign-off and so on), by checkpoint and question. */
   checkpoints?: Record<string, Record<string, string>>;
+  /** Gold counters that are bookkeeping, not play: fidelity leaves them out. */
+  fidelityIgnoreCounters?: string[];
 }
 
 export type StageName = 'intake' | 'components' | 'spec' | 'scenarios' | 'encode' | 'referee' | 'runthrough';

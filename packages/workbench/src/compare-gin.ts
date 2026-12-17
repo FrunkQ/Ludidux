@@ -46,13 +46,18 @@ export interface GinComparison {
   gamesWithLegacyDifference: number;
   endsAgree: number;
   gameAgreement: number;
+  /** Steps and games that differ only by offering runs longer than five cards (old rules text allowed them). */
+  stepsLongRunsOnly: number;
+  gamesWithLongRunsOnly: number;
+  /** Game agreement counting those games too. */
+  gameAgreementWithLongRuns: number;
   errors: number;
   firstDiffs: Json[];
 }
 
 /** Replay OpenSpiel games (JSON lines from gin_trajectories.py) through a pack. */
 export function compareGin(pack: GamePack, jsonl: string): GinComparison {
-  let steps = 0, agree = 0, legacy = 0, games = 0, gamesAgree = 0, gamesLegacy = 0, endsAgree = 0, errors = 0;
+  let steps = 0, agree = 0, legacy = 0, textSteps = 0, games = 0, gamesAgree = 0, gamesLegacy = 0, gamesText = 0, endsAgree = 0, errors = 0;
   const firstDiffs: Json[] = [];
   for (const line of jsonl.split('\n').filter(Boolean)) {
     const g = JSON.parse(line) as Game;
@@ -75,6 +80,7 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
       const s = sc.session;
       let ok = true;
       let legacyOnly = false;
+      let textOnly = false;
       // The knock, followed from the recorded game: a pack may keep it under any name or form.
       let knocker: number | null = null;
       let knockerDone = false;
@@ -106,9 +112,15 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
             const expect = ['Pass', ...hand.filter((c) => old.has(c)).map(slotOf)].sort();
             return JSON.stringify(expect) === JSON.stringify(theirs);
           };
+          // Runs longer than five cards: OpenSpiel lays them as two melds. Rules text before 17 Dec said
+          // "three or more", so a pack offering them follows that text (counted apart, not as agreement).
+          const longRunsOnly = theirs.every((x) => ours.includes(x)) && diff.every((x) => x.length > 10 && ours.includes(x));
           if ((diff.length === 1 && diff[0] === 'Knock' && h11.length === 11 && rummy.minDeadwood(h11) !== rummy.minDeadwoodLegacy(h11)) || legacyLayoffs()) {
             legacy++;
             legacyOnly = true;
+          } else if (longRunsOnly) {
+            textSteps++;
+            textOnly = true;
           } else {
             if (ok && firstDiffs.length < 20) firstDiffs.push({ game: g.game, seat, prompt: p?.label ?? null, ours, theirs } as Json);
             ok = false;
@@ -136,8 +148,9 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
       }
       if (endOk) endsAgree++;
       else if (ok && firstDiffs.length < 20) firstDiffs.push({ game: g.game, end: true, ours: pts, theirs: g.returns, over: !!s.state.result } as Json);
-      if (ok && endOk && !legacyOnly) gamesAgree++;
-      if (ok && endOk && legacyOnly) gamesLegacy++;
+      if (ok && endOk && textOnly) gamesText++;
+      else if (ok && endOk && !legacyOnly) gamesAgree++;
+      else if (ok && endOk && legacyOnly) gamesLegacy++;
     } catch (e) {
       errors++;
       if (firstDiffs.length < 20) firstDiffs.push({ game: g.game, error: String((e as Error).message ?? e).slice(0, 300) });
@@ -154,6 +167,9 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
     gamesWithLegacyDifference: gamesLegacy,
     endsAgree,
     gameAgreement: games ? (gamesAgree + gamesLegacy) / games : 0,
+    stepsLongRunsOnly: textSteps,
+    gamesWithLongRunsOnly: gamesText,
+    gameAgreementWithLongRuns: games ? (gamesAgree + gamesLegacy + gamesText) / games : 0,
     errors,
     firstDiffs: firstDiffs.slice(0, 10),
   };

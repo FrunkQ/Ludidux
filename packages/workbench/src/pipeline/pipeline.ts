@@ -369,9 +369,10 @@ Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts p
           const out = join(dir, `openspiel-${f}.json`);
           await sh(process.execPath, [tsx, join(o.root, 'tools/openspiel/compare-gin.ts'), join(o.root, `tools/openspiel/fixtures/${f}.jsonl.gz`), join(cand, 'pack.ts'), '--json', out], o.root, 900_000);
           try {
-            const r = JSON.parse(readFileSync(out, 'utf8')) as { transitionAccuracy: number; gameAgreement: number };
+            const r = JSON.parse(readFileSync(out, 'utf8')) as { transitionAccuracy: number; gameAgreement: number; gameAgreementWithLongRuns: number };
             m[`${f}.transitionAccuracy`] = r.transitionAccuracy;
             m[`${f}.gameAgreement`] = r.gameAgreement;
+            m[`${f}.gameAgreementWithLongRuns`] = r.gameAgreementWithLongRuns;
           } catch {
             m[`${f}.transitionAccuracy`] = 0;
             m[`${f}.gameAgreement`] = 0;
