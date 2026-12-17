@@ -14,6 +14,9 @@ import { Solver } from './solver.js';
 
 export interface TestedRound {
   round: number;
+  /** Self-play: the best policy's score against this round's field, and which rounds made up the field. */
+  bestVsField?: number;
+  field?: number[];
   notes: string;
   policy: Policy;
   test: PolicyTest | null;
@@ -49,6 +52,11 @@ export interface TestedOptions {
   budgetUsd: number;
   effort?: ModelRequest['effort'];
   seed?: string;
+  /**
+   * Self-play: opponents are the model's own earlier kept policies (the last four; random play until there is
+   * one). A new policy is kept only if it scores at least as well as the current best against the same field.
+   */
+  league?: boolean;
   log?: (line: string) => void;
 }
 
@@ -69,6 +77,17 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
   const log = o.log ?? (() => {});
   let spent = 0;
   const mopts = { gamesPerCell: o.gamesPerCell, seed };
+  const pool: TestedRound[] = [];
+  const fieldOpts = () => {
+    const members = pool.slice(-4);
+    return {
+      gamesPerCell: o.gamesPerCell,
+      seed,
+      opponents: ['league' as const],
+      league: () => (members.length ? members.map((m) => policyChooser(m.policy, menu, `${seed}:field${m.round}`)) : [randomChooser(`${seed}:field`)]),
+      members: members.map((m) => m.round),
+    };
+  };
 
   // Bars: random play, the rule-of-thumb bot, and perfect play where the game can be solved.
   const bars: Record<string, Measure> = { 'random play': measure(g, randomChooser(seed), mopts) };
@@ -133,10 +152,18 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
       barText,
       '',
     ];
+    if (o.league) {
+      const f = fieldOpts();
+      parts.push(
+        'SELF-PLAY: the opponents are your own earlier best policies' + (f.members.length ? ` (from rounds ${f.members.join(', ')})` : ' (none yet, so this round they play at random)') + '.',
+        'Each new policy is kept only if it beats your current best against the same opponents, so you must keep finding ways to beat your own last strategy.',
+        '',
+      );
+    }
     if (last) {
       parts.push('YOUR LAST NOTES', last.notes, '', 'YOUR LAST POLICY', JSON.stringify(last.policy), '', 'TEST RESULTS', testText(last), '');
       if (best && best !== last) parts.push(`Your best policy so far scored ${fmt(best.test!.full.score)} (round ${best.round}). Its notes:`, best.notes, '', 'Its test results:', testText(best), '');
-      parts.push(`History of scores: ${history.map((h) => (h.test ? fmt(h.test.full.score) : 'failed')).join(', ')}`, '');
+      parts.push(`History of scores: ${history.map((h) => (h.test ? fmt(h.test.full.score) : 'failed') + (h.bestVsField !== undefined ? ` (best then scored ${fmt(h.bestVsField)} vs the same field)` : '')).join(', ')}`, '');
       parts.push('Revise. Keep rules that help, drop or change rules that hurt or do nothing, and try new ideas. Your notes must agree with the test results: do not claim anything the tests contradict.');
     } else parts.push('Write your first notes and policy from the rules alone.');
     parts.push(
@@ -174,13 +201,25 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
     for (let round = 0; round < o.rounds; round++) {
       const w = await write(round, rounds, best);
       const r: TestedRound = { round, notes: w.notes, policy: w.policy, problems: w.problems, test: null, kept: false };
-      if (!w.problems.length) r.test = testPolicy(g, menu, w.policy, mopts);
-      if (r.test && (!best || r.test.full.score >= best.test!.full.score)) {
-        best = r;
-        r.kept = true;
+      if (o.league) {
+        const f = fieldOpts();
+        r.field = f.members;
+        if (!w.problems.length) r.test = testPolicy(g, menu, w.policy, f);
+        if (best) r.bestVsField = measure(g, policyChooser(best.policy, menu, seed), f).score;
+        if (r.test && (!best || r.test.full.score >= r.bestVsField!)) {
+          best = r;
+          r.kept = true;
+          pool.push(r);
+        }
+      } else {
+        if (!w.problems.length) r.test = testPolicy(g, menu, w.policy, mopts);
+        if (r.test && (!best || r.test.full.score >= best.test!.full.score)) {
+          best = r;
+          r.kept = true;
+        }
       }
       rounds.push(r);
-      log(`round ${round}: ${r.test ? `policy ${fmt(r.test.full.score)} ${JSON.stringify(r.test.full.table)}; rules ${r.test.rules.map((t) => `${t.rule.prefer}:${t.effect >= 0 ? '+' : ''}${fmt(t.effect)}`).join(' ')}` : `failed: ${r.problems.join('; ')}`} ${r.kept ? 'KEPT' : 'rejected'}; $${spent.toFixed(4)}`);
+      log(`round ${round}: ${r.field ? `field [${r.field.join(',')}]${r.bestVsField !== undefined ? ` best vs field ${fmt(r.bestVsField)}` : ''}; ` : ''}${r.test ? `policy ${fmt(r.test.full.score)} ${JSON.stringify(r.test.full.table)}; rules ${r.test.rules.map((t) => `${t.rule.prefer}:${t.effect >= 0 ? '+' : ''}${fmt(t.effect)}`).join(' ')}` : `failed: ${r.problems.join('; ')}`} ${r.kept ? 'KEPT' : 'rejected'}; $${spent.toFixed(4)}`);
     }
   } catch (e) {
     stoppedEarly = (e as Error).message;
@@ -192,6 +231,11 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
     const fopts = { gamesPerCell: o.gamesPerCell * 2, seed: `${seed}:fresh` };
     fresh = { 'your best policy': measure(g, policyChooser(best.policy, menu, seed), fopts), 'random play': measure(g, randomChooser(seed), fopts) };
     if (g.careful) fresh['simple rule of thumb'] = measure(g, null, fopts);
+    if (o.league && pool.length) {
+      const f = { ...fieldOpts(), gamesPerCell: o.gamesPerCell * 2, seed: `${seed}:fresh` };
+      fresh['your best policy vs your final self-play field'] = measure(g, policyChooser(best.policy, menu, seed), f);
+      if (g.careful) fresh['simple rule of thumb vs your final self-play field'] = measure(g, null, f);
+    }
     for (const [k, m] of Object.entries(fresh)) log(`fresh deals, ${k}: ${fmt(m.score)} ${JSON.stringify(m.table)}`);
   }
   const freshText = fresh

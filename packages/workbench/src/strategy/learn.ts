@@ -12,7 +12,7 @@ import { costOf, type Ledger, type ModelClient, type ModelReply, type ModelReque
 import type { LearnGame } from './games.js';
 import { Solver } from './solver.js';
 
-export type OpponentKind = 'perfect' | 'random' | 'greedy' | 'careful';
+export type OpponentKind = 'perfect' | 'random' | 'greedy' | 'careful' | 'league';
 
 export interface MoveRecord {
   seat: SeatId;

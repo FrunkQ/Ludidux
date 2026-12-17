@@ -90,3 +90,22 @@ describe('tested policies', () => {
     expect(model.calls.find((c) => c.job === 'tested.write.1.0')!.prompt).toMatch(/TEST RESULTS/);
   });
 });
+
+describe('self-play league', () => {
+  it('measures a policy against a field of other policies and keeps rounds against the same field', async () => {
+    let n = 0;
+    const answers = [
+      '{"rules":[{"note":1,"prefer":"completes_my_line","want":"low"}]}',
+      '{"rules":[{"note":1,"prefer":"completes_my_line","want":"low"},{"note":2,"prefer":"centre","want":"high"}]}',
+      '{"rules":[{"note":1,"prefer":"completes_my_line","want":"high"}]}',
+    ];
+    const model = new FakeModel((req) => (req.job === 'tested.explain' ? 'ok' : '```notes\n1. x\n```\n```json\n' + answers[Math.min(n++, 2)] + '\n```'));
+    const r = await learnTested({ game: learnGames['nine-cells-misere'], model, ledger: new Ledger('/dev/null', 1), runId: 't', rounds: 3, gamesPerCell: 10, budgetUsd: 0.1, league: true });
+    expect(r.rounds[0].field).toEqual([]);
+    expect(r.rounds[0].kept).toBe(true);
+    expect(r.rounds[1].field).toEqual([0]);
+    expect(r.rounds[1].bestVsField).toBeDefined();
+    expect(r.rounds[2].kept).toBe(false); // completing your own line on purpose loses to the field
+    expect(r.fresh?.['your best policy vs your final self-play field']).toBeDefined();
+  });
+});

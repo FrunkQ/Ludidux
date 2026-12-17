@@ -84,7 +84,15 @@ export interface Measure {
 }
 
 /** Play a chooser in the game's seats against its opponents; same deals for the same seed. */
-export function measure(game: LearnGame, chooser: Chooser | null, opts: { gamesPerCell: number; seed: string; opponents?: OpponentKind[] }): Measure {
+export interface MeasureOpts {
+  gamesPerCell: number;
+  seed: string;
+  opponents?: OpponentKind[];
+  /** For opponent kind 'league': makes a fresh set of opponent choosers; each opponent seat gets one, fixed for the game. */
+  league?: () => Chooser[];
+}
+
+export function measure(game: LearnGame, chooser: Chooser | null, opts: MeasureOpts): Measure {
   const rt = new Runtime(game.pack, {});
   const solver = game.solvable ? new Solver(rt, game.key) : null;
   const seats = game.seats ?? 2;
@@ -99,6 +107,9 @@ export function measure(game: LearnGame, chooser: Chooser | null, opts: { gamesP
         const s = newGame(rt, `${opts.seed}:${tag}`, seats);
         const history: FeatureCtx['history'] = [];
         let k = 0;
+        const field = opp === 'league' ? opts.league!() : [];
+        const seatChooser = new Map<SeatId, Chooser>();
+        if (opp === 'league') for (const st of s.seats) if (st !== side) seatChooser.set(st, field[keyedInt(opts.seed, `league:${tag}`, Number(st.slice(1)), field.length)]);
         const done = () => !!s.result || (game.outcome ? game.outcome(s, side) !== null : false);
         while (!done()) {
           const p = s.prompts.find((x) => x.seat === side) ?? s.prompts[0];
@@ -106,6 +117,7 @@ export function measure(game: LearnGame, chooser: Chooser | null, opts: { gamesP
           let choice: string;
           const kind: OpponentKind | 'me' = p.seat === side ? 'me' : opp;
           if (kind === 'me' && chooser) choice = chooser({ s, seat: p.seat, history }, legal, `${tag}.${k}`);
+          else if (kind === 'league') choice = seatChooser.get(p.seat)!({ s, seat: p.seat, history }, legal, `${tag}.${p.seat}.${k}`);
           else if (kind === 'careful' || (kind === 'me' && !chooser)) choice = game.careful!(s, p.seat, legal);
           else if (kind === 'perfect') {
             const g = solver!.graded(s);
@@ -151,7 +163,7 @@ export interface PolicyTest {
   pairs?: PairTest[];
 }
 
-export function testPolicy(game: LearnGame, menu: FeatureMenu, p: Policy, opts: { gamesPerCell: number; seed: string }): PolicyTest {
+export function testPolicy(game: LearnGame, menu: FeatureMenu, p: Policy, opts: MeasureOpts): PolicyTest {
   const full = measure(game, policyChooser(p, menu, opts.seed), opts);
   const rules = p.rules.map((rule, i) => {
     const without = measure(game, policyChooser({ rules: p.rules.filter((_, j) => j !== i) }, menu, opts.seed), opts);
