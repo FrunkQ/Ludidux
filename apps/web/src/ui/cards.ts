@@ -21,17 +21,22 @@ const SUIT_PATH: Record<string, string> = {
   c: 'M50 6 A20 20 0 0 1 66 39 A20 20 0 1 1 55 72 C56 83 59 90 66 96 L34 96 C41 90 44 83 45 72 A20 20 0 1 1 34 39 A20 20 0 0 1 50 6 Z',
 };
 
-const decks = new Map<string, Set<string>>();
+const decks = new Map<string, string[]>();
+
+/** Back colours by deck, in the order a pack's deck types first appear: [field, lattice]. */
+const BACKS: [string, string][] = [['#24407a', '#3f63ad'], ['#8a1f2b', '#b8414d'], ['#1f5e3a', '#3c8a5c'], ['#4b2f73', '#7253a0'], ['#7a5a12', '#a8822f'], ['#2a2a2e', '#55555c']];
 
 /** Note which component types in these packs are standard playing cards (so face-down ones get the card back). */
 export function registerStandardDecks(packs: Iterable<GamePack>): void {
   for (const p of packs) {
-    const types = new Set(p.components.filter((c) => SLOT.test(c.slot) && 'rank' in (c.props ?? {}) && 'suit' in (c.props ?? {})).map((c) => c.type));
-    if (types.size) decks.set(p.id, types);
+    const types = [...new Set(p.components.filter((c) => SLOT.test(c.slot) && 'rank' in (c.props ?? {}) && 'suit' in (c.props ?? {})).map((c) => c.type))];
+    if (types.length) decks.set(p.id, types);
   }
 }
 
-export const isStandardCardType = (packId: string, type: string): boolean => decks.get(packId)?.has(type) ?? false;
+export const isStandardCardType = (packId: string, type: string): boolean => decks.get(packId)?.includes(type) ?? false;
+/** Which deck (0, 1, ...) a card type is in its pack, for the back colour. */
+export const deckIndex = (packId: string, type: string): number => Math.max(0, decks.get(packId)?.indexOf(type) ?? 0);
 export const isStandardCardSlot = (slot: string): boolean => SLOT.test(slot);
 
 /** Plain words, e.g. "queen of hearts", "seven of clubs", "joker". */
@@ -60,11 +65,12 @@ const LAYOUT: Record<string, [number, number][]> = {
 };
 
 function court(rank: string, suit: string, ink: string): string {
-  // A framed panel, mirrored top and bottom like a real court card: crown or cap, the letter, the suit.
+  // A framed panel, mirrored top and bottom like a real court card: a crown (king,
+  // queen) or a feathered cap (jack), the letter, the suit.
   const crown: Record<string, string> = {
     K: 'M-30 10 L-30 -14 L-15 0 L0 -20 L15 0 L30 -14 L30 10 Z',
     Q: 'M-26 10 L-26 -8 L-13 4 L0 -16 L13 4 L26 -8 L26 10 Z M-4 -22 A4 4 0 1 0 4 -22 A4 4 0 1 0 -4 -22',
-    J: 'M-26 10 C-26 -10 -10 -18 0 -18 C10 -18 26 -10 26 10 Z M18 -12 L34 -26 L36 -22 L22 -8 Z',
+    J: 'M-28 10 C-30 -4 -16 -14 0 -14 C16 -14 30 -6 30 6 L30 10 Z M10 -12 C14 -28 26 -38 38 -42 C34 -30 26 -18 16 -10 Z',
   };
   const half = `<g transform="translate(125 175)">
     <path d="${crown[rank]}" transform="translate(0 -92)" fill="#e9b949" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
@@ -104,13 +110,17 @@ export function cardFaceSvg(slot: string): string {
   return frame(corners + body, ink);
 }
 
-/** SVG markup for the card back: a lattice in a framed panel. */
-export function cardBackSvg(): string {
+/** SVG markup for the card back: a lattice in a framed panel with a quiet Ludidux mark. Deck 0, 1, ... get different colours. */
+export function cardBackSvg(deck = 0): string {
+  const [field, line] = BACKS[deck % BACKS.length];
+  const id = `ldx-back-${deck % BACKS.length}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" class="pcard-svg" aria-hidden="true">
-    <defs><pattern id="ldx-back" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="20" height="20" fill="#24407a"/><path d="M0 10 H20 M10 0 V20" stroke="#3f63ad" stroke-width="4"/></pattern></defs>
+    <defs><pattern id="${id}" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="20" height="20" fill="${field}"/><path d="M0 10 H20 M10 0 V20" stroke="${line}" stroke-width="4"/></pattern></defs>
     <rect x="2" y="2" width="246" height="346" rx="18" fill="#fffdf8" stroke="#b9b4a8" stroke-width="3"/>
-    <rect x="16" y="16" width="218" height="318" rx="10" fill="url(#ldx-back)" stroke="#24407a" stroke-width="3"/>
+    <rect x="16" y="16" width="218" height="318" rx="10" fill="url(#${id})" stroke="${field}" stroke-width="3"/>
     <rect x="26" y="26" width="198" height="298" rx="6" fill="none" stroke="#e9b949" stroke-width="2"/>
-    <path d="M125 135 L165 175 L125 215 L85 175 Z" fill="#24407a" stroke="#e9b949" stroke-width="3"/></svg>`;
+    <rect x="48" y="152" width="154" height="46" rx="23" fill="${field}" stroke="#e9b949" stroke-width="2"/>
+    <text x="125" y="182" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="19" letter-spacing="3" fill="#e9b949" opacity="0.9">LUDIDUX</text>
+    <g fill="#e9b949" opacity="0.85"><path d="M125 60 L137 72 L125 84 L113 72 Z"/><path d="M125 266 L137 278 L125 290 L113 278 Z"/></g></svg>`;
 }

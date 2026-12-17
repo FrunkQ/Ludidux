@@ -6,7 +6,7 @@
 
 import type { Json } from '@ludidux/graph';
 import type { CompView, HiddenView, Prompt, SeatView, ZoneView } from '@ludidux/core';
-import { cardBackSvg, cardFaceSvg, cardName, isStandardCardSlot, isStandardCardType } from './cards.js';
+import { cardBackSvg, cardFaceSvg, cardName, deckIndex, isStandardCardSlot, isStandardCardType } from './cards.js';
 
 /** The pack being drawn (set by renderView; rendering is synchronous). */
 let packId = '';
@@ -64,7 +64,7 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
     const back = h('div', { class: `comp ${c.type} back`, role: 'img', 'aria-label': describeComponent(c) });
     if (standard(c)) {
       back.classList.add('pcard');
-      svgIn(back, cardBackSvg());
+      svgIn(back, cardBackSvg(deckIndex(packId, c.type)));
     }
     return back;
   }
@@ -97,7 +97,7 @@ function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: M
     const pile = h('div', { class: `comp ${z.items[0].type} back stack`, role: 'img', 'aria-label': `${z.count} face-down` });
     if (standard(z.items[0])) {
       pile.classList.add('pcard');
-      svgIn(pile, cardBackSvg());
+      svgIn(pile, cardBackSvg(deckIndex(packId, z.items[0].type)));
       pile.append(h('span', { class: 'pile-count' }, String(z.count)));
     } else pile.append(h('span', { class: 'big' }, String(z.count)));
     body.append(pile);
