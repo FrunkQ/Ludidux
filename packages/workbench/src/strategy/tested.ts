@@ -57,6 +57,8 @@ export interface TestedOptions {
    * one). A new policy is kept only if it scores at least as well as the current best against the same field.
    */
   league?: boolean;
+  /** Self-play: how much a new policy must beat the current best by, against the same field (default 0.01). */
+  margin?: number;
   log?: (line: string) => void;
 }
 
@@ -83,7 +85,8 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
     return {
       gamesPerCell: o.gamesPerCell,
       seed,
-      opponents: ['league' as const],
+      // The field mixes the game's fixed opponents with the model's own earlier policies, so a shared blind spot still costs points.
+      opponents: [...(g.opponents ?? ['perfect', 'random']), 'league' as const],
       league: () => (members.length ? members.map((m) => policyChooser(m.policy, menu, `${seed}:field${m.round}`)) : [randomChooser(`${seed}:field`)]),
       members: members.map((m) => m.round),
     };
@@ -156,7 +159,7 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
       const f = fieldOpts();
       parts.push(
         'SELF-PLAY: the opponents are your own earlier best policies' + (f.members.length ? ` (from rounds ${f.members.join(', ')})` : ' (none yet, so this round they play at random)') + '.',
-        'Each new policy is kept only if it beats your current best against the same opponents, so you must keep finding ways to beat your own last strategy.',
+        'The other opponents are the fixed ones listed in the results. Each new policy is kept only if it beats your current best by at least 0.01 against the same opponents, so you must keep finding ways to beat your own last strategy.',
         '',
       );
     }
@@ -206,7 +209,8 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
         r.field = f.members;
         if (!w.problems.length) r.test = testPolicy(g, menu, w.policy, f);
         if (best) r.bestVsField = measure(g, policyChooser(best.policy, menu, seed), f).score;
-        if (r.test && (!best || r.test.full.score >= r.bestVsField!)) {
+        // A clear margin is needed: ties and tiny gains are noise at these game counts.
+        if (r.test && (!best || r.test.full.score >= r.bestVsField! + (o.margin ?? 0.01))) {
           best = r;
           r.kept = true;
           pool.push(r);
