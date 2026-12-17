@@ -109,3 +109,12 @@ describe('self-play league', () => {
     expect(r.fresh?.['your best policy vs your final self-play field']).toBeDefined();
   });
 });
+
+describe('blind search control', () => {
+  it('evolves policies by self-play with no model', async () => {
+    const { evolve } = await import('./evolve.js');
+    const r = evolve(learnGames['nine-cells-misere'], { generations: 4, gamesPerCell: 5, seed: 't' });
+    expect(r.kept.length).toBeGreaterThan(0);
+    expect(r.fresh['best evolved policy'].score).toBeGreaterThanOrEqual(0);
+  });
+});
