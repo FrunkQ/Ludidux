@@ -33,7 +33,9 @@ function tableInThisBrowser(code: string | undefined): boolean {
   if (!code) return false;
   try {
     const a = JSON.parse(localStorage.getItem(TABLE_ALIVE_KEY) ?? 'null') as { code: string; t: number } | null;
-    return !!a && a.code === code && Date.now() - a.t < 8000;
+    // Browsers slow timers in hidden tabs (Chrome to once a minute after five
+    // minutes), and the table tab is usually hidden while you play in this one.
+    return !!a && a.code === code && Date.now() - a.t < 3 * 60_000;
   } catch {
     return false;
   }
@@ -76,8 +78,10 @@ function ask() {
 function join(code: string, name: string) {
   if (!LOCAL && tableInThisBrowser(code)) {
     LOCAL = true;
+    const colour = store.getItem(COLOUR_KEY);
     store = sessionStorage;
     store.setItem(NAME_KEY, name);
+    if (colour) store.setItem(COLOUR_KEY, colour);
   }
   const info = parseJoinUrl(location.href);
   let conn = 'connecting';

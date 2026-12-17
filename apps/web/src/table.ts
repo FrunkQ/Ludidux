@@ -112,6 +112,8 @@ function open(game: Session, owners: Record<string, SeatOwner>) {
   const alive = () => localStorage.setItem('ludidux.table.alive', JSON.stringify({ code, t: Date.now() }));
   alive();
   aliveTimer = window.setInterval(alive, 2000);
+  // Hidden tabs get slow timers, so also mark the table alive whenever it is shown or hidden.
+  document.onvisibilitychange = alive;
   peer.start().catch((e: unknown) => events.onError?.(e));
   keepAwake();
   render();
