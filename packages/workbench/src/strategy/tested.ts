@@ -9,7 +9,7 @@ import { keyedInt } from '@ludidux/graph';
 import { Runtime } from '@ludidux/core';
 import { costOf, type Ledger, type ModelClient, type ModelRequest } from '../pipeline/model.js';
 import type { LearnGame } from './games.js';
-import { checkPolicy, measure, randomChooser, testPolicy, type Chooser, type Measure, type Policy, type PolicyTest } from './policy.js';
+import { checkPolicy, measure, policyChooser, randomChooser, testPolicy, type Chooser, type Measure, type Policy, type PolicyTest } from './policy.js';
 import { Solver } from './solver.js';
 
 export interface TestedRound {
@@ -31,6 +31,8 @@ export interface TestedReport {
   bestNotes: string;
   bestPolicy: Policy;
   bestTest: PolicyTest | null;
+  /** The best policy and the bars again on fresh deals (twice as many), to check the run's scores were not luck. */
+  fresh?: Record<string, Measure>;
   explanation: string;
   usd: number;
   stoppedEarly?: string;
@@ -100,7 +102,7 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
     ...Object.entries(menu.move).map(([k, f]) => `  ${k}: ${f.about}`),
   ].join('\n');
   const barText = Object.entries(bars).map(([k, m]) => `  ${k}: ${fmt(m.score)}  (${Object.entries(m.table).map(([a, b]) => `${a} ${fmt(b)}`).join('; ')})`).join('\n');
-  const scoreMeaning = (g.seats ?? 2) > 2 ? 'share of the other players beaten (0.5 = average)' : 'points per game (win 1, tie 0.5, loss 0)';
+  const scoreMeaning = (g.seats ?? 2) > 2 ? 'share of the other players beaten (0.5 = an even share, average for the table)' : 'points per game (win 1, tie 0.5, loss 0)';
 
   const testText = (r: TestedRound) => {
     if (!r.test) return `Your policy could not be run: ${r.problems.join('; ')}`;
@@ -108,6 +110,9 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
       `Policy score: ${fmt(r.test.full.score)}  (${Object.entries(r.test.full.table).map(([a, b]) => `${a} ${fmt(b)}`).join('; ')})`,
       'Each rule, tested by playing the same games without it:',
       ...r.test.rules.map((t, i) => `  rule ${i + 1} (note ${t.rule.note}: ${t.rule.want === 'high' ? 'prefer high' : 'prefer low'} ${t.rule.prefer}${t.rule.if?.length ? ' when ' + t.rule.if.map((c) => `${c.feature} ${c.min ?? ''}..${c.max ?? ''}`).join(', ') : ''}): ${t.effect >= 0 ? '+' : ''}${fmt(t.effect)} ${effectWord(t.effect)}`),
+      ...(r.test.pairs?.length
+        ? ['Rules that overlap (each looks weaker alone because the other covers for it; dropping both costs this much):', ...r.test.pairs.map((x) => `  rules ${x.a + 1} and ${x.b + 1} together: +${fmt(x.effect)}`)]
+        : []),
     ].join('\n');
   };
 
@@ -153,8 +158,10 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
         problems = [`the policy is not valid JSON (${(e as Error).message})`];
       }
       if (!notes) problems.push('no ```notes block');
+      const same = !problems.length ? history.find((h) => JSON.stringify(h.policy) === JSON.stringify(policy)) : undefined;
+      if (same && attempt === 0) problems.push(`this exact policy was already tested in round ${same.round} (score ${same.test ? fmt(same.test.full.score) : 'failed'}); change at least one rule`);
       if (!problems.length) return { notes, policy, problems };
-      if (attempt === 1) return { notes, policy: { rules: [] }, problems };
+      if (attempt === 1) return { notes, policy: problems.every((x) => x.startsWith('this exact policy')) ? policy : { rules: [] }, problems: problems.filter((x) => !x.startsWith('this exact policy')) };
       prompt = `${prompt}\n\nYour last reply had problems: ${problems.join('; ')}. Reply again in full.`;
     }
     throw new Error('unreachable');
@@ -180,15 +187,26 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
     log(`stopped: ${stoppedEarly}`);
   }
 
+  let fresh: Record<string, Measure> | undefined;
+  if (best) {
+    const fopts = { gamesPerCell: o.gamesPerCell * 2, seed: `${seed}:fresh` };
+    fresh = { 'your best policy': measure(g, policyChooser(best.policy, menu, seed), fopts), 'random play': measure(g, randomChooser(seed), fopts) };
+    if (g.careful) fresh['simple rule of thumb'] = measure(g, null, fopts);
+    for (const [k, m] of Object.entries(fresh)) log(`fresh deals, ${k}: ${fmt(m.score)} ${JSON.stringify(m.table)}`);
+  }
+  const freshText = fresh
+    ? `CHECK ON FRESH DEALS (${o.gamesPerCell * 2} games per line, deals you never saw):\n` + Object.entries(fresh).map(([k, m]) => `  ${k}: ${fmt(m.score)}`).join('\n')
+    : '';
+
   let explanation = '';
   if (best && !stoppedEarly) {
     const reply = await ask({
       job: 'tested.explain',
       system: SYSTEM,
       prompt: [
-        'RULES', g.rules, '', 'YOUR BEST NOTES', best.notes, '', 'HOW THEY TESTED', testText(best), '', 'BARS', barText, '',
+        'RULES', g.rules, '', 'YOUR BEST NOTES', best.notes, '', 'HOW THEY TESTED', testText(best), '', 'BARS', barText, '', freshText, '',
         'Explain your strategy for this game in plain English to someone who has never played it, in under 200 words.',
-        'Only say something works if the tests support it; say which ideas are untested. Say how it compares with the bars.',
+        'Only say something works if the tests support it; say which ideas are untested. Say how it compares with the bars, using the fresh-deal check where it differs.',
         g.explainHint ?? 'Say what result you expect between two players who both play perfectly.',
       ].join('\n'),
       maxTokens: 4000,
@@ -199,6 +217,6 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
   return {
     game: g.name, model: o.model.model, runId: o.runId, bars, rounds,
     bestRound: best?.round ?? -1, bestNotes: best?.notes ?? '', bestPolicy: best?.policy ?? { rules: [] }, bestTest: best?.test ?? null,
-    explanation, usd: spent, stoppedEarly,
+    fresh, explanation, usd: spent, stoppedEarly,
   };
 }

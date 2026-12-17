@@ -138,9 +138,17 @@ export interface RuleTest {
   /** Score with the rule minus score without it, on the same deals. */
   effect: number;
 }
+export interface PairTest {
+  a: number;
+  b: number;
+  /** Score with both rules minus score without either, on the same deals. */
+  effect: number;
+}
 export interface PolicyTest {
   full: Measure;
   rules: RuleTest[];
+  /** Pairs of rules that only show their worth together (dropping both costs clearly more than dropping each alone). */
+  pairs?: PairTest[];
 }
 
 export function testPolicy(game: LearnGame, menu: FeatureMenu, p: Policy, opts: { gamesPerCell: number; seed: string }): PolicyTest {
@@ -149,7 +157,14 @@ export function testPolicy(game: LearnGame, menu: FeatureMenu, p: Policy, opts: 
     const without = measure(game, policyChooser({ rules: p.rules.filter((_, j) => j !== i) }, menu, opts.seed), opts);
     return { rule, effect: full.score - without.score };
   });
-  return { full, rules };
+  const pairs: PairTest[] = [];
+  for (let a = 0; a < p.rules.length; a++)
+    for (let b = a + 1; b < p.rules.length; b++) {
+      const without = measure(game, policyChooser({ rules: p.rules.filter((_, j) => j !== a && j !== b) }, menu, opts.seed), opts);
+      const effect = full.score - without.score;
+      if (effect > rules[a].effect + rules[b].effect + 0.02) pairs.push({ a, b, effect });
+    }
+  return { full, rules, pairs };
 }
 
 /** Random play in the model's seat, a measure of the floor (chooser that ignores everything). */

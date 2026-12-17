@@ -115,6 +115,7 @@ function testedMarkdown(r: TestedReport): string {
     '',
     ...Object.entries(r.bars).map(([k, m]) => `- ${k}: ${f(m.score)} (${Object.entries(m.table).map(([a, b]) => `${a} ${f(b)}`).join('; ')})`),
     '',
+    ...(r.fresh ? ['## Check on fresh deals', '', ...Object.entries(r.fresh).map(([k, m]) => `- ${k}: ${f(m.score)} (${Object.entries(m.table).map(([a, b]) => `${a} ${f(b)}`).join('; ')})`), ''] : []),
     '| Round | Policy score | Rules (effect of each) | Kept |',
     '| --- | --- | --- | --- |',
     ...r.rounds.map((x) => `| ${x.round} | ${x.test ? f(x.test.full.score) : 'failed'} | ${x.test ? x.test.rules.map((t) => `${t.rule.prefer} ${t.rule.want} ${t.effect >= 0 ? '+' : ''}${f(t.effect)}`).join('; ') : x.problems.join('; ')} | ${x.kept ? 'kept' : 'rejected'} |`),
