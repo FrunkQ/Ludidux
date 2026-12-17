@@ -1,0 +1,20 @@
+body.wide main { max-width: 80rem; }
+.panel { border: 1px solid #8885; border-radius: 8px; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+.panel h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+.panel .muted, .muted { opacity: 0.7; font-size: 0.9rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.35rem 0; }
+.row label { display: inline-flex; gap: 0.3rem; align-items: center; }
+.pockets { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.6rem; }
+.pocket { border: 1px dashed #8888; border-radius: 6px; padding: 0.3rem; cursor: pointer; background: none; color: inherit; font: inherit; text-align: center; }
+.pocket.filled { border-style: solid; }
+.pocket.textonly { border-color: #c90; }
+.pocket.sel { outline: 3px solid #39f; }
+.pocket .art { aspect-ratio: 63 / 88; display: grid; place-items: center; overflow: hidden; background: #8881; border-radius: 4px; }
+.pocket .art img, .pocket .art svg { max-width: 100%; max-height: 100%; }
+.pocket .cap { font-size: 0.78rem; margin-top: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.detail { display: grid; grid-template-columns: 14rem 1fr; gap: 1rem; }
+.detail .art img, .detail .art svg { width: 100%; }
+.detail label { display: grid; gap: 0.15rem; margin-bottom: 0.4rem; font-size: 0.9rem; }
+.detail input, .detail textarea, .detail select { font: inherit; }
+.problems li { color: #c33; }
+.pill { display: inline-block; padding: 0 0.5rem; border-radius: 1rem; font-size: 0.8rem; background: #8883; }

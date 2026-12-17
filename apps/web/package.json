@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@ludidux/core": "0.1.0",
+    "@ludidux/intake": "0.1.0",
     "@ludidux/referee": "0.1.0",
     "@ludidux/shell": "0.1.0",
     "@ludidux/workbench": "0.1.0",
