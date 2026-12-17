@@ -34,6 +34,19 @@ best policy is rechecked on fresh deals. About two model calls a round.
 - Notes improved but still hold false claims (e.g. "not tested" for rules that were tested; a misread of the sixth-card rule).
 - Sonnet recognised the row game by name, so some of its advice may be memory.
 
+## 3. Self-play and blind search (17 Dec afternoon, about $0.07)
+
+- Blind search control (`evolve.ts`, no model, free): line-loses 0.54, row game 0.57 on fresh deals.
+- League (`--league`): opponents are the model's own earlier kept policies plus the fixed opponents; a new policy must
+  win by 0.01. Plain self-play first kept ties and threw away better policies; mixing in fixed opponents fixed that.
+- Haiku did not explore (resubmitted the same policy, never tried some facts). After repeats were refused and the
+  prompt listed untried facts and its weakest line, Haiku found centre first + opposite the opponent's last mark in
+  the line-loses game: 0.500 going first vs perfect play (the maximum), 0.691 overall on fresh deals (hand-written
+  answer 0.683). One run only.
+- Row game: still level with the rule of thumb (0.637 vs 0.645 fresh); every round landed within 0.634-0.641, so the
+  fact menu is probably the limit (no fact for unseen cards that could slip into a gap).
+- Notes still mislabel tested ideas as untested and compare scores against different opponents.
+
 ## Next ideas
 
 Compare policies by the moves they make (catch cosmetic repeats); weight the weakest match-up; test a dropped idea

@@ -69,6 +69,11 @@ const SYSTEM = [
 ].join('\n');
 
 const fmt = (x: number) => x.toFixed(3);
+/** Same rules in the same order, ignoring which note each rule cites. */
+const sameRules = (a: Policy, b: Policy) => {
+  const key = (p: Policy) => JSON.stringify((p.rules ?? []).map((r) => [r.prefer, r.want, (r.if ?? []).map((c) => [c.feature, c.min ?? null, c.max ?? null])]));
+  return key(a) === key(b);
+};
 const effectWord = (e: number) => (e > 0.01 ? 'HELPS' : e < -0.01 ? 'HURTS' : 'no measurable effect');
 
 export async function learnTested(o: TestedOptions): Promise<TestedReport> {
@@ -200,7 +205,7 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
         problems = [`the policy is not valid JSON (${(e as Error).message})`];
       }
       if (!notes) problems.push('no ```notes block');
-      const same = !problems.length ? history.find((h) => JSON.stringify(h.policy) === JSON.stringify(policy)) : undefined;
+      const same = !problems.length ? history.find((h) => sameRules(h.policy, policy)) : undefined;
       if (same) problems.push(`this exact policy was already tested in round ${same.round} (score ${same.test ? fmt(same.test.full.score) : 'failed'}); change at least one rule`);
       if (!problems.length) return { notes, policy, problems };
       if (attempt === 1) return { notes, policy: { rules: [] }, problems };
