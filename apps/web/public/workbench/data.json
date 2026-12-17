@@ -7152,11 +7152,14 @@
         "heldbackPassed": 4,
         "heldbackFailed": 0,
         "modelCalls": 7,
+        "v2.fidelityGames": 30,
+        "v2.fidelityAgreed": 30,
         "v1.fidelityGames": 30,
         "v1.fidelityAgreed": 30
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -8203,10 +8206,13 @@
         "fidelityAgreed": 30,
         "heldbackPassed": 0,
         "heldbackFailed": 4,
-        "modelCalls": 5
+        "modelCalls": 5,
+        "v2.fidelityGames": 30,
+        "v2.fidelityAgreed": 30
        },
        "findings": [
-        "Measured on 17 December 2026, after the run: the run stopped before its own measures."
+        "Measured on 17 December 2026, after the run: the run stopped before its own measures.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -8757,11 +8763,14 @@
         "heldbackPassed": 4,
         "heldbackFailed": 0,
         "modelCalls": 6,
+        "v2.fidelityGames": 30,
+        "v2.fidelityAgreed": 30,
         "v1.fidelityGames": 30,
         "v1.fidelityAgreed": 30
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -9409,11 +9418,14 @@
         "heldbackPassed": 4,
         "heldbackFailed": 0,
         "modelCalls": 6,
+        "v2.fidelityGames": 30,
+        "v2.fidelityAgreed": 30,
         "v1.fidelityGames": 30,
         "v1.fidelityAgreed": 30
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -11130,13 +11142,27 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 0.9986908852888234,
         "gin-gin-200.gameAgreement": 0.95,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 7,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 10,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 10,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -11145,7 +11171,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -11481,17 +11508,32 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 1,
         "gin-greedy-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 1,
         "gin-gin-200.gameAgreement": 1,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 0.995,
-        "modelCalls": 5
+        "gin-knocky-200.gameAgreementWithLongRuns": 0.995,
+        "modelCalls": 5,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 10,
+        "v2.gin-greedy-200.transitionAccuracy": 1,
+        "v2.gin-greedy-200.gameAgreement": 1,
+        "v2.gin-gin-200.transitionAccuracy": 1,
+        "v2.gin-gin-200.gameAgreement": 1,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 0.995
        },
        "findings": [
         "Measured on 17 December 2026, after the run: the run stopped before its own measures.",
-        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged)."
+        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged).",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -11995,13 +12037,27 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 1,
         "gin-greedy-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 0.99,
+        "gin-random-200.gameAgreementWithLongRuns": 0.99,
         "gin-gin-200.transitionAccuracy": 1,
         "gin-gin-200.gameAgreement": 1,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 6,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 9,
+        "v2.gin-greedy-200.transitionAccuracy": 1,
+        "v2.gin-greedy-200.gameAgreement": 1,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 0.99,
+        "v2.gin-gin-200.transitionAccuracy": 1,
+        "v2.gin-gin-200.gameAgreement": 1,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 5,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -12011,7 +12067,8 @@
        },
        "findings": [
         "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
-        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged)."
+        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged).",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -12565,15 +12622,29 @@
         "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 1,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
-        "gin-knocky-200.transitionAccuracy": 1,
-        "gin-knocky-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 0.9986908852888234,
         "gin-gin-200.gameAgreement": 0.95,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 6,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 10,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 10,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -12582,7 +12653,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -13050,13 +13122,27 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
-        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
-        "gin-gin-200.gameAgreement": 0.95,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 5,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 10,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 10,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -13065,7 +13151,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -13599,13 +13686,27 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 0.9986908852888234,
         "gin-gin-200.gameAgreement": 0.95,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 5,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 10,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 10,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -13614,7 +13715,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -14141,13 +14243,27 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 1,
         "gin-greedy-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 1,
         "gin-gin-200.gameAgreement": 1,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 0.99,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 0.99,
+        "gin-random-200.gameAgreementWithLongRuns": 0.99,
         "modelCalls": 6,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 9,
+        "v2.gin-greedy-200.transitionAccuracy": 1,
+        "v2.gin-greedy-200.gameAgreement": 1,
+        "v2.gin-gin-200.transitionAccuracy": 1,
+        "v2.gin-gin-200.gameAgreement": 1,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 0.99,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 9,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -14157,7 +14273,8 @@
        },
        "findings": [
         "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
-        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged)."
+        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged).",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -14727,13 +14844,27 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 1,
-        "gin-knocky-200.transitionAccuracy": 1,
-        "gin-knocky-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 0.9986908852888234,
         "gin-gin-200.gameAgreement": 0.95,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 6,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 8,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 8,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -14742,7 +14873,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -15322,18 +15454,32 @@
        "pass": false,
        "metrics": {
         "fidelityGames": 10,
-        "fidelityAgreed": 5,
+        "fidelityAgreed": 9,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.945,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 0.98,
-        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
-        "gin-gin-200.gameAgreement": 0.935,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.965,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 0.96,
+        "gin-knocky-200.gameAgreementWithLongRuns": 0.96,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 0.98,
+        "gin-random-200.gameAgreementWithLongRuns": 0.98,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.935,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.985,
         "modelCalls": 9,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 5,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.945,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 0.98,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.935,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 0.96,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 5,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -15342,7 +15488,8 @@
         "v1.gin-knocky-200.gameAgreement": 0.96
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -15866,21 +16013,35 @@
      "gates": [
       {
        "gate": "measures",
-       "pass": false,
+       "pass": true,
        "metrics": {
         "fidelityGames": 10,
-        "fidelityAgreed": 6,
+        "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 1,
         "gin-greedy-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 1,
         "gin-gin-200.gameAgreement": 1,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 6,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 6,
+        "v2.gin-greedy-200.transitionAccuracy": 1,
+        "v2.gin-greedy-200.gameAgreement": 1,
+        "v2.gin-gin-200.transitionAccuracy": 1,
+        "v2.gin-gin-200.gameAgreement": 1,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 6,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -15890,7 +16051,8 @@
        },
        "findings": [
         "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
-        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged)."
+        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged).",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -16416,13 +16578,27 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
-        "gin-knocky-200.transitionAccuracy": 1,
-        "gin-knocky-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 0.9986908852888234,
         "gin-gin-200.gameAgreement": 0.95,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 9,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 10,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 6,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -16431,7 +16607,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -16905,13 +17082,27 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 0.9986908852888234,
         "gin-gin-200.gameAgreement": 0.95,
-        "gin-knocky-200.transitionAccuracy": 1,
-        "gin-knocky-200.gameAgreement": 1,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 7,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 10,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 10,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -16920,7 +17111,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -17307,21 +17499,35 @@
      "gates": [
       {
        "gate": "measures",
-       "pass": false,
+       "pass": true,
        "metrics": {
         "fidelityGames": 10,
-        "fidelityAgreed": 6,
+        "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 0.9986908852888234,
         "gin-gin-200.gameAgreement": 0.95,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 6,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 6,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 6,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -17330,7 +17536,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -17783,21 +17990,35 @@
      "gates": [
       {
        "gate": "measures",
-       "pass": false,
+       "pass": true,
        "metrics": {
         "fidelityGames": 10,
-        "fidelityAgreed": 6,
+        "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 0.9986908852888234,
         "gin-gin-200.gameAgreement": 0.95,
-        "gin-knocky-200.transitionAccuracy": 1,
-        "gin-knocky-200.gameAgreement": 1,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 6,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 6,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 6,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -17806,7 +18027,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -18736,13 +18958,27 @@
         "heldbackFailed": 0,
         "gin-greedy-200.transitionAccuracy": 0.9944847995695454,
         "gin-greedy-200.gameAgreement": 0.815,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.815,
         "gin-gin-200.transitionAccuracy": 0.9865815742104402,
         "gin-gin-200.gameAgreement": 0.48,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 1,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.48,
         "gin-knocky-200.transitionAccuracy": 0.9999526268416316,
         "gin-knocky-200.gameAgreement": 0.995,
+        "gin-knocky-200.gameAgreementWithLongRuns": 0.995,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 7,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 0,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9944847995695454,
+        "v2.gin-greedy-200.gameAgreement": 0.815,
+        "v2.gin-gin-200.transitionAccuracy": 0.9865815742104402,
+        "v2.gin-gin-200.gameAgreement": 0.48,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-knocky-200.transitionAccuracy": 0.9999526268416316,
+        "v2.gin-knocky-200.gameAgreement": 0.995,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 0,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -18751,7 +18987,8 @@
         "v1.gin-knocky-200.gameAgreement": 0.995
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -19267,21 +19504,35 @@
      "gates": [
       {
        "gate": "measures",
-       "pass": false,
+       "pass": true,
        "metrics": {
         "fidelityGames": 10,
-        "fidelityAgreed": 6,
+        "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 1,
         "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
         "gin-greedy-200.gameAgreement": 0.98,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
         "gin-gin-200.transitionAccuracy": 0.9986908852888234,
         "gin-gin-200.gameAgreement": 0.95,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 9,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 6,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "v2.gin-greedy-200.gameAgreement": 0.98,
+        "v2.gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "v2.gin-gin-200.gameAgreement": 0.95,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 6,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -19290,7 +19541,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -19780,18 +20032,32 @@
        "pass": false,
        "metrics": {
         "fidelityGames": 10,
-        "fidelityAgreed": 6,
+        "fidelityAgreed": 10,
         "heldbackPassed": 1,
         "heldbackFailed": 1,
         "gin-greedy-200.transitionAccuracy": 0.9987893462469734,
         "gin-greedy-200.gameAgreement": 0.97,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.99,
         "gin-gin-200.transitionAccuracy": 0.9684176075928653,
         "gin-gin-200.gameAgreement": 0.425,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.43,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
         "modelCalls": 7,
+        "v2.fidelityGames": 10,
+        "v2.fidelityAgreed": 6,
+        "v2.gin-greedy-200.transitionAccuracy": 0.9987893462469734,
+        "v2.gin-greedy-200.gameAgreement": 0.97,
+        "v2.gin-gin-200.transitionAccuracy": 0.9684176075928653,
+        "v2.gin-gin-200.gameAgreement": 0.425,
+        "v2.gin-random-200.transitionAccuracy": 1,
+        "v2.gin-random-200.gameAgreement": 1,
+        "v2.gin-knocky-200.transitionAccuracy": 1,
+        "v2.gin-knocky-200.gameAgreement": 1,
         "v1.fidelityGames": 10,
         "v1.fidelityAgreed": 6,
         "v1.gin-random-200.transitionAccuracy": 1,
@@ -19800,7 +20066,8 @@
         "v1.gin-knocky-200.gameAgreement": 1
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -20542,11 +20809,14 @@
         "heldbackPassed": 2,
         "heldbackFailed": 0,
         "modelCalls": 8,
+        "v2.fidelityGames": 30,
+        "v2.fidelityAgreed": 30,
         "v1.fidelityGames": 30,
         "v1.fidelityAgreed": 30
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -20935,11 +21205,14 @@
         "heldbackPassed": 2,
         "heldbackFailed": 0,
         "modelCalls": 7,
+        "v2.fidelityGames": 30,
+        "v2.fidelityAgreed": 30,
         "v1.fidelityGames": 30,
         "v1.fidelityAgreed": 30
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
@@ -21382,11 +21655,14 @@
         "heldbackPassed": 2,
         "heldbackFailed": 0,
         "modelCalls": 6,
+        "v2.fidelityGames": 30,
+        "v2.fidelityAgreed": 30,
         "v1.fidelityGames": 30,
         "v1.fidelityAgreed": 30
        },
        "findings": [
-        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Rescored again on 17 December 2026: fidelity leaves out bookkeeping counters, and games that differ only by offering runs longer than five cards are also counted apart. v2 values are from the rescore before this one."
        ]
       }
      ],
