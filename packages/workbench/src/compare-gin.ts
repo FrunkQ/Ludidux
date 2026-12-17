@@ -75,6 +75,11 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
       const s = sc.session;
       let ok = true;
       let legacyOnly = false;
+      // The knock, followed from the recorded game: a pack may keep it under any name or form.
+      let knocker: number | null = null;
+      let knockerDone = false;
+      const laid: number[][] = [];
+      const laidOff: number[] = [];
       for (const st of g.steps) {
         if ('chance' in st) continue;
         const seat = `s${st.p + 1}`;
@@ -94,13 +99,10 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
           const hand = s.state.zones[`hand@${seat}`].items.map((id) => indexOf(s.state.components[id].slot));
           const up = s.state.zones.upcard.items.map((id) => indexOf(s.state.components[id].slot));
           const h11 = hand.length === 11 ? hand : [...hand, ...up];
-          const knocker = s.state.vars.knocker as string | null;
           const legacyLayoffs = () => {
-            if (p?.label !== 'lay-off' || !knocker) return false;
-            const ix = (id: string) => indexOf(s.state.components[id].slot);
-            const melds = ((s.state.vars[`laid@${knocker}`] ?? []) as string[][]).map((m) => m.map(ix));
-            const prev = ((s.state.vars.laidOff ?? []) as string[]).map(ix);
-            const old = new Set(rummy.layoffsLegacy(melds, prev));
+            // Only while laying off: after a knock that is not gin, and only single cards differ.
+            if (knocker === null || !knockerDone || st.p === knocker || laid.flat().length >= 10 || !diff.every((x) => x.length === 2)) return false;
+            const old = new Set(rummy.layoffsLegacy(laid, laidOff));
             const expect = ['Pass', ...hand.filter((c) => old.has(c)).map(slotOf)].sort();
             return JSON.stringify(expect) === JSON.stringify(theirs);
           };
@@ -118,13 +120,17 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
           break;
         }
         s.answer({ seat, prompt: p.id, choice: pick });
+        const act = canonOS(st.a);
+        if (act === 'Knock') knocker = st.p;
+        else if (knocker === st.p && act === 'Pass') knockerDone = true;
+        else if (knocker === st.p && act.length > 2) laid.push(tokens(act).map(indexOf));
+        else if (knocker !== null && st.p !== knocker && act.length === 2) laidOff.push(indexOf(act));
       }
       const pts = [s.state.counters['points@s1'] ?? 0, s.state.counters['points@s2'] ?? 0];
       let endOk = !!s.state.result && pts[0] === g.returns[0] && pts[1] === g.returns[1];
       // OpenSpiel 2.0.2 scores equal deadwood after a knock as 0 to 0; current OpenSpiel and the
       // usual rules make it an undercut (the other player scores the 25 bonus).
-      const knocker = s.state.vars.knocker as string | null;
-      if (!endOk && s.state.result && knocker && g.returns[0] === 0 && g.returns[1] === 0 && pts[knocker === 's1' ? 0 : 1] === -25) {
+      if (!endOk && s.state.result && knocker !== null && g.returns[0] === 0 && g.returns[1] === 0 && pts[knocker] === -25) {
         endOk = true;
         legacyOnly = true;
       }
