@@ -6,10 +6,13 @@
 
 import type { Json } from '@ludidux/graph';
 import type { CompView, HiddenView, Prompt, SeatView, ZoneView } from '@ludidux/core';
+import { arrangeable, enableDrag, type HandArranger } from './hand.js';
 import { cardBackSvg, cardFaceSvg, cardName, deckIndex, isStandardCardSlot, isStandardCardType } from './cards.js';
 
 /** The pack being drawn (set by renderView; rendering is synchronous). */
 let packId = '';
+/** Who is looking (set by renderView). */
+let viewerId = '';
 const standard = (c: CompView | HiddenView) => isStandardCardType(packId, c.type) && ('hidden' in c || isStandardCardSlot(c.slot));
 function svgIn(el: HTMLElement, svg: string): HTMLElement {
   el.innerHTML = svg;
@@ -27,6 +30,10 @@ export interface RenderOptions {
   large?: boolean;
   /** A suggested answer to mark (from a hint bot running on the device). */
   hint?: { prompt: string; choice: Json } | null;
+  /** Lets the viewer drag and sort their own hand (display only; the game never sees it). */
+  arrange?: HandArranger;
+  /** Fold the other players' areas away behind a toggle (a seat screen; the table already shows them). */
+  others?: { open: boolean; onToggle: (open: boolean) => void };
 }
 
 /** Choice controls carry their answer, so hints and tests can find them. */
@@ -115,10 +122,36 @@ function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: M
       if (extra.length) el.querySelector('.slot')?.append(` /${extra.join(',')}`);
       body.append(el);
     }
-  } else for (const item of z.items) body.append(componentEl(item, legal, o));
+  } else if (o.arrange && arrangeable(z, viewerId)) return handEl(id, z, title, legal, legalZones, o, o.arrange);
+  else for (const item of z.items) body.append(componentEl(item, legal, o));
   const zoneChoice = legalZones.get(id);
   const head = h('div', { class: 'zone-head' }, h('span', {}, title), h('span', { class: 'count' }, String(z.count)));
   const el = h('section', { class: `zone${zoneChoice ? ' legal' : ''}`, 'aria-label': `${title}, ${z.count} items` }, head, body);
+  if (zoneChoice) {
+    const btn = h('button', answerAttrs(zoneChoice, id, o, 'choice zone-choice'), `choose ${z.name}`);
+    btn.onclick = () => o.onChoose?.(zoneChoice, id);
+    head.append(btn);
+  }
+  return el;
+}
+
+/** The viewer's own hand, in their own arrangement: groups they can drag cards between, and a sort button. */
+function handEl(id: string, z: ZoneView, title: string, legal: Map<string, Pick>, legalZones: Map<string, Prompt>, o: RenderOptions, arranger: HandArranger): HTMLElement {
+  const items = z.items!;
+  const lay = arranger.layout(id, items);
+  const body = h('div', { class: `zone-items hand shape-${z.shape}`, 'aria-label': `${title}, drag cards to arrange them` });
+  lay.groups.forEach((g, i) => {
+    const group = h('div', { class: 'hand-group', 'data-group': String(i) });
+    for (const c of g) group.append(h('span', { class: 'hand-card', 'data-comp': c.id }, componentEl(c, legal, o)));
+    body.append(group);
+  });
+  body.append(h('div', { class: 'hand-new', 'aria-hidden': 'true' }, 'new group'));
+  enableDrag(body, id, items, arranger);
+  const sort = h('button', { class: 'hand-sort', title: `Sorted: ${lay.current}. Press for ${lay.next}.`, 'aria-label': `Sort hand, now ${lay.current}, next ${lay.next}` }, `⇅ ${lay.current}`);
+  sort.onclick = () => arranger.cycleSort(id, items);
+  const head = h('div', { class: 'zone-head' }, h('span', {}, title), sort, h('span', { class: 'count' }, String(z.count)));
+  const zoneChoice = legalZones.get(id);
+  const el = h('section', { class: `zone own-hand${zoneChoice ? ' legal' : ''}`, 'aria-label': `${title}, ${z.count} items` }, head, body);
   if (zoneChoice) {
     const btn = h('button', answerAttrs(zoneChoice, id, o, 'choice zone-choice'), `choose ${z.name}`);
     btn.onclick = () => o.onChoose?.(zoneChoice, id);
@@ -151,6 +184,7 @@ function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
 /** Render one viewer's view: a seat device, a spectator, or the table. */
 export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
   packId = view.pack;
+  viewerId = view.viewer;
   const legal = new Map<string, Pick>();
   const legalZones = new Map<string, Prompt>();
   for (const p of view.prompts) {
@@ -183,17 +217,24 @@ export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
   if (view.prompts.length) root.append(...view.prompts.map((p) => promptEl(p, view, o)));
   if (own.length) root.append(h('div', { class: 'area own' }, ...own.map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));
   root.append(h('div', { class: 'area shared' }, ...shared.map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));
-  root.append(
-    h('div', { class: 'area others' }, ...others.map((seat) => {
-      const zs = entries.filter(([, z]) => z.owner === seat);
-      const st = view.status[seat];
-      return h(
-        'section',
-        { class: `seat-area${st === 'out' ? ' out' : ''}`, style: o.colours?.[seat] ? `--seat:${o.colours[seat]}` : '' },
-        h('div', { class: 'zone-head' }, h('span', {}, seatName(seat, o)), h('span', { class: 'count' }, st)),
-        ...zs.map(([id, z]) => zoneEl(id, z, legal, legalZones, o)),
-      );
-    })),
-  );
+  const seatAreas = others.map((seat) => {
+    const zs = entries.filter(([, z]) => z.owner === seat);
+    const st = view.status[seat];
+    return h(
+      'section',
+      { class: `seat-area${st === 'out' ? ' out' : ''}`, style: o.colours?.[seat] ? `--seat:${o.colours[seat]}` : '' },
+      h('div', { class: 'zone-head' }, h('span', {}, seatName(seat, o)), h('span', { class: 'count' }, st)),
+      ...zs.map(([id, z]) => zoneEl(id, z, legal, legalZones, o)),
+    );
+  });
+  const othersArea = h('div', { class: 'area others' }, ...seatAreas);
+  if (o.others && others.length && view.viewer !== 'table') {
+    // A seat screen: the table shows everyone, so other players fold away unless asked for.
+    const fold = h('details', { class: 'others-fold' }, h('summary', {}, `Other players (${others.map((s) => seatName(s, o)).join(', ')})`), othersArea);
+    fold.open = o.others.open;
+    const toggle = o.others.onToggle;
+    fold.addEventListener('toggle', () => toggle(fold.open));
+    root.append(fold);
+  } else root.append(othersArea);
   return root;
 }

@@ -9,6 +9,7 @@ import { packs } from '../../../packs/registry.js';
 import { ChoiceNavigator, gamepadPlugin, keyboardPlugin } from './ui/input.js';
 import { forgetGame, keepAwake, loadGame, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
+import { HandArranger } from './ui/hand.js';
 import { registerStandardDecks } from './ui/cards.js';
 
 registerStandardDecks(Object.values(packs));
@@ -36,6 +37,7 @@ function fillSeats() {
 
 function start(session?: Session) {
   for (const c of clients) c.close();
+  for (const k of Object.keys(arrangers)) delete arrangers[k];
   const pack = packs[packSel.value];
   const game = session ?? new Session(pack, `mockup-${Date.now()}`, Number(seatsSel.value));
   host = new TableHost(game, { persist: (f) => void saveGame(SAVE_KEY, f) });
@@ -60,7 +62,19 @@ function viewsAt(index: number) {
   return s;
 }
 
+// Each mock phone arranges its own hand, as a real phone would; other players fold away like on a phone.
+const arrangers: Record<string, HandArranger> = {};
+const othersOpen: Record<string, boolean> = {};
+function arrangerFor(seat: string): HandArranger {
+  if (!arrangers[seat]) {
+    arrangers[seat] = new HandArranger();
+    arrangers[seat].onChange = render;
+  }
+  return arrangers[seat];
+}
+
 function render() {
+  if (Object.values(arrangers).some((a) => a.dragging)) return;
   const total = host.session.history.length;
   timeline.max = String(total);
   if (scrub === null) timeline.value = String(total);
@@ -76,7 +90,12 @@ function render() {
       { class: `frame phone-frame${seat === focusSeat ? ' focused' : ''}`, 'data-seat': seat },
       h('h2', {}, `${names[seat]} (${seat})`),
       c.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, c.lastRejection) : null,
-      renderView(v, { names, onChoose: past ? undefined : (p, choice) => c.answer(p.id, choice) }),
+      renderView(v, {
+        names,
+        onChoose: past ? undefined : (p, choice) => c.answer(p.id, choice),
+        arrange: arrangerFor(seat),
+        others: { open: othersOpen[seat] ?? false, onToggle: (open) => (othersOpen[seat] = open) },
+      }),
     );
     frame.addEventListener('focusin', () => (focusSeat = seat));
     frames.push(frame);

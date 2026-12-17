@@ -14,6 +14,7 @@ import { ChoiceNavigator, detectCapabilities, gamepadPlugin, keyboardPlugin, sca
 import { keepAwake } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
 import { registerStandardDecks } from './ui/cards.js';
+import { HandArranger } from './ui/hand.js';
 
 registerStandardDecks(Object.values(packs));
 
@@ -22,6 +23,7 @@ const NAME_KEY = 'ludidux.player.name';
 const LARGE_KEY = 'ludidux.player.large';
 const SCAN_KEY = 'ludidux.player.scan';
 const COLOUR_KEY = 'ludidux.player.colour';
+const OTHERS_KEY = 'ludidux.player.showOthers';
 // Players keep their own colour in every game. Names go with colours so no one relies on colour alone.
 const COLOURS: [string, string][] = [['red', '#d64545'], ['blue', '#3b6fd8'], ['green', '#2f9e4f'], ['yellow', '#e0b020'], ['purple', '#8a4fd0'], ['orange', '#e07a20'], ['teal', '#1f9e9e'], ['pink', '#d955a0']];
 const app = document.getElementById('app')!;
@@ -122,6 +124,10 @@ function join(code: string, name: string) {
   let hint: { prompt: string; choice: Json } | null = null;
   let hintNote = '';
   let runtime: Runtime | null = null;
+  // The player's own hand arrangement: kept on this device only (per tab, so it survives a reload).
+  const arranger = new HandArranger(sessionStorage);
+  arranger.onChange = () => render();
+  let showOthers = localStorage.getItem(OTHERS_KEY) === '1';
 
   // The phone runs the same Core as the table, on its sealed state: a filled-in
   // guess at what it cannot see. A quick look-ahead bot suggests a move.
@@ -152,7 +158,10 @@ function join(code: string, name: string) {
   let stopScan = scanning ? scanPlugin().start(dispatch) : null;
 
   function render() {
+    // Mid-drag the hand must stay put; the drop redraws with the latest view.
+    if (arranger.dragging) return;
     const v = client.view;
+    if (client.game) arranger.setKey(`ludidux.hand.${code}.${client.game.packHash}`);
     // A hint belongs to one open prompt; drop it once that prompt is gone.
     if (hint && !v?.prompts.some((p) => p.id === hint!.prompt)) {
       hint = null;
@@ -177,7 +186,15 @@ function join(code: string, name: string) {
     if (hintBtn) hintBtn.onclick = suggest;
     if (hintBtn) head.append(hintBtn);
     const body = v
-      ? renderView(v, { names: client.names, colours: client.colours, large, hint, onChoose: (p, choice) => client.answer(p.id, choice) })
+      ? renderView(v, {
+          names: client.names,
+          colours: client.colours,
+          large,
+          hint,
+          onChoose: (p, choice) => client.answer(p.id, choice),
+          arrange: arranger,
+          others: { open: showOthers, onToggle: (open) => localStorage.setItem(OTHERS_KEY, (showOthers = open) ? '1' : '0') },
+        })
       : h('p', {}, 'Waiting for the table...');
     app.replaceChildren(head, hintNote ? h('p', { class: 'net', role: 'status' }, hintNote) : '', client.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, client.lastRejection) : '', body);
     // Buzz when it becomes this player's turn.

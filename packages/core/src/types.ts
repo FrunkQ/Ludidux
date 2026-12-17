@@ -26,6 +26,12 @@ export interface ZoneDef {
   visibility: Visibility;
   /** One instance per seat ("hand@s1"); the seat is the owner. */
   perSeat?: boolean;
+  /**
+   * The rules fix the order of this zone's items (a hand that must stay in the
+   * order dealt). Players may then not rearrange it on their own screen; by
+   * default a player can arrange their own hand however they like.
+   */
+  fixedOrder?: boolean;
   rule?: string;
 }
 

@@ -25,6 +25,8 @@ export interface ZoneView {
   shape: string;
   owner: SeatId | null;
   count: number;
+  /** The rules fix this zone's order, so its owner may not rearrange it on screen. */
+  fixedOrder?: true;
   /** Omitted when the viewer may only see the count. */
   items?: (CompView | HiddenView)[];
 }
@@ -62,6 +64,7 @@ export function view(rt: Runtime, s: GameState, viewer: Viewer, opts: { logFrom?
   const zones: Record<string, ZoneView> = {};
   for (const z of Object.values(s.zones)) {
     const zv: ZoneView = { name: z.name, shape: z.shape, owner: z.owner, count: z.items.length };
+    if (rt.zoneDefs.get(z.name)?.fixedOrder) zv.fixedOrder = true;
     // countOnly zones: other viewers get the size only (unless they know some item in it).
     const sizeOnly = z.visibility === 'countOnly' && viewer !== z.owner && !z.items.some((id) => canSee(s, viewer, id));
     if (!sizeOnly) {

@@ -71,3 +71,23 @@ body.play main { padding: 0.75rem; }
 .comp-choice + .comp-choice .comp.pcard, .comp-choice .comp.pcard { margin-left: 0; }
 .comp-choice:hover .comp.pcard { transform: translateY(-0.4rem); }
 .comp.pcard { transition: transform 0.12s; }
+/* A player's own hand: groups they drag cards between, and a sort button. */
+.hand { align-items: flex-end; gap: 0.6rem; min-height: 4.4rem; }
+.hand-group { display: flex; flex-wrap: wrap; align-items: flex-end; padding: 0.15rem; border-radius: 0.4rem; }
+.hand-group + .hand-group { background: #8881; }
+.hand-card { display: inline-flex; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; position: relative; }
+.hand-card + .hand-card { margin-left: 0.25rem; }
+.shape-set .hand-card + .hand-card:has(.pcard), .shape-row .hand-card + .hand-card:has(.pcard) { margin-left: -1.1rem; }
+.hand .comp.pcard + .comp.pcard { margin-left: 0; }
+.hand-card.lifted { opacity: 0.3; }
+.hand-card.drop-before::before { content: ''; position: absolute; left: -0.3rem; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: #4a8af4; z-index: 2; }
+.hand-group.drop-end { box-shadow: inset -3px 0 0 #4a8af4; }
+.hand-new { display: none; align-self: stretch; min-width: 3.4rem; min-height: 2.6rem; padding: 0 0.4rem; border: 2px dashed #8888; border-radius: 0.4rem; font-size: 0.7rem; opacity: 0.8; align-items: center; justify-content: center; text-align: center; }
+.hand.dragging .hand-new { display: flex; }
+.hand.dragging .hand-group { outline: 1px dashed #8886; }
+.hand-new.drop-new { border-color: #4a8af4; background: #4a8af422; }
+.hand-ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; opacity: 0.9; filter: drop-shadow(0 4px 8px #0006); }
+.hand-sort { font-size: 0.75rem; padding: 0.1rem 0.45rem; margin-left: auto; }
+.zone.own-hand .zone-head { align-items: center; }
+.others-fold { margin: 0.5rem 0; }
+.others-fold > summary { cursor: pointer; font-size: 0.85rem; opacity: 0.85; padding: 0.25rem 0; }

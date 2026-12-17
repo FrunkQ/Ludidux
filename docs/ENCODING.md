@@ -14,7 +14,7 @@ A pack is one `definePack({...})` call (see `packs/*/pack.ts`):
 | `id`, `version` | Neutral id such as `ldx.eight-ranks`. Never the game's title. |
 | `players` | `{ min, max }` |
 | `rules` | `{ id: 'R5', ref: 'Turn ¶2' }`: a pointer to the rulebook section. Never quoted text. |
-| `zones` | Every place a component can be, with a shape and a visibility. `perSeat: true` makes one per seat (`hand@s2`). |
+| `zones` | Every place a component can be, with a shape and a visibility. `perSeat: true` makes one per seat (`hand@s2`). `fixedOrder: true` when the rules fix the order of a zone's items (a hand that must stay as dealt); otherwise players may drag and sort their own hand on their own screen, which never touches game state. |
 | `components` | One row per distinct component: neutral `slot`, `type`, `count`, integer `props`, starting `zone`, optional tier-2 `effect`. |
 | `counters`, `vars` | Declared up front with bounds (counters) or initial values (vars). Nothing ad hoc. |
 | `flow` | The whole game, setup included, as blocks. |
