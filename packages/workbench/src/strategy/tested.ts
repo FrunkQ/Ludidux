@@ -167,6 +167,18 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
       parts.push('YOUR LAST NOTES', last.notes, '', 'YOUR LAST POLICY', JSON.stringify(last.policy), '', 'TEST RESULTS', testText(last), '');
       if (best && best !== last) parts.push(`Your best policy so far scored ${fmt(best.test!.full.score)} (round ${best.round}). Its notes:`, best.notes, '', 'Its test results:', testText(best), '');
       parts.push(`History of scores: ${history.map((h) => (h.test ? fmt(h.test.full.score) : 'failed') + (h.bestVsField !== undefined ? ` (best then scored ${fmt(h.bestVsField)} vs the same field)` : '')).join(', ')}`, '');
+      const tried = new Set(history.flatMap((h) => h.policy.rules.map((x) => x.prefer)));
+      const untried = Object.keys(menu.move).filter((k) => !tried.has(k));
+      if (untried.length) parts.push(`Move facts you have never tried: ${untried.join(', ')}.`);
+      const ref = best?.test ?? last.test;
+      if (ref) {
+        const bar = bars['perfect play'] ?? bars['simple rule of thumb'];
+        const gaps = Object.entries(ref.full.table)
+          .filter(([k]) => bar && bar.table[k] !== undefined)
+          .map(([k, v]) => ({ k, v, gap: bar!.table[k] - v }))
+          .sort((a, b) => b.gap - a.gap);
+        if (gaps.length && gaps[0].gap > 0.01) parts.push(`Your weakest line: ${gaps[0].k}, you score ${fmt(gaps[0].v)} where ${bar === bars['perfect play'] ? 'perfect play' : 'the rule of thumb'} scores ${fmt(bar!.table[gaps[0].k])}. Fixing it is worth more than polishing lines you already do well.`);
+      }
       parts.push('Revise. Keep rules that help, drop or change rules that hurt or do nothing, and try new ideas. Your notes must agree with the test results: do not claim anything the tests contradict.');
     } else parts.push('Write your first notes and policy from the rules alone.');
     parts.push(
@@ -189,9 +201,9 @@ export async function learnTested(o: TestedOptions): Promise<TestedReport> {
       }
       if (!notes) problems.push('no ```notes block');
       const same = !problems.length ? history.find((h) => JSON.stringify(h.policy) === JSON.stringify(policy)) : undefined;
-      if (same && attempt === 0) problems.push(`this exact policy was already tested in round ${same.round} (score ${same.test ? fmt(same.test.full.score) : 'failed'}); change at least one rule`);
+      if (same) problems.push(`this exact policy was already tested in round ${same.round} (score ${same.test ? fmt(same.test.full.score) : 'failed'}); change at least one rule`);
       if (!problems.length) return { notes, policy, problems };
-      if (attempt === 1) return { notes, policy: problems.every((x) => x.startsWith('this exact policy')) ? policy : { rules: [] }, problems: problems.filter((x) => !x.startsWith('this exact policy')) };
+      if (attempt === 1) return { notes, policy: { rules: [] }, problems };
       prompt = `${prompt}\n\nYour last reply had problems: ${problems.join('; ')}. Reply again in full.`;
     }
     throw new Error('unreachable');

@@ -85,7 +85,9 @@ describe('tested policies', () => {
   it('runs the tested loop with a fake model at no cost', async () => {
     const model = new FakeModel(() => '```notes\n1. Avoid your own line.\n```\n```json\n{"rules":[{"note":1,"prefer":"completes_my_line","want":"low"}]}\n```');
     const r = await learnTested({ game: learnGames['nine-cells-misere'], model, ledger: new Ledger('/dev/null', 1), runId: 't', rounds: 2, gamesPerCell: 5, budgetUsd: 0.1 });
-    expect(r.rounds.every((x) => x.test)).toBe(true);
+    expect(r.rounds[0].test).toBeTruthy();
+    expect(r.rounds[1].test).toBeNull(); // the fake repeats itself, and repeats are refused
+    expect(r.rounds[1].problems.join()).toMatch(/already tested/);
     expect(r.bars['perfect play'].score).toBeGreaterThan(r.bars['random play'].score);
     expect(model.calls.find((c) => c.job === 'tested.write.1.0')!.prompt).toMatch(/TEST RESULTS/);
   });
