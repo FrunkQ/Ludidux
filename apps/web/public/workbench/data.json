@@ -7151,9 +7151,13 @@
         "fidelityAgreed": 30,
         "heldbackPassed": 4,
         "heldbackFailed": 0,
-        "modelCalls": 7
+        "modelCalls": 7,
+        "v1.fidelityGames": 30,
+        "v1.fidelityAgreed": 30
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -8186,6 +8190,27 @@
       }
      ],
      "jobs": []
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 30,
+        "fidelityAgreed": 30,
+        "heldbackPassed": 0,
+        "heldbackFailed": 4,
+        "modelCalls": 5
+       },
+       "findings": [
+        "Measured on 17 December 2026, after the run: the run stopped before its own measures."
+       ]
+      }
+     ],
+     "jobs": []
     }
    ],
    "findings": [],
@@ -8731,9 +8756,13 @@
         "fidelityAgreed": 30,
         "heldbackPassed": 4,
         "heldbackFailed": 0,
-        "modelCalls": 6
+        "modelCalls": 6,
+        "v1.fidelityGames": 30,
+        "v1.fidelityAgreed": 30
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -9379,9 +9408,13 @@
         "fidelityAgreed": 30,
         "heldbackPassed": 4,
         "heldbackFailed": 0,
-        "modelCalls": 6
+        "modelCalls": 6,
+        "v1.fidelityGames": 30,
+        "v1.fidelityAgreed": 30
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -11095,13 +11128,25 @@
         "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 7
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "modelCalls": 7,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 10,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -11421,6 +11466,36 @@
        "stop": "end_turn"
       }
      ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": true,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 2,
+        "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 1,
+        "gin-greedy-200.gameAgreement": 1,
+        "gin-gin-200.transitionAccuracy": 1,
+        "gin-gin-200.gameAgreement": 1,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 0.995,
+        "modelCalls": 5
+       },
+       "findings": [
+        "Measured on 17 December 2026, after the run: the run stopped before its own measures.",
+        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged)."
+       ]
+      }
+     ],
+     "jobs": []
     }
    ],
    "findings": [],
@@ -11915,16 +11990,29 @@
        "pass": false,
        "metrics": {
         "fidelityGames": 10,
-        "fidelityAgreed": 5,
+        "fidelityAgreed": 9,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 1,
+        "gin-greedy-200.gameAgreement": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 0.99,
+        "gin-gin-200.transitionAccuracy": 1,
+        "gin-gin-200.gameAgreement": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 6
+        "modelCalls": 6,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 5,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 0.99,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged)."
+       ]
       }
      ],
      "jobs": []
@@ -12479,11 +12567,23 @@
         "heldbackFailed": 0,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 6
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
+        "modelCalls": 6,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 10,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -12948,13 +13048,25 @@
         "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 5
+        "modelCalls": 5,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 10,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -13485,13 +13597,25 @@
         "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 5
+        "modelCalls": 5,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 10,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -14015,13 +14139,26 @@
         "fidelityAgreed": 9,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 1,
+        "gin-greedy-200.gameAgreement": 1,
+        "gin-gin-200.transitionAccuracy": 1,
+        "gin-gin-200.gameAgreement": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 0.99,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 6
+        "modelCalls": 6,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 9,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 0.99,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged)."
+       ]
       }
      ],
      "jobs": []
@@ -14588,13 +14725,25 @@
         "fidelityAgreed": 8,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 6
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
+        "modelCalls": 6,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 8,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -15176,13 +15325,25 @@
         "fidelityAgreed": 5,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.945,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 0.98,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.935,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 0.96,
-        "modelCalls": 9
+        "modelCalls": 9,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 5,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 0.98,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 0.96
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -15711,13 +15872,26 @@
         "fidelityAgreed": 6,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 1,
+        "gin-greedy-200.gameAgreement": 1,
+        "gin-gin-200.transitionAccuracy": 1,
+        "gin-gin-200.gameAgreement": 1,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 6
+        "modelCalls": 6,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 6,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself.",
+        "Scored with the rummy helpers where the Kit kept them at the time of the run (they have since moved, unchanged)."
+       ]
       }
      ],
      "jobs": []
@@ -16234,19 +16408,31 @@
      "gates": [
       {
        "gate": "measures",
-       "pass": false,
+       "pass": true,
        "metrics": {
         "fidelityGames": 10,
-        "fidelityAgreed": 6,
+        "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 9
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
+        "modelCalls": 9,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 6,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -16717,13 +16903,25 @@
         "fidelityAgreed": 10,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 7
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "modelCalls": 7,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 10,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -17115,13 +17313,25 @@
         "fidelityAgreed": 6,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 6
+        "modelCalls": 6,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 6,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -17579,13 +17789,25 @@
         "fidelityAgreed": 6,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
-        "gin-random-200.transitionAccuracy": 1,
-        "gin-random-200.gameAgreement": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 6
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "modelCalls": 6,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 6,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -18512,13 +18734,25 @@
         "fidelityAgreed": 0,
         "heldbackPassed": 2,
         "heldbackFailed": 0,
+        "gin-greedy-200.transitionAccuracy": 0.9944847995695454,
+        "gin-greedy-200.gameAgreement": 0.815,
+        "gin-gin-200.transitionAccuracy": 0.9865815742104402,
+        "gin-gin-200.gameAgreement": 0.48,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
         "gin-knocky-200.transitionAccuracy": 0.9999526268416316,
         "gin-knocky-200.gameAgreement": 0.995,
-        "modelCalls": 7
+        "modelCalls": 7,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 0,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 0.9999526268416316,
+        "v1.gin-knocky-200.gameAgreement": 0.995
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -19041,11 +19275,23 @@
         "heldbackFailed": 0,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9994619316653215,
+        "gin-greedy-200.gameAgreement": 0.98,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.95,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 9
+        "modelCalls": 9,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 6,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -19537,13 +19783,25 @@
         "fidelityAgreed": 6,
         "heldbackPassed": 1,
         "heldbackFailed": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9987893462469734,
+        "gin-greedy-200.gameAgreement": 0.97,
+        "gin-gin-200.transitionAccuracy": 0.9684176075928653,
+        "gin-gin-200.gameAgreement": 0.425,
         "gin-random-200.transitionAccuracy": 1,
         "gin-random-200.gameAgreement": 1,
         "gin-knocky-200.transitionAccuracy": 1,
         "gin-knocky-200.gameAgreement": 1,
-        "modelCalls": 7
+        "modelCalls": 7,
+        "v1.fidelityGames": 10,
+        "v1.fidelityAgreed": 6,
+        "v1.gin-random-200.transitionAccuracy": 1,
+        "v1.gin-random-200.gameAgreement": 1,
+        "v1.gin-knocky-200.transitionAccuracy": 1,
+        "v1.gin-knocky-200.gameAgreement": 1
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -20282,9 +20540,14 @@
         "fidelityGames": 30,
         "fidelityAgreed": 30,
         "heldbackPassed": 2,
-        "heldbackFailed": 0
+        "heldbackFailed": 0,
+        "modelCalls": 8,
+        "v1.fidelityGames": 30,
+        "v1.fidelityAgreed": 30
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -20670,9 +20933,14 @@
         "fidelityGames": 30,
         "fidelityAgreed": 30,
         "heldbackPassed": 2,
-        "heldbackFailed": 0
+        "heldbackFailed": 0,
+        "modelCalls": 7,
+        "v1.fidelityGames": 30,
+        "v1.fidelityAgreed": 30
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
@@ -21112,9 +21380,14 @@
         "fidelityGames": 30,
         "fidelityAgreed": 30,
         "heldbackPassed": 2,
-        "heldbackFailed": 0
+        "heldbackFailed": 0,
+        "modelCalls": 6,
+        "v1.fidelityGames": 30,
+        "v1.fidelityAgreed": 30
        },
-       "findings": []
+       "findings": [
+        "Rescored on 17 December 2026 with the corrected measures; v1 values are from the run itself."
+       ]
       }
      ],
      "jobs": []
