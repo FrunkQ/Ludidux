@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CompView, ZoneView } from '@ludidux/core';
-import { arrangeable, HandArranger, ordersFor } from './hand.js';
+import { arrangeable, BIN_COLOURS, HandArranger, ordersFor } from './hand.js';
 
 const card = (id: string, slot: string, rank: number, suit: number): CompView => ({ id, slot, type: 'card', props: { rank, suit } });
 const hand = [card('a', '7h', 7, 3), card('b', 'As', 1, 0), card('c', '7s', 7, 0), card('d', 'Kh', 13, 3)];
@@ -82,20 +82,25 @@ describe('hand arrangement', () => {
     expect(shown(a, fresh)).toEqual([['x', 'y']]);
   });
 
-  it('keeps the arrangement through a reload, and sort and bin names from game to game', () => {
+  it('keeps the arrangement through a reload, and sort and bin colours from game to game', () => {
     const tab = memStorage();
     const device = memStorage();
     const a = new HandArranger(tab, 'game1', device);
     a.move('h', hand, 'd', 0, 0);
     a.move('h', hand, 'b', 1, 0);
-    a.rename('h', 0, 'play later');
+    expect(a.layout('h', hand).bins[0]).toMatchObject({ name: '', colour: BIN_COLOURS[0] });
+    a.recolour('h', 0, BIN_COLOURS[3]);
+    a.rename('h', 0, 'hold for the endgame');
+    expect(a.layout('h', hand).bins[0].name).toBe('hold for the endgame');
     a.cycleSort('h', hand);
     expect(shown(new HandArranger(tab, 'game1', device))).toEqual([['c', 'a', 'd'], ['b']]);
     // Next game: a different hand, same device.
     const b = new HandArranger(tab, 'game2', device);
     expect(b.layout('h', hand).current).toBe('by suit');
     b.move('h', hand, 'c', 1, 0);
-    expect(b.layout('h', hand).bins[0].name).toBe('play later');
+    expect(b.layout('h', hand).bins[0]).toMatchObject({ name: '', colour: BIN_COLOURS[3] });
+    b.move('h', hand, 'a', 2, 0); // a second bin takes a colour not in use
+    expect(b.layout('h', hand).bins[1].colour).toBe(BIN_COLOURS[0]);
   });
 
   it('offers type and prop orders for any game, skipping props that do not vary', () => {

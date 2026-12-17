@@ -1,6 +1,6 @@
 // A player's own hand, arranged on their own screen. Dragging a card moves it
-// within the hand, or onto the small "+" to set it aside in a bin ("play
-// later", "play soon"); a bin can be named and disbanded back into the hand.
+// within the hand, or onto the small "+" by the sort button to set it aside in
+// a coloured bin; a bin can take an optional title and be disbanded back into the hand.
 // The sort button steps through orders of the hand and, pressed enough times,
 // returns to the player's own order, which sorting never overwrites. All of this is display only:
 // it changes nothing in the game and tells no one else anything. A rule pack
@@ -18,9 +18,15 @@ interface Order {
 }
 
 interface Bin {
+  /** Optional title: the player's own label, or a coach explaining a plan. */
   name: string;
+  /** Swatch colour; the colour is the category in the player's head. */
+  colour: string;
   ids: string[];
 }
+
+/** Bin colours: distinct, readable on light and dark, not relying on hue alone (titles are there too). */
+export const BIN_COLOURS = ['#3b6fd8', '#d64545', '#2f9e4f', '#e0b020', '#8a4fd0', '#e07a20', '#1f9e9e', '#777'];
 
 interface ZoneArrangement {
   /** The hand itself, in the player's own order. */
@@ -34,7 +40,8 @@ interface ZoneArrangement {
 /** Remembered on the device from game to game. */
 interface Prefs {
   sort: string;
-  binNames: string[];
+  /** Colour picked for the first, second, ... bin, offered again next game. */
+  binColours: string[];
 }
 
 const num = (c: CompView, k: string) => (typeof c.props[k] === 'number' ? (c.props[k] as number) : 0);
@@ -77,7 +84,7 @@ export function arrangeable(z: ZoneView, viewer: string): boolean {
 export interface HandLayout {
   /** The hand, in runs to show with a small gap between (suits when sorted by suit). */
   main: CompView[][];
-  bins: { name: string; cards: CompView[] }[];
+  bins: { name: string; colour: string; cards: CompView[] }[];
   /** What the sort button shows now, e.g. "your order", "by suit". */
   current: string;
   /** What pressing it gives next. */
@@ -89,7 +96,7 @@ const PREFS_KEY = 'ludidux.hand.prefs';
 
 export class HandArranger {
   private zones: Record<string, ZoneArrangement> = {};
-  private prefs: Prefs = { sort: '', binNames: [] };
+  private prefs: Prefs = { sort: '', binColours: [] };
   /** True while a card is being dragged: hold re-renders until it lands. */
   dragging = false;
   onChange: () => void = () => {};
@@ -142,7 +149,7 @@ export class HandArranger {
     const kept = (l: string[]) => l.filter((id) => here.has(id));
     // No arrangement yet, or a fresh hand sharing no card with the old one: start from the dealt order.
     if (!a || ![a.hand, ...a.bins.map((b) => b.ids)].some((l) => kept(l).length)) a = { hand: ids, bins: [], sort: a?.sort ?? this.prefs.sort };
-    const bins = a.bins.map((b) => ({ name: b.name, ids: kept(b.ids) })).filter((b) => b.ids.length);
+    const bins = a.bins.map((b) => ({ name: b.name ?? '', colour: b.colour ?? BIN_COLOURS[0], ids: kept(b.ids) })).filter((b) => b.ids.length);
     const hand = kept(a.hand);
     const placed = new Set([...hand, ...bins.flatMap((b) => b.ids)]);
     // New cards join the hand, at the end.
@@ -161,7 +168,7 @@ export class HandArranger {
     const at = Math.max(0, names.indexOf(a.sort || OWN));
     const current = names[at];
     const next = names[(at + 1) % names.length];
-    const bins = a.bins.map((b) => ({ name: b.name, cards: b.ids.map((id) => byId.get(id)!) }));
+    const bins = a.bins.map((b) => ({ name: b.name, colour: b.colour, cards: b.ids.map((id) => byId.get(id)!) }));
     const hand = a.hand.map((id) => byId.get(id)!);
     if (at === 0) return { main: hand.length ? [hand] : [], bins, current, next };
     const o = orders[at - 1];
@@ -216,7 +223,12 @@ export class HandArranger {
     src.splice(fromAt, 1);
     // Positions were measured with the card still in place.
     if (group === from && index > fromAt) index--;
-    if (group >= lists.length) a.bins.push({ name: this.prefs.binNames[a.bins.length] ?? '', ids: [compId] });
+    if (group >= lists.length) {
+      // A new bin takes the colour this player gave that bin last time, else the first colour not in use.
+      const used = new Set(a.bins.map((b) => b.colour));
+      const colour = this.prefs.binColours[a.bins.length] ?? BIN_COLOURS.find((c) => !used.has(c)) ?? BIN_COLOURS[0];
+      a.bins.push({ name: '', colour, ids: [compId] });
+    }
     else if (group === 0 && a.sort) a.hand.push(compId); // a sorted hand places it anyway
     else lists[group].splice(Math.max(0, Math.min(index, lists[group].length)), 0, compId);
     a.bins = a.bins.filter((b) => b.ids.length);
@@ -235,13 +247,22 @@ export class HandArranger {
     this.onChange();
   }
 
-  /** Name a bin; the name is offered again for that bin in later games. */
+  /** Title a bin (optional; empty clears it). A coach or AI player can use this to explain its plan. */
   rename(zoneId: string, bin: number, name: string): void {
     const b = this.zones[zoneId]?.bins[bin];
     if (!b) return;
     b.name = name.trim();
-    this.prefs.binNames[bin] = b.name;
     this.save();
+  }
+
+  /** Recolour a bin; the colour is offered again for that bin in later games. */
+  recolour(zoneId: string, bin: number, colour: string): void {
+    const b = this.zones[zoneId]?.bins[bin];
+    if (!b) return;
+    b.colour = colour;
+    this.prefs.binColours[bin] = colour;
+    this.save();
+    this.onChange();
   }
 }
 

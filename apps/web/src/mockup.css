@@ -71,16 +71,22 @@ body.play main { padding: 0.75rem; }
 .comp-choice + .comp-choice .comp.pcard, .comp-choice .comp.pcard { margin-left: 0; }
 .comp-choice:hover .comp.pcard { transform: translateY(-0.4rem); }
 .comp.pcard { transition: transform 0.12s; }
-/* A player's own hand: the hand, bins set aside in it, a quiet "+" to start a bin, and a sort button. */
-.hand { align-items: flex-end; gap: 0.5rem; min-height: 4.4rem; }
+/* A player's own hand: the hand, coloured bins below it, a tiny "+" by the sort button to start a bin. */
+.hand { align-items: flex-start; gap: 0.4rem; min-height: 4.4rem; }
 .hand-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; padding: 0.15rem; border-radius: 0.4rem; min-width: 2rem; }
+.hand-main { flex: 1 0 100%; min-height: 4.4rem; }
 .hand-run { display: inline-flex; flex-wrap: wrap; align-items: flex-end; }
-.hand-bin { flex-direction: column; align-items: flex-start; gap: 0.1rem; background: #8881; border: 1px dashed #8887; }
-.bin-head { display: flex; align-items: center; gap: 0.2rem; width: 100%; }
-.bin-name { flex: 1; min-width: 3rem; width: 5rem; font: inherit; font-size: 0.7rem; padding: 0 0.2rem; border: none; background: transparent; color: inherit; opacity: 0.8; }
-.bin-name:focus { outline: 1px solid #4a8af4; background: #fff2; }
-.bin-out { font-size: 0.8rem; line-height: 1; padding: 0 0.3rem; border: none; background: none; color: inherit; opacity: 0.6; cursor: pointer; }
+.hand-bin { flex: 0 1 auto; flex-direction: column; align-items: flex-start; gap: 0.1rem; border: 1px dashed var(--bin); background: color-mix(in srgb, var(--bin) 10%, transparent); }
+.bin-head { display: flex; align-items: center; gap: 0.3rem; width: 100%; min-height: 1rem; }
+.bin-swatch { width: 0.75rem; height: 0.75rem; padding: 0; border: 1px solid #0004; border-radius: 50%; cursor: pointer; }
+.bin-title { font-size: 0.7rem; opacity: 0.85; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bin-out { margin-left: auto; font-size: 0.8rem; line-height: 1; padding: 0 0.2rem; border: none; background: none; color: inherit; opacity: 0.5; cursor: pointer; }
 .bin-out:hover { opacity: 1; }
+.bin-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; max-width: 10rem; }
+.bin-edit[hidden] { display: none; }
+.bin-pick { width: 1rem; height: 1rem; padding: 0; border: 1px solid #0004; border-radius: 50%; cursor: pointer; }
+.bin-pick.on { outline: 2px solid currentColor; outline-offset: 1px; }
+.bin-name { width: 100%; font: inherit; font-size: 0.7rem; padding: 0.1rem 0.25rem; border: 1px solid #8886; border-radius: 0.25rem; background: transparent; color: inherit; }
 .hand-card { display: inline-flex; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; position: relative; }
 .hand-card + .hand-card { margin-left: 0.25rem; }
 .hand-card + .hand-card:has(.pcard) { margin-left: -1.1rem; }
@@ -88,12 +94,13 @@ body.play main { padding: 0.75rem; }
 .hand-card.lifted { opacity: 0.3; }
 .hand-card.drop-before::before { content: ''; position: absolute; left: -0.3rem; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: #4a8af4; z-index: 2; }
 .hand-group.drop-end { box-shadow: inset -3px 0 0 #4a8af4; }
-.hand-new { display: flex; align-self: stretch; align-items: center; justify-content: center; min-width: 1.6rem; min-height: 2.6rem; border: 1px dashed #8886; border-radius: 0.4rem; font-size: 1rem; opacity: 0.35; transition: opacity 0.15s, min-width 0.15s; }
-.hand.dragging .hand-new { opacity: 0.9; min-width: 3.4rem; }
-.hand.dragging .hand-group { outline: 1px dashed #8886; }
-.hand-new.drop-new { border-color: #4a8af4; background: #4a8af422; opacity: 1; }
+.hand-new { display: inline-flex; align-items: center; justify-content: center; width: 1.1rem; height: 1.1rem; border: 1px dashed #8886; border-radius: 0.25rem; font-size: 0.7rem; line-height: 1; opacity: 0.4; transition: transform 0.15s, opacity 0.15s; }
+.own-hand.dragging .hand-new { opacity: 1; transform: scale(1.8); border-color: #4a8af4; }
+.own-hand.dragging .hand-group { outline: 1px dashed #8886; }
+.hand-new.drop-new { background: #4a8af433; }
 .hand-ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; opacity: 0.9; filter: drop-shadow(0 4px 8px #0006); }
 .hand-sort { font-size: 0.75rem; padding: 0.1rem 0.45rem; margin-left: auto; }
+.own-hand .zone-head { gap: 0.4rem; }
 .zone.own-hand .zone-head { align-items: center; }
 .others-fold { margin: 0.5rem 0; }
 .others-fold > summary { cursor: pointer; font-size: 0.85rem; opacity: 0.85; padding: 0.25rem 0; }

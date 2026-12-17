@@ -6,7 +6,7 @@
 
 import type { Json } from '@ludidux/graph';
 import type { CompView, HiddenView, Prompt, SeatView, ZoneView } from '@ludidux/core';
-import { arrangeable, enableDrag, type HandArranger } from './hand.js';
+import { arrangeable, BIN_COLOURS, enableDrag, type HandArranger } from './hand.js';
 import { cardBackSvg, cardFaceSvg, cardName, deckIndex, isStandardCardSlot, isStandardCardType } from './cards.js';
 
 /** The pack being drawn (set by renderView; rendering is synchronous). */
@@ -143,18 +143,38 @@ function handEl(id: string, z: ZoneView, title: string, legal: Map<string, Pick>
   const body = h('div', { class: `zone-items hand shape-${z.shape}`, 'aria-label': `${title}, drag cards to arrange them` });
   body.append(h('div', { class: 'hand-group hand-main', 'data-group': '0' }, ...lay.main.map((run) => h('span', { class: 'hand-run' }, ...run.map(card)))));
   lay.bins.forEach((b, i) => {
-    const name = h('input', { class: 'bin-name', type: 'text', placeholder: 'bin', 'aria-label': 'name this bin', maxlength: '20' }) as HTMLInputElement;
-    name.value = b.name;
-    name.onchange = () => arranger.rename(id, i, name.value);
-    const out = h('button', { class: 'bin-out', title: 'Put these cards back in your hand', 'aria-label': `put ${b.name || 'bin'} back in your hand` }, '×');
+    // A small swatch: tap it to pick a colour and, if wanted, type a title.
+    const swatch = h('button', { class: 'bin-swatch', style: `background:${b.colour}`, title: 'Colour and title (optional)', 'aria-label': `bin colour${b.name ? `, ${b.name}` : ''}; change colour or title`, 'aria-expanded': 'false' });
+    const title = b.name ? h('span', { class: 'bin-title' }, b.name) : null;
+    const out = h('button', { class: 'bin-out', title: 'Put these cards back in your hand', 'aria-label': 'put these cards back in your hand' }, '×');
     out.onclick = () => arranger.disband(id, i);
-    body.append(h('div', { class: 'hand-group hand-bin', 'data-group': String(i + 1) }, h('div', { class: 'bin-head' }, name, out), h('span', { class: 'hand-run' }, ...b.cards.map(card))));
+    const edit = h('div', { class: 'bin-edit', hidden: '' });
+    for (const c of BIN_COLOURS) {
+      const pick = h('button', { class: `bin-pick${c === b.colour ? ' on' : ''}`, style: `background:${c}`, 'aria-label': `colour ${c}`, 'aria-pressed': String(c === b.colour) });
+      pick.onclick = () => arranger.recolour(id, i, c);
+      edit.append(pick);
+    }
+    const name = h('input', { class: 'bin-name', type: 'text', placeholder: 'title (optional)', 'aria-label': 'bin title, optional', maxlength: '24' }) as HTMLInputElement;
+    name.value = b.name;
+    name.onchange = () => {
+      arranger.rename(id, i, name.value);
+      arranger.onChange();
+    };
+    name.onkeydown = (e) => e.key === 'Enter' && name.blur();
+    edit.append(name);
+    swatch.onclick = () => {
+      const open = edit.hidden;
+      edit.hidden = !open;
+      swatch.setAttribute('aria-expanded', String(open));
+    };
+    body.append(
+      h('div', { class: 'hand-group hand-bin', 'data-group': String(i + 1), style: `--bin:${b.colour}` }, h('div', { class: 'bin-head' }, swatch, title, out), edit, h('span', { class: 'hand-run' }, ...b.cards.map(card))),
+    );
   });
-  body.append(h('div', { class: 'hand-new', title: 'Drag a card here to set it aside in a bin', 'aria-hidden': 'true' }, '+'));
-  enableDrag(body, id, items, arranger);
   const sort = h('button', { class: 'hand-sort', title: `Sorted: ${lay.current}. Press for ${lay.next}.`, 'aria-label': `Sort hand, now ${lay.current}, next ${lay.next}` }, `⇅ ${lay.current}`);
   sort.onclick = () => arranger.cycleSort(id, items);
-  const head = h('div', { class: 'zone-head' }, h('span', {}, title), sort, h('span', { class: 'count' }, String(z.count)));
+  const plus = h('span', { class: 'hand-new', title: 'Drag a card here to set it aside in a bin', 'aria-hidden': 'true' }, '+');
+  const head = h('div', { class: 'zone-head' }, h('span', {}, title), sort, plus, h('span', { class: 'count' }, String(z.count)));
   const zoneChoice = legalZones.get(id);
   const el = h('section', { class: `zone own-hand${zoneChoice ? ' legal' : ''}`, 'aria-label': `${title}, ${z.count} items` }, head, body);
   if (zoneChoice) {
@@ -162,6 +182,7 @@ function handEl(id: string, z: ZoneView, title: string, legal: Map<string, Pick>
     btn.onclick = () => o.onChoose?.(zoneChoice, id);
     head.append(btn);
   }
+  enableDrag(el, id, items, arranger);
   return el;
 }
 
