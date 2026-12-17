@@ -2,6 +2,7 @@
 import eightRanks from './eight-ranks/pack.js';
 import ginRummy from './gin-rummy/pack.js';
 import hundredFour from './hundred-four/pack.js';
+import nineCells, { misere as nineCellsMisere } from './nine-cells/pack.js';
 import seventeenPiles from './seventeen-piles/pack.js';
 import seventyTwoTiles from './seventy-two-tiles/pack.js';
 import type { GamePack } from '@ludidux/core';
@@ -10,6 +11,8 @@ export const packs: Record<string, GamePack> = {
   'eight-ranks': eightRanks,
   'gin-rummy': ginRummy,
   'hundred-four': hundredFour,
+  'nine-cells': nineCells,
+  'nine-cells-misere': nineCellsMisere,
   'seventeen-piles': seventeenPiles,
   'seventy-two-tiles': seventyTwoTiles,
 };
