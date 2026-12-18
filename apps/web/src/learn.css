@@ -1,0 +1,14 @@
+.learn-tabs { display: flex; gap: 0.3rem; margin: 1rem 0 0.5rem; }
+.learn-tabs button { padding: 0.4rem 0.9rem; }
+.learn-tabs button[aria-selected='true'] { font-weight: 700; border-bottom: 3px solid #a7764f; }
+.learn-pane { max-width: 46rem; }
+.learn-pane li { margin: 0.25rem 0; line-height: 1.4; }
+.lesson { display: grid; grid-template-columns: minmax(12rem, 19rem) 1fr; gap: 1rem; align-items: start; margin: 1.2rem 0; }
+@media (max-width: 34rem) { .lesson { grid-template-columns: 1fr; } }
+.lesson .idea { font-style: italic; }
+.learn-board .lib-sq { pointer-events: none; }
+.learn-mark { position: absolute; background: radial-gradient(circle, rgba(46, 125, 80, 0.8) 0 17%, rgba(46, 125, 80, 0.18) 19%); }
+.learn-play { margin: 0.8rem 0; }
+.learn-button { display: inline-block; padding: 0.45rem 0.9rem; border-radius: 6px; background: #4a3426; color: #fff; text-decoration: none; font-weight: 600; }
+.learn-pane .source, .learn-pane .layer { color: #666; font-size: 0.9rem; margin: 0.2rem 0; }
+.learn-index li { margin: 0.4rem 0; font-size: 1.1rem; }

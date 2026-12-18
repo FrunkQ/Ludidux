@@ -170,6 +170,13 @@ function alertLine(text: string) {
   timeLabel.textContent = text;
 }
 
+// A link may name a pack (?pack=chess, from the learn page): start that one fresh.
+const asked = new URLSearchParams(location.search).get('pack');
+if (asked && packs[asked]) {
+  packSel.value = asked;
+  fillSeats();
+  start();
+} else
 // Resume the last mockup game after a reload.
 loadGame(SAVE_KEY)
   .then((file: SaveFile | null) => {

@@ -26,4 +26,40 @@ export interface BundledGame {
   /** Plain words for a component, from its props (e.g. "black knight"). */
   name?: (props: Record<string, unknown>) => string | undefined;
   board?: BoardSpec;
+  learn?: Learn;
+}
+
+/** A piece on a square for a teaching diagram: [art key, square like "e4"]. */
+export type Placed = [string, string];
+
+/** One small lesson: a position, squares to light up, and what it shows. */
+export interface Lesson {
+  title: string;
+  /** The idea in one line. */
+  idea: string;
+  position: Placed[];
+  /** Squares to light up (where the piece can go, a threat). */
+  marks?: string[];
+  /** Plain words, a short paragraph. */
+  text: string;
+}
+
+/** Strategy in Alex's three layers, plus mistakes, in our own words. */
+export interface Strategy {
+  /** Where this comes from (always our own general write-up for now). */
+  source: string;
+  longTerm: string[];
+  mediumTerm: string[];
+  eachTurn: string[];
+  mistakes: string[];
+}
+
+/** Learn to play: rules in plain words at two levels, lessons and strategy. */
+export interface Learn {
+  /** One paragraph: what the game is and how you win. */
+  quick: string;
+  /** The full rules, by section. Section names match the rule pack's rule refs where possible. */
+  rules: { heading: string; lines: string[] }[];
+  lessons: Lesson[];
+  strategy: Strategy;
 }

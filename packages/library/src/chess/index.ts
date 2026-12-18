@@ -4,6 +4,7 @@
 import { ASSET_FORMAT, type AssetItem, type AssetPack } from '@ludidux/intake';
 import type { BundledGame } from '../types.js';
 import { boardSvg, KINDS, pieceSvg, type Kind } from './art.js';
+import { chessLearn } from './learn.js';
 
 const NAME: Record<Kind, string> = { pawn: 'Pawn', knight: 'Knight', bishop: 'Bishop', rook: 'Rook', queen: 'Queen', king: 'King' };
 const SIDE = { 1: 'White', 2: 'Black' } as const;
@@ -58,6 +59,7 @@ function game(rulePack: string, title: string, size: number, counts: Record<Kind
       const kind = KINDS[Number(props.kind) - 1];
       return kind ? `${SIDE[Number(props.side) === 2 ? 2 : 1].toLowerCase()} ${kind}` : undefined;
     },
+    learn: size === 8 ? chessLearn : undefined,
     board: { zone: 'board', w: size, h: size, art: `library/chess/board-${size}.svg`, moveSquares, extraName: (x) => PROMOTE[x] ?? x },
   };
 }
