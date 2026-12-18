@@ -11,7 +11,8 @@
 // --games N (colours alternate), --notes (add our general strategy notes), --max-plies N
 // (default 200; unfinished games are scored by material), --model id (default
 // typesafe/jev-1.14), --stream-cap USD (default 10 a calendar month, ledger
-// runs/stream-ledger.jsonl), --out dir, --seed s, --dry (Jev replaced by a free stand-in).
+// runs/stream-ledger.jsonl; Jev is free of it by Alex 18 Dec, so it applies to Claude players only), --search K (model ranks moves,
+// a two-ply search checks its top K plus captures), --out dir, --seed s, --dry (Jev replaced by a free stand-in).
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -103,7 +104,7 @@ const notesText = () => {
   return ['Strategy notes (general, for guidance):', ...[...st.longTerm, ...st.mediumTerm, ...st.eachTurn].map((x) => `- ${x}`), 'Common mistakes:', ...st.mistakes.map((x) => `- ${x}`)].join('\n');
 };
 
-interface Pick { move: string; prob?: number; confidence?: number; usd: number; ms: number; inTokens: number }
+interface Pick { move: string; probs?: Record<string, number>; prob?: number; confidence?: number; usd: number; ms: number; inTokens: number }
 
 class StreamLedger {
   constructor(readonly path: string, readonly capUsd: number) {}
@@ -125,8 +126,7 @@ class StreamLedger {
 /** Jev (TypeSafe System One on OpenRouter): one Choice question per position. */
 async function jevPick(o: { model: string; state: string; ask: string; options: Record<string, string>; ledger: StreamLedger; run: string; dry: boolean; r: () => number }): Promise<Pick> {
   const ids = Object.keys(o.options);
-  if (o.dry) return { move: ids[Math.floor(o.r() * ids.length)], usd: 0, ms: 0, inTokens: 0 };
-  o.ledger.check();
+  if (o.dry) return { move: ids[Math.floor(o.r() * ids.length)], probs: Object.fromEntries(ids.map((id) => [id, o.r()])), usd: 0, ms: 0, inTokens: 0 };
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new Error('OPENROUTER_API_KEY is not set');
   const body = { model: o.model, state: o.state, questions: { q0: { type: 'choice', instructions: o.ask, criteria: o.options } }, provider: { data_collection: 'deny' } };
@@ -144,7 +144,7 @@ async function jevPick(o: { model: string; state: string; ask: string; options: 
     const inTokens = j.usage?.input_tokens ?? j.usage?.prompt_tokens ?? 0;
     o.ledger.record({ run: o.run, job: 'stream.chess.jev', model: j.model ?? o.model, tokens: { in: inTokens, out: 0, cacheRead: 0, cacheWrite: 0 }, usd });
     const move = a?.choice && ids.includes(a.choice) ? a.choice : '';
-    return { move, prob: move ? a?.probabilities?.[move] : undefined, confidence: a?.confidence, usd, ms: Date.now() - t0, inTokens };
+    return { move, probs: a?.probabilities, prob: move ? a?.probabilities?.[move] : undefined, confidence: a?.confidence, usd, ms: Date.now() - t0, inTokens };
   }
 }
 
@@ -163,7 +163,7 @@ async function claudePick(o: { model: string; rules: string; state: string; ask:
 
 export interface GameRecord { game: number; modelSide: 1 | 2; result: 'win' | 'loss' | 'draw'; how: string; plies: number; modelMoves: number; blunders: number; invalid: number; usd: number; meanMs: number; moves: string }
 
-async function playGame(g: number, o: { effort: string; player: string; opponent: string; notes: boolean; maxPlies: number; model: string; ledger: StreamLedger; run: string; dry: boolean; seed: string }): Promise<GameRecord> {
+async function playGame(g: number, o: { searchTop: number; effort: string; player: string; opponent: string; notes: boolean; maxPlies: number; model: string; ledger: StreamLedger; run: string; dry: boolean; seed: string }): Promise<GameRecord> {
   const r = rng(`${o.seed}-${g}`);
   const modelSide: 1 | 2 = g % 2 === 0 ? 1 : 2;
   const rt = new Runtime(chess, {});
@@ -191,6 +191,15 @@ async function playGame(g: number, o: { effort: string; player: string; opponent
       const found = ms_.find((x) => moveName(v, x) === pick.move);
       if (!found) invalid++;
       m = found ?? ms_[Math.floor(r() * ms_.length)];
+      // --search K: the model ranks, a two-ply material search checks its top K (plus every capture) and keeps the safest.
+      if (o.searchTop > 0 && pick.probs) {
+        const prob = (x: Move) => pick.probs![moveName(v, x)] ?? 0;
+        const ranked = [...ms_].sort((a, b) => prob(b) - prob(a));
+        const shortlist = new Set([...ranked.slice(0, o.searchTop), ...ms_.filter((x) => p.board[x.to] || x.epTake !== undefined || x.promo)]);
+        const scored = [...shortlist].map((x) => ({ x, v: -search(play(p, x), 1), pr: prob(x) }));
+        const top = Math.max(...scored.map((y) => y.v));
+        m = scored.filter((y) => y.v === top).sort((a, b) => b.pr - a.pr)[0].x;
+      }
       // A blunder: the move loses 3 or more points of material against the best reply, compared with the best move (two plies).
       const sc = scoreMoves(p, 2);
       const best = Math.max(...sc.map((x) => x.v));
@@ -230,14 +239,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const model = opt('model', 'typesafe/jev-1.14')!;
   const ledger = new StreamLedger(resolve(root, opt('ledger', 'runs/stream-ledger.jsonl')!), Number(opt('stream-cap', '10')));
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
-  const run = `chess-${player}${notes ? '-notes' : ''}-vs-${opponent}-${stamp}`;
+  const run = `chess-${player}${notes ? '-notes' : ''}${opt('search') ? `-search${opt('search')}` : ''}-vs-${opponent}-${stamp}`;
   const out = resolve(root, opt('out', 'runs/stream')!, run);
   mkdirSync(out, { recursive: true });
   console.log(`${run}: ${games} games, stream spend this month $${ledger.monthSpent().toFixed(4)} of $${ledger.capUsd}${dry ? ' (dry: no model)' : ''}`);
   const recs: GameRecord[] = [];
   for (let g = 0; g < games; g++) {
     try {
-      const rec = await playGame(g, { effort: opt('effort', 'low')!, player, opponent, notes, maxPlies: Number(opt('max-plies', '200')), model, ledger, run, dry, seed: opt('seed', 'stream')! });
+      const rec = await playGame(g, { searchTop: Number(opt('search', '0')), effort: opt('effort', 'low')!, player, opponent, notes, maxPlies: Number(opt('max-plies', '200')), model, ledger, run, dry, seed: opt('seed', 'stream')! });
       recs.push(rec);
       appendFileSync(join(out, 'games.jsonl'), JSON.stringify(rec) + '\n');
       console.log(`  game ${g} as ${rec.modelSide === 1 ? 'White' : 'Black'}: ${rec.result} (${rec.how}), ${rec.plies} plies, blunders ${rec.blunders}/${rec.modelMoves}, invalid ${rec.invalid}, $${rec.usd}, ${rec.meanMs} ms/move`);
