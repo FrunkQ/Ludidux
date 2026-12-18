@@ -5,7 +5,7 @@
 
 import { Session, type SaveFile } from '@ludidux/core';
 import { SeatClient, TableHost, memoryLinkPair } from '@ludidux/shell';
-import { packs } from '../../../packs/registry.js';
+import { packs } from './packs.js';
 import { ChoiceNavigator, gamepadPlugin, keyboardPlugin } from './ui/input.js';
 import { forgetGame, keepAwake, loadGame, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';

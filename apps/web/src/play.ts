@@ -9,7 +9,7 @@ import type { Json } from '@ludidux/graph';
 import { Runtime, unseal } from '@ludidux/core';
 import { greedyBot } from '@ludidux/referee';
 import { SeatClient } from '@ludidux/shell';
-import { packs } from '../../../packs/registry.js';
+import { packs } from './packs.js';
 import { ChoiceNavigator, detectCapabilities, gamepadPlugin, keyboardPlugin, scanPlugin } from './ui/input.js';
 import { keepAwake } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';

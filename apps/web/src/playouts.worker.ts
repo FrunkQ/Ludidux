@@ -1,6 +1,6 @@
 // Runs playouts off the main thread so the page stays responsive.
 import { formatReport, simulate } from '@ludidux/referee';
-import { packs } from '../../../packs/registry.js';
+import { packs } from './packs.js';
 
 interface Job {
   pack: string;

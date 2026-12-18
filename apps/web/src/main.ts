@@ -4,7 +4,7 @@
 // page, not the table app (that is build phase 2).
 
 import { Session, TABLE, type SeatView, type Viewer } from '@ludidux/core';
-import { packs } from '../../../packs/registry.js';
+import { packs } from './packs.js';
 
 const app = document.getElementById('app')!;
 

@@ -13,7 +13,7 @@ import {
   type AssetItem, type AssetPack, type BackDef, type ByteSource, type ColumnMap, type ImageRef, type ItemKind, type PictureMatch, type ReadCandidate, type Table, type ZipEntry, type Found, type Grid, type Point, type Raster,
 } from '@ludidux/intake';
 import { deletePack, getImage, imageKeys, listPacks, loadPack, putImage, savePack } from '@ludidux/intake/store';
-import { packs } from '../../../packs/registry.js';
+import { packs } from './packs.js';
 import { h } from './ui/render.js';
 import { blobFromRaster, canvasFromRaster, rasterFromBlob } from './intake/pixels.js';
 import { readFace, warmUp } from './intake/ocr.js';

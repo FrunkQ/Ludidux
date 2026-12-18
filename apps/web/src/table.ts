@@ -8,7 +8,7 @@ import qrcode from 'qrcode-generator';
 import { LocalHost, PeerHost, buildJoinUrl, generateRoomCode, type HostEvents } from 'nuntidux/transport';
 import { Session, type SaveFile } from '@ludidux/core';
 import { TableHost, type SeatOwner } from '@ludidux/shell';
-import { packs } from '../../../packs/registry.js';
+import { packs } from './packs.js';
 import { forgetGame, keepAwake, loadGame, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
 import { registerStandardDecks } from './ui/cards.js';

@@ -4,7 +4,7 @@
 // long-term plan, medium-term goals, what to check each turn), then play it.
 
 import { library, type BundledGame, type Lesson } from '@ludidux/library';
-import { packs } from '../../../packs/registry.js';
+import { packs } from './packs.js';
 import { h } from './ui/render.js';
 import { cardFaceSvg, cardName } from './ui/cards.js';
 
