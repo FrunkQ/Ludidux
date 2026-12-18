@@ -1,4 +1,5 @@
 // Every rule pack in this repo, by short name (used by the referee CLI and the web demo).
+import chess, { chessSix } from './chess/pack.js';
 import eightRanks from './eight-ranks/pack.js';
 import ginRummy from './gin-rummy/pack.js';
 import hundredFour from './hundred-four/pack.js';
@@ -8,6 +9,8 @@ import seventyTwoTiles from './seventy-two-tiles/pack.js';
 import type { GamePack } from '@ludidux/core';
 
 export const packs: Record<string, GamePack> = {
+  chess,
+  'chess-six': chessSix,
   'eight-ranks': eightRanks,
   'gin-rummy': ginRummy,
   'hundred-four': hundredFour,
