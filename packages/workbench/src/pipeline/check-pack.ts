@@ -29,16 +29,21 @@ try {
   // Static link check: every declared rule must be tagged on at least one block.
   const tagged = new Set<string>();
   const seen = new Set<unknown>();
+  const emptyTagged = new Set<string>();
   const walk = (v: unknown): void => {
     // Script blocks may make tagged blocks at run time: a rule id quoted in their code counts.
     if (typeof v === 'function') for (const m of v.toString().matchAll(/['"`]([A-Z]+\d+[a-z]?)['"`]/g)) tagged.add(m[1]);
     if (!v || typeof v !== 'object' || seen.has(v)) return;
     seen.add(v);
     const o = v as Record<string, unknown>;
-    if (typeof o.k === 'string' && typeof o.rule === 'string') tagged.add(o.rule);
+    // A tag on a block that does nothing (an empty seq) does not link the rule: models used that to pass.
+    const empty = o.k === 'seq' && (!Array.isArray(o.body) || o.body.length === 0);
+    if (typeof o.k === 'string' && typeof o.rule === 'string' && !empty) tagged.add(o.rule);
+    if (typeof o.k === 'string' && typeof o.rule === 'string' && empty) emptyTagged.add(o.rule);
     for (const x of Array.isArray(v) ? v : Object.values(o)) walk(x);
   };
   walk({ ...pack, rules: undefined });
+  out.rulesOnEmptyBlocks = [...emptyTagged].filter((id) => !tagged.has(id));
   out.rulesUntagged = ((pack as unknown as { rules?: { id: string }[] }).rules ?? []).map((r) => r.id).filter((id) => !tagged.has(id));
   const { min, max } = pack.players;
   const counts = [...new Set([min, Math.round((min + max) / 2), max])];

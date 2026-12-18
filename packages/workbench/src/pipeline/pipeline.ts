@@ -307,10 +307,12 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
       metrics.rulesNeverFired = never.length;
       const untagged = (check as { rulesUntagged?: string[] }).rulesUntagged ?? [];
       metrics.rulesUntagged = untagged.length;
-      if (untagged.length) failures.push(`Rules not linked to any block: ${untagged.join(', ')}. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run.`);
+      if (untagged.length) failures.push(`Rules not linked to any block: ${untagged.join(', ')}. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on an empty block does not count.`);
       const pass = failures.length === 0;
-      s6.gates.push({ gate: `round-${round}`, pass, metrics, findings: failures.map((f) => f.split('\n')[0]) } as GateResult);
-      log(`referee round ${round}: ${pass ? 'PASS' : failures.map((f) => f.split('\n')[0]).join('; ')}`);
+      // A finding's first line is often a header ("Scenario tests:"): show it with the first real line.
+      const headline = (f: string) => { const l = f.split('\n').map((x) => x.trim()).filter(Boolean); return l[0]?.endsWith(':') && l[1] ? `${l[0]} ${l[1]}` : (l[0] ?? ''); };
+      s6.gates.push({ gate: `round-${round}`, pass, metrics, findings: failures.map(headline) } as GateResult);
+      log(`referee round ${round}: ${pass ? 'PASS' : failures.map(headline).join('; ')}`);
       save();
       if (pass || round >= rounds) {
         s6.status = pass ? 'pass' : 'fail';

@@ -20,7 +20,7 @@ export interface FidelityOptions {
   bots?: BotKind;
   /** Candidate zone or counter base name -> gold name, when the candidate names them differently. */
   names?: Record<string, string>;
-  /** Zones whose order does not matter (compared as sorted lists). Default: zones whose shape is set. */
+  /** Zones whose order does not matter (compared as sorted lists). Default: zones whose shape is set or grid (a grid's places are in the item, so order adds nothing). */
   unordered?: string[];
   /** Gold counters that are bookkeeping, not play (left out of the comparison). From the answer key. */
   ignoreCounters?: string[];
@@ -63,7 +63,7 @@ function observe(rt: Runtime, s: GameState, names: Record<string, string>, unord
     const name = rename(z.id);
     const items = z.items.map((id) => (s.pos[id] ? `${slot(id)}@${s.pos[id].join(',')}` : slot(id)));
     const base = names[z.name] ?? z.name;
-    if (items.length) zones[name] = unordered.has(base) || z.shape === 'set' ? [...items].sort() : items;
+    if (items.length) zones[name] = unordered.has(base) || z.shape === 'set' || z.shape === 'grid' ? [...items].sort() : items;
   }
   const counters: Record<string, number> = {};
   // Only counters both packs declare: a pack's own bookkeeping (a pass count, say) is not play.
