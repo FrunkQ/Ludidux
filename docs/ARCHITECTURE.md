@@ -11,16 +11,32 @@ onto the code.
 | `packages/referee` | Bots (random, greedy on determinized states), generic invariants (conservation, bounds, progress, termination, secrecy incl. sealed state, determinism, legality, ending), playout reports, a CLI, and the scenario test helper. |
 | `packages/intake` | Getting real components in as a private asset pack (names, text, pictures, backs, shapes, dice) on the person's own device: card lists (CSV, JSON, text), pictures from files, folders or zips (zip64, read on demand), matching by number, name or order, text-drawn faces and generated backs, finding every item in a photo or scan with no layout given (loose items on a plain background, or rows and columns of an edge-to-edge sheet), flattening, colour evening, reference colour matching and sharpening, lining up read text with the list (`readmatch`; the page reads text with tesseract.js, in the browser), a pack file for backup, a draft component sheet for the pipeline. The engine part takes plain data and bytes (no camera or page), so Mensadux and Mappadux can reuse it; `@ludidux/intake/store` is the browser store. Page: `apps/web/import.html`. `npm run intake -- zip <file>` looks inside a big archive. |
 | `packages/shell` | Transport-neutral table host and seat client. The host is the single writer: it validates answers and sends each device only its own view (with a hash, names, and on request its sealed state). Clients keep their seat by player id across reconnects. |
-| `packages/kit/src/modules` | Mechanism library (the soft landing): `deckbuilding` (deck, hand, discard, play; draw with reshuffle; clean-up), `market` (supply piles, affordable tops), `tiles` (square tiles with 12 ports, rotation, legal placements, connected areas), `board` (four small parts: spaces, piece moves, lines and groups, game; see docs/ENCODING.md). Packs keep game-specific scoring. |
+| `packages/kit/src/modules` | Mechanism library (the soft landing): `deckbuilding` (deck, hand, discard, play; draw with reshuffle; clean-up), `market` (supply piles, affordable tops), `tiles` (edge matching for any component with edges: squares, cards, hexes; turns, legal placements, connected areas), `board` (four small parts: spaces, piece moves, lines and groups, game; see docs/ENCODING.md). Packs keep game-specific scoring. |
 | `packs/*` | Rule packs, hand-encoded. Raw rules only. |
 | `apps/web` | Vite pages deployed to Cloudflare: `index.html` engine demo, `table.html` (table host, room code and QR), `play.html` (seat device), `mockup.html` (table and every phone on one page, with a timeline). Transport is Nuntidux (`nuntidux/transport`): PeerJS for other devices, BroadcastChannel for other windows (`play.html?local`). Generic renderers in `src/ui/render.ts`; input plug-ins (keyboard, gamepad, switch scanning) move only between legal choices. |
 
 ## Positions
 
 Components on grid-like zones carry a position (`state.pos`, a list of
-integers such as [x, y, rotation]); `place` puts a component somewhere with a
+integers such as [x, y]; a rotation is the component's turn); `place` puts a component somewhere with a
 position, any other move clears it, and views show it as `at`. Determinization
 keeps positions with places, and only swaps hidden components of the same type.
+
+## One component kind (cards and tiles alike)
+
+A component is a slot, a type, props and a zone, whatever it is. What differs
+between a card, a tile, a hex or a token is data on its definition: `shape`,
+`edges` (moved off the tile pack's own code) and `back` (a second side). In play
+each component also has a side (`flip`), a turn (`turn`, also a placed tile's
+rotation) and marks (tokens as counts, `mark`), and a zone declared with
+`on: [types]` gives every component of those types a zone of its own
+(`name@<component>`) for cards tucked under it or pieces riding on it. Leaving
+its zone straightens a component and clears its marks; its own zones go with
+it. How a component lies (turn, marks) is public even when its face is hidden;
+its side is part of its face. A zone belonging to a component the viewer cannot
+see is named by place in views and sealed copies (`under@x3`), and as `under@?`
+in the log, so no hidden id leaks; determinization keeps such zones, turns and
+marks with the place.
 
 ## Sealed state (phones run the Core)
 

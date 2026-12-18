@@ -75,6 +75,21 @@ interface Pick {
   choice: Json;
 }
 
+/** How a component lies, the same for every kind (a tile is a thick card): turned, showing its back, tokens on it. */
+function lie(el: HTMLElement, c: CompView | HiddenView): HTMLElement {
+  if (c.turn) {
+    const step = 'shape' in c && c.shape === 'hex' ? 60 : 'shape' in c && c.shape === 'triangle' ? 120 : 90;
+    el.style.transform = `rotate(${c.turn * step}deg)`;
+    el.dataset.turn = String(c.turn);
+  }
+  if ('side' in c && c.side) {
+    el.dataset.side = 'back';
+    el.append(h('span', { class: 'comp-side' }, 'back'));
+  }
+  if (c.marks) el.append(h('span', { class: 'comp-marks' }, Object.entries(c.marks).map(([k, n]) => `${k} ×${n}`).join(' · ')));
+  return el;
+}
+
 function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: RenderOptions): HTMLElement {
   if ('hidden' in c) {
     const back = h('div', { class: `comp ${c.type} back`, role: 'img', 'aria-label': describeComponent(c) });
@@ -82,7 +97,7 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
       back.classList.add('pcard');
       svgIn(back, cardBackSvg(deckIndex(packId, c.type)));
     }
-    return back;
+    return lie(back, c);
   }
   const main = Object.values(c.props)[0];
   const art = standard(c) ? undefined : faceSvg(packId, c.props);
@@ -97,6 +112,7 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
     h('span', { class: 'props' }, Object.entries(c.props).slice(1).map(([k, v]) => `${k} ${v}`).join(' · ')),
     h('span', { class: 'slot' }, c.slot),
   );
+  lie(el, c);
   const hit = legal.get(c.id);
   if (hit) {
     const { p, choice } = hit;

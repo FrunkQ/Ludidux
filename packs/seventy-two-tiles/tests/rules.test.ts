@@ -18,9 +18,15 @@ function relocate(s: GameState, id: string, zone: string, pos?: number[]) {
   if (pos) s.pos[id] = pos;
   else delete s.pos[id];
 }
-/** Lay tiles on the board directly (test rigging). */
+/** Lay tiles on the board directly (test rigging): at [x, y], turned r quarter turns. */
 const lay = (g: Scenario, ...placed: [string, number, number, number][]) =>
-  g.rig((s) => placed.forEach(([slot, x, y, r]) => relocate(s, free(s, slot), 'board', [x, y, r])));
+  g.rig((s) =>
+    placed.forEach(([slot, x, y, r]) => {
+      const id = free(s, slot);
+      relocate(s, id, 'board', [x, y]);
+      if (r) s.components[id].turn = r;
+    }),
+  );
 /** Give the seat to move this tile to place. */
 const deal = (g: Scenario, slot: string) =>
   g.rig((s) => {

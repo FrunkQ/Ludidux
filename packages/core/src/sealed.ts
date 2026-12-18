@@ -20,18 +20,30 @@ import { keyedPermutation, type Json } from '@ludidux/graph';
 import { reopenPrompts } from './interpreter.js';
 import { canSee } from './knowledge.js';
 import type { Runtime } from './runtime.js';
-import type { CompId, Component, GameState, SeatId } from './types.js';
+import type { CompId, Component, GameState, SeatId, Viewer } from './types.js';
 
 export interface SealedState {
   viewer: SeatId;
   state: GameState;
 }
 
-/** Replace every string found in `map` throughout a JSON value. */
+/** A string with its id renamed: a bare id, or the id after "@" in a component's own zone ("under@c12"). */
+export function remapId(v: string, map: Map<string, string>): string {
+  const m = map.get(v);
+  if (m !== undefined) return m;
+  const at = v.lastIndexOf('@');
+  if (at > 0) {
+    const r = map.get(v.slice(at + 1));
+    if (r !== undefined) return `${v.slice(0, at + 1)}${r}`;
+  }
+  return v;
+}
+
+/** Replace every string found in `map` throughout a JSON value (component zones follow their component). */
 export function remapIds<T>(value: T, map: Map<string, string>): T {
   if (map.size === 0) return value;
   const walk = (v: unknown): unknown => {
-    if (typeof v === 'string') return map.get(v) ?? v;
+    if (typeof v === 'string') return remapId(v, map);
     if (Array.isArray(v)) return v.map(walk);
     if (v && typeof v === 'object') {
       const out: Record<string, unknown> = {};
@@ -43,30 +55,65 @@ export function remapIds<T>(value: T, map: Map<string, string>): T {
   return walk(value) as T;
 }
 
-/** Rename the keys of a per-component record. */
+/** Rename the keys of a per-component record (or of the zones, whose component zones follow their component). */
 export function remapKeys<T>(rec: Record<string, T>, map: Map<string, string>): Record<string, T> {
   const out: Record<string, T> = {};
-  for (const [k, v] of Object.entries(rec)) out[map.get(k) ?? k] = structuredClone(v);
+  for (const [k, v] of Object.entries(rec)) out[remapId(k, map)] = structuredClone(v);
   return out;
 }
 
-/** Hidden components in table order: zones by id, then bottom to top. */
-function hiddenInOrder(s: GameState, seat: SeatId): CompId[] {
-  const out: CompId[] = [];
-  for (const zid of Object.keys(s.zones).sort()) for (const id of s.zones[zid].items) if (!canSee(s, seat, id)) out.push(id);
-  return out;
+/** The component a zone belongs to ("under@c12" gives "c12"), or null for table and seat zones. */
+export function hostOfZone(s: GameState, zid: string): CompId | null {
+  const at = zid.lastIndexOf('@');
+  if (at < 0) return null;
+  const host = zid.slice(at + 1);
+  return host in s.components ? host : null;
+}
+
+/**
+ * Hidden components numbered in table order, using nothing the seat cannot
+ * see: table and seat zones by id, then each zone belonging to a component
+ * once that component has its public or opaque name, bottom to top.
+ */
+export function hiddenInOrder(s: GameState, seat: Viewer): Map<CompId, string> {
+  const map = new Map<CompId, string>();
+  const name = (id: CompId) => (canSee(s, seat, id) ? id : map.get(id));
+  const take = (zid: string) => {
+    for (const id of s.zones[zid].items) if (!canSee(s, seat, id)) map.set(id, `x${map.size + 1}`);
+  };
+  let left = Object.keys(s.zones).sort();
+  for (;;) {
+    const ready = left.filter((z) => {
+      const host = hostOfZone(s, z);
+      return host === null || name(host) !== undefined;
+    });
+    if (!ready.length) break;
+    // Zones are ordered by the name the seat knows them by.
+    const keyOf = (z: string) => {
+      const host = hostOfZone(s, z);
+      return host === null ? z : `${z.slice(0, z.lastIndexOf('@'))}@${name(host)}`;
+    };
+    ready.sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0));
+    for (const z of ready) take(z);
+    left = left.filter((z) => !ready.includes(z));
+  }
+  return map;
 }
 
 export function seal(rt: Runtime, s: GameState, seat: SeatId): SealedState {
-  const hidden = hiddenInOrder(s, seat);
-  const map = new Map(hidden.map((id, i) => [id, `x${i + 1}`]));
+  const map = hiddenInOrder(s, seat);
   const components: Record<CompId, Component> = {};
   for (const [id, c] of Object.entries(s.components)) {
     const nid = map.get(id);
-    if (nid) components[nid] = { id: nid, slot: '', type: c.type, props: {}, known: [] };
-    else components[id] = structuredClone(c);
+    if (nid) {
+      // How it lies and the tokens on it are in plain sight; its face and side are not.
+      const o: Component = { id: nid, slot: '', type: c.type, props: {}, known: [] };
+      if (c.turn) o.turn = c.turn;
+      if (c.marks) o.marks = { ...c.marks };
+      components[nid] = o;
+    } else components[id] = structuredClone(c);
   }
-  const zones = remapIds(structuredClone(s.zones), map);
+  const zones = remapIds(remapKeys(s.zones, map), map);
   const where: Record<CompId, string> = {};
   for (const z of Object.values(zones)) for (const id of z.items) where[id] = z.id;
   const pos = remapKeys(s.pos, map);
@@ -122,11 +169,14 @@ export function unseal(rt: Runtime, sealed: SealedState, salt: string): GameStat
     slots.forEach((x, i) => map.set(x, fill[perm[i]].id));
   }
   for (const x of opaque) {
-    const real = catalogue.find((c) => c.id === map.get(x))!;
+    const real = structuredClone(catalogue.find((c) => c.id === map.get(x))!);
+    const was = s.components[x];
+    if (was.turn) real.turn = was.turn;
+    if (was.marks) real.marks = { ...was.marks };
     delete s.components[x];
-    s.components[real.id] = structuredClone(real);
+    s.components[real.id] = real;
   }
-  s.zones = remapIds(s.zones, map);
+  s.zones = remapIds(remapKeys(s.zones, map), map);
   s.where = {};
   for (const z of Object.values(s.zones)) for (const id of z.items) s.where[id] = z.id;
   s.pos = remapKeys(s.pos, map);

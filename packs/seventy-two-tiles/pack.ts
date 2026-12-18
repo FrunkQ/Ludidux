@@ -4,30 +4,32 @@
 // geometry and scoring numbers under neutral ids (tile-a ... tile-x follow the
 // common community reference letters); no names, text or art.
 //
-// Geometry and connected areas come from the Kit tiles module; scoring is in
+// Each tile's edges are data on its component (ComponentDef.edges); placing,
+// turning and connected areas come from the Kit tiles module; scoring is in
 // script blocks here, because it is specific to this game.
 
 import type { Json } from '@ludidux/graph';
 import type { HookApi, Stmt } from '@ludidux/core';
 import {
   $, R, best, brk, cards, chooseOption, clockwise, count, counter, definePack, eachSeat, endGame, gt, isEmpty, let_, loop,
-  move, ne, not, place, prompt, scriptValue, script, seats, seq, shuffle, top, when, zone, lit,
+  move, ne, not, nth, place, prompt, scriptValue, script, seats, seq, shuffle, top, when, zone, lit, list,
   tiles as T,
-  type Comp, type E, type List, type Seat,
+  type Comp, type E, type EdgeDef, type List, type Seat,
 } from '@ludidux/kit';
 
 // ---------------------------------------------------------------- tiles
 
 const N = [0, 1, 2], E_ = [3, 4, 5], S = [6, 7, 8], W = [9, 10, 11];
 const ALL = [...N, ...E_, ...S, ...W];
-const city = (ports: number[], shield = false): T.FeatureDef => ({ kind: 'city', ports, ...(shield ? { props: { shield: 1 } } : {}) });
-const road = (...ports: number[]): T.FeatureDef => ({ kind: 'road', ports });
-const field = (ports: number[], borders: number[] = []): T.FeatureDef => ({ kind: 'field', ports, ...(borders.length ? { borders } : {}) });
-const cloister: T.FeatureDef = { kind: 'cloister', ports: [] };
+const city = (ports: number[], shield = false): EdgeDef => ({ kind: 'city', ports, ...(shield ? { props: { shield: 1 } } : {}) });
+const road = (...ports: number[]): EdgeDef => ({ kind: 'road', ports });
+const field = (ports: number[], borders: number[] = []): EdgeDef => ({ kind: 'field', ports, ...(borders.length ? { borders } : {}) });
+const cloister: EdgeDef = { kind: 'cloister', ports: [] };
 
-const D: T.TileDef = { features: [city(N), road(4, 10), field([3, 11], [0]), field([5, 6, 7, 8, 9])] };
+const D: { features: EdgeDef[] } = { features: [city(N), road(4, 10), field([3, 11], [0]), field([5, 6, 7, 8, 9])] };
 
-export const TILES: T.TileSet = {
+/** Each tile's edges and inner features (they go onto the components below). */
+export const TILES: Record<string, { features: EdgeDef[] }> = {
   'tile-a': { features: [cloister, road(7), field([0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11])] },
   'tile-b': { features: [cloister, field(ALL)] },
   'tile-c': { features: [city(ALL, true)] },
@@ -92,23 +94,23 @@ const award = (rule: string, seat: string, points: number): Stmt => ({ k: 'adjus
 const sendHome = (api: HookApi, rule: string, followers: string[]): Stmt[] =>
   followers.map((f) => ({ k: 'move', comps: lit_(f), to: lit_(`supply@${seatOf(api, f)}`), rule }) as Stmt);
 
-const placedTile = (api: HookApi, id: string) => {
+const placedTile = (b: Map<string, T.Placed>, api: HookApi, id: string) => {
   const p = api.state.pos[id];
-  return { id, slot: api.state.components[id].slot, x: p[0], y: p[1], r: p[2] };
+  return b.get(T.key(p[0], p[1]))!;
 };
 
 const hooks = {
   /** Every legal [x, y, rotation] for a tile. */
-  placements: (api: HookApi, tile: Json) => T.placements(TILES, T.board(api.state, 'board'), api.state.components[tile as string].slot),
+  placements: (api: HookApi, tile: Json) => T.placements(api, T.board(api, 'board'), tile as string),
 
   /** Features of the just-placed tile a follower may stand on ('none' first): areas nobody holds yet. */
   claimable: (api: HookApi, tile: Json) => {
-    const b = T.board(api.state, 'board');
-    const t = placedTile(api, tile as string);
-    const rs = T.regions(TILES, b);
+    const b = T.board(api, 'board');
+    const t = placedTile(b, api, tile as string);
+    const rs = T.regions(b);
     const cl = claims(api);
     const out: Json[] = ['none'];
-    TILES[t.slot].features.forEach((_, i) => {
+    t.edges.forEach((_, i) => {
       const reg = T.regionOf(rs, T.fkey(t, i))!;
       if (followersIn(reg.parts, cl).length === 0) out.push([t.x, t.y, i]);
     });
@@ -117,13 +119,13 @@ const hooks = {
 
   /** Score areas the new tile completed: roads (1 a tile), walled areas (2 a tile and shield), cloisters (9). */
   scoreCompleted: (api: HookApi, tile: Json) => {
-    const b = T.board(api.state, 'board');
-    const t = placedTile(api, tile as string);
-    const rs = T.regions(TILES, b);
+    const b = T.board(api, 'board');
+    const t = placedTile(b, api, tile as string);
+    const rs = T.regions(b);
     const cl = claims(api);
     const out: Stmt[] = [];
     const done = new Set<T.Region>();
-    TILES[t.slot].features.forEach((f, i) => {
+    t.edges.forEach((f, i) => {
       if (f.kind !== 'road' && f.kind !== 'city') return;
       const reg = T.regionOf(rs, T.fkey(t, i))!;
       if (reg.open > 0 || done.has(reg)) return;
@@ -138,7 +140,7 @@ const hooks = {
     // Cloisters on this tile or around it that are now surrounded.
     for (const n of b.values()) {
       if (Math.abs(n.x - t.x) > 1 || Math.abs(n.y - t.y) > 1) continue;
-      TILES[n.slot].features.forEach((f, i) => {
+      n.edges.forEach((f, i) => {
         if (f.kind !== 'cloister' || T.surrounding(b, n) < 8) return;
         const fs = cl.get(T.fkey(n, i)) ?? [];
         if (!fs.length) return;
@@ -150,8 +152,8 @@ const hooks = {
 
   /** End of game: unfinished roads 1 a tile, walled areas 1 a tile and shield, cloisters 1 + neighbours; fields 3 per finished walled area they touch. */
   finalScoring: (api: HookApi) => {
-    const b = T.board(api.state, 'board');
-    const rs = T.regions(TILES, b);
+    const b = T.board(api, 'board');
+    const rs = T.regions(b);
     const cl = claims(api);
     const out: Stmt[] = [];
     // Finished walled areas (roots), for the fields.
@@ -170,7 +172,7 @@ const hooks = {
         for (const part of reg.parts) {
           const [xy, idx] = part.split('#');
           const tile = b.get(xy)!;
-          for (const c of TILES[tile.slot].features[Number(idx)].borders ?? []) {
+          for (const c of tile.edges[Number(idx)].borders ?? []) {
             const cr = T.regionOf(rs, T.fkey(tile, c))!;
             if (finished.has(cr)) touched.add(cr);
           }
@@ -219,7 +221,7 @@ const turn = (s: E<Seat>) =>
       seq(
         R('R2', prompt(me, chooseOption(scriptValue<List<Json>>('placements', tileNow as never)), 'spot', { label: 'place-tile' })),
         let_('placed', tileNow),
-        R('R2', place(tileNow, zone('board'), $('spot'))),
+        R('R2', place(tileNow, zone('board'), list(nth($<List<number>>('spot'), 0), nth($<List<number>>('spot'), 1)), { turn: nth($<List<number>>('spot'), 2) as never })),
         R('R3', when(gt(count(cards(zone('supply', me))), 0), seq(
           prompt(me, chooseOption(scriptValue<List<Json>>('claimable', $('placed'))), 'claim', { label: 'place-follower' }),
           when(ne($('claim'), lit('none')), place(top(zone('supply', me)), zone('claims'), $('claim'))),
@@ -235,7 +237,7 @@ const turn = (s: E<Seat>) =>
 
 const flow = seq(
   R('R1', seq(
-    place(top(zone('start')), zone('board'), lit([0, 0, 0]) as never),
+    place(top(zone('start')), zone('board'), lit([0, 0]) as never),
     shuffle(bag),
     script('dealFollowers'),
   )),
@@ -270,8 +272,10 @@ export default definePack({
     { name: 'supply', shape: 'set', visibility: 'public', perSeat: true },
   ],
   components: [
-    ...Object.entries(COUNTS).map(([slot, n]) => ({ slot, type: 'tile', count: n, props: {}, zone: slot === 'tile-start' ? 'start' : 'bag' })),
-    ...[1, 2, 3, 4, 5].map((i) => ({ slot: `follower-${i}`, type: 'follower', count: 7, props: { owner: i } })),
+    ...Object.entries(COUNTS).map(([slot, n]) => ({
+      slot, type: 'tile', count: n, props: {}, shape: 'square' as const, edges: TILES[slot].features, zone: slot === 'tile-start' ? 'start' : 'bag',
+    })),
+    ...[1, 2, 3, 4, 5].map((i) => ({ slot: `follower-${i}`, type: 'follower', count: 7, props: { owner: i }, shape: 'piece' as const })),
   ],
   counters: [{ name: 'score', perSeat: true, min: 0 }],
   flow,

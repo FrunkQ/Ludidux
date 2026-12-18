@@ -32,7 +32,45 @@ export interface ZoneDef {
    * default a player can arrange their own hand however they like.
    */
   fixedOrder?: boolean;
+  /**
+   * One zone per component of these types, belonging to that component: cards
+   * tucked under it, tokens or dice sitting on it, pieces riding on a board
+   * tile. Its id is "name@<component>"; reach it with zone(name, { of: comp }).
+   * What is in it stays with its component wherever that component goes.
+   */
+  on?: string[];
   rule?: string;
+}
+
+/**
+ * Outline of a component. Cards and tiles are one kind of thing: a tile is a
+ * thick card. The shape only matters to helpers that place things and to the
+ * screen. card = a rectangle (turns in quarters, so sideways is turn 1).
+ */
+export type ComponentShape = 'card' | 'square' | 'hex' | 'triangle' | 'polyomino' | 'token' | 'die' | 'piece';
+
+/**
+ * Something running to the edge of a component (a road, a wall, a river, a
+ * path on a card), or a feature in its middle (ports empty). Each side has
+ * three edge points, numbered clockwise from the start of the first side: on a
+ * square or card, north 0 1 2, east 3 4 5, south 6 7 8, west 9 10 11; on a hex
+ * (pointy top), north-east 0 1 2, east 3 4 5, south-east, south-west, west,
+ * north-west up to 17. The middle point of a side is its centre.
+ */
+export interface EdgeDef {
+  kind: string;
+  /** Edge points this feature touches (empty for an inner feature such as a cloister). */
+  ports: number[];
+  /** Integer attributes, e.g. { shield: 1 }. */
+  props?: Record<string, number>;
+  /** For areas: indices of the features on this side they border (fields next to walls). */
+  borders?: number[];
+}
+
+/** The other side of a two-sided component. Props here replace the front's of the same name; edges replace the front's edges. */
+export interface SideDef {
+  props?: Record<string, number | string>;
+  edges?: EdgeDef[];
 }
 
 export interface ComponentDef {
@@ -46,6 +84,14 @@ export interface ComponentDef {
   zone?: string;
   /** Tier-2 effect for this component, as blocks. Run with { k: 'runEffect' }. */
   effect?: Stmt;
+  /** Outline (default card). */
+  shape?: ComponentShape;
+  /** Polyomino squares as [x, y] pairs, before any turn. */
+  cells?: [number, number][];
+  /** Edges and inner features on the front, for edge matching (any shape with sides). */
+  edges?: EdgeDef[];
+  /** The back, for components with two playable sides. Only these can be flipped. */
+  back?: SideDef;
   rule?: string;
 }
 
@@ -132,12 +178,20 @@ export type Expr =
   | (BlockBase & { k: 'get'; name: string })
   | (BlockBase & { k: 'var'; name: string; seat?: Expr })
   | (BlockBase & { k: 'counter'; name: string; seat?: Expr })
-  | (BlockBase & { k: 'zone'; name: string; seat?: Expr })
+  | (BlockBase & { k: 'zone'; name: string; seat?: Expr; of?: Expr })
   | (BlockBase & { k: 'cards'; zone: Expr })
   | (BlockBase & { k: 'top'; zone: Expr })
   | (BlockBase & { k: 'bottom'; zone: Expr })
   | (BlockBase & { k: 'prop'; comp: Expr; name: string })
   | (BlockBase & { k: 'zoneOf'; comp: Expr })
+  /** 0 for the front, 1 for the back. */
+  | (BlockBase & { k: 'sideOf'; comp: Expr })
+  /** Turns from upright, in steps of the shape (quarters for cards and squares, sixths for hexes). */
+  | (BlockBase & { k: 'turnOf'; comp: Expr })
+  /** Tokens of a kind sitting on a component (a number, not pieces). */
+  | (BlockBase & { k: 'marksOf'; comp: Expr; name: string })
+  /** The component a zone made with `on` belongs to, or null. */
+  | (BlockBase & { k: 'hostOf'; zone: Expr })
   /** Position of a placed component, or null. */
   | (BlockBase & { k: 'posOf'; comp: Expr })
   /** The component in a zone whose position starts with the given coordinates, or null. */
@@ -156,6 +210,8 @@ export type Expr =
   | (BlockBase & { k: 'agg'; fn: 'sum' | 'min' | 'max'; list: Expr; as?: string; of?: Expr })
   | (BlockBase & { k: 'sortBy'; list: Expr; as: string; key: Expr; desc?: boolean })
   | (BlockBase & { k: 'first'; list: Expr })
+  /** Item i of a list, counting from 0 (null when there is none). */
+  | (BlockBase & { k: 'nth'; list: Expr; i: Expr })
   | (BlockBase & { k: 'last'; list: Expr })
   | (BlockBase & { k: 'has'; list: Expr; item: Expr })
   | (BlockBase & { k: 'any'; list: Expr; as: string; where: Expr })
@@ -198,8 +254,14 @@ export type Stmt =
   // effects
   | (BlockBase & { k: 'move'; comps: Expr; to: Expr; at?: 'top' | 'bottom' })
   | (BlockBase & { k: 'moveAll'; from: Expr; to: Expr; at?: 'top' | 'bottom' })
-  /** Put a component in a zone at a position (a list of integers, e.g. [x, y, rotation]). */
-  | (BlockBase & { k: 'place'; comp: Expr; to: Expr; pos: Expr })
+  /** Put a component in a zone at a position (a list of integers, e.g. [x, y]), optionally turned (a tile's rotation). */
+  | (BlockBase & { k: 'place'; comp: Expr; to: Expr; pos: Expr; turn?: Expr })
+  /** Turn a two-sided component over (to the given side, else the other one). */
+  | (BlockBase & { k: 'flip'; comps: Expr; side?: Expr })
+  /** Turn components: to a turn, or by some steps (sideways for a used card is turn 1). */
+  | (BlockBase & { k: 'turn'; comps: Expr; to?: Expr; by?: Expr })
+  /** Add (or with a negative number take) tokens of a kind on components. Never below zero. */
+  | (BlockBase & { k: 'mark'; comps: Expr; name: string; by: Expr })
   | (BlockBase & { k: 'gather'; zones: string[]; to: Expr })
   | (BlockBase & { k: 'shuffle'; zone: Expr })
   | (BlockBase & { k: 'reveal'; comps: Expr })
@@ -225,6 +287,12 @@ export interface Component {
   props: Record<string, number | string>;
   /** Per-component knowledge override: 'all' when face up, or seats who have seen it. */
   known: 'all' | SeatId[];
+  /** 1 when turned to its back (props then include the back's). Absent on the front. */
+  side?: 1;
+  /** Turns from upright in steps of its shape. Absent when upright. */
+  turn?: number;
+  /** Tokens sitting on it, by kind. Absent when none. */
+  marks?: Record<string, number>;
 }
 
 export interface Zone {
@@ -296,7 +364,7 @@ export interface GameState {
   zones: Record<ZoneId, Zone>;
   /** Which zone each component is in (kept in step with zone items). */
   where: Record<CompId, ZoneId>;
-  /** Position of components placed on a grid-like zone: integers such as [x, y, rotation]. Cleared when they move. */
+  /** Position of components placed on a grid-like zone: integers such as [x, y] (rotation is the component's turn). Cleared when they move. */
   pos: Record<CompId, number[]>;
   counters: Record<string, number>;
   vars: Record<string, Json>;

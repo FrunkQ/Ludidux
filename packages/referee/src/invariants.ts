@@ -4,7 +4,7 @@
 // caught by the other.
 
 import { canonical, type Json } from '@ludidux/graph';
-import { TABLE, determinize, seal, unseal, view, type GameState, type Runtime, type SeatId, type Viewer } from '@ludidux/core';
+import { TABLE, determinize, hiddenInOrder, hostOfZone, seal, unseal, view, type GameState, type Runtime, type SeatId, type Viewer } from '@ludidux/core';
 
 export type InvariantName =
   | 'conservation' | 'bounds' | 'progress' | 'termination' | 'secrecy' | 'determinism' | 'legality' | 'ending' | 'engine' | 'phone-copy';
@@ -84,7 +84,23 @@ export function checkSecrecy(rt: Runtime, s: GameState, logFrom: number): Violat
     const v = view(rt, s, viewer, { logFrom });
     const text = JSON.stringify(v);
     if (text.includes(s.seed)) out.push({ invariant: 'secrecy', message: `${viewer}'s view contains the secret seed` });
-    for (const [zid, zv] of Object.entries(v.zones)) {
+    // Zones belonging to a component the viewer may not know are named by place (name@xN), never by id.
+    let opaque: Map<string, string> | null = null;
+    const realZone = (zid: string): string | null => {
+      if (s.zones[zid]) return zid;
+      opaque ??= new Map([...hiddenInOrder(s, viewer)].map(([id, x]) => [x, id]));
+      const at = zid.lastIndexOf('@');
+      const host = at > 0 ? opaque.get(zid.slice(at + 1)) : undefined;
+      return host ? `${zid.slice(0, at)}@${host}` : null;
+    };
+    for (const [vzid, zv] of Object.entries(v.zones)) {
+      const zid = realZone(vzid);
+      if (!zid || !s.zones[zid]) {
+        out.push({ invariant: 'secrecy', message: `${viewer}'s view has a zone ${vzid} that the table does not have` });
+        continue;
+      }
+      const host = hostOfZone(s, zid);
+      if (host && vzid === zid && !mayKnow(s, viewer, host)) out.push({ invariant: 'secrecy', message: `${viewer}'s view names zone ${zid} after component ${host}, which it may not know` });
       const zone = s.zones[zid];
       if (!zv.items) {
         if (zone.visibility !== 'countOnly' || zone.owner === viewer) out.push({ invariant: 'secrecy', message: `${viewer} lost sight of zone ${zid} it may see` });
@@ -94,7 +110,8 @@ export function checkSecrecy(rt: Runtime, s: GameState, logFrom: number): Violat
         const id = zone.items[i];
         const allowed = mayKnow(s, viewer, id);
         if ('hidden' in item) {
-          const keys = Object.keys(item).sort().join(',');
+          // How a hidden component lies (turned, tokens on it) is in plain sight; nothing else is.
+          const keys = Object.keys(item).filter((k) => k !== 'turn' && k !== 'marks').sort().join(',');
           if (keys !== 'hidden,type') out.push({ invariant: 'secrecy', message: `hidden item in ${zid} carries extra fields: ${keys}` });
         } else {
           if (!allowed) out.push({ invariant: 'secrecy', message: `${viewer} can see ${id} (${item.slot}) in ${zid}, which it may not know` });

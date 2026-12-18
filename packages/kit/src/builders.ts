@@ -54,13 +54,26 @@ export const self: E<Comp> = $<Comp>('self');
 /** Inside a trigger: the event's data. */
 export const event: E<Record<string, Json>> = $('event');
 
-export const zone = (name: string, seat?: E<Seat>): E<Zone> => ({ k: 'zone', name, ...(seat ? { seat } : {}) }) as E<Zone>;
+/**
+ * A zone: zone('deck'), a seat's own zone('hand', seat), or a zone belonging to
+ * a component (declared with `on`): zone('under', { of: card }).
+ */
+export const zone = (name: string, seat?: E<Seat> | { of: E<Comp> | E<Maybe<Comp>> }): E<Zone> =>
+  (seat && 'of' in seat ? { k: 'zone', name, of: seat.of } : { k: 'zone', name, ...(seat ? { seat } : {}) }) as E<Zone>;
+/** The component a component-owned zone belongs to (null for other zones). */
+export const hostOf = (z: E<Zone>): E<Maybe<Comp>> => ({ k: 'hostOf', zone: z }) as E<Maybe<Comp>>;
+/** 0 when a component shows its front, 1 when it shows its back. */
+export const sideOf = (c: E<Comp> | E<Maybe<Comp>>): E<Num> => ({ k: 'sideOf', comp: c }) as E<Num>;
+/** Turns from upright, in steps of the shape (quarters for cards and squares, sixths for hexes). A used card turned sideways is 1. */
+export const turnOf = (c: E<Comp> | E<Maybe<Comp>>): E<Num> => ({ k: 'turnOf', comp: c }) as E<Num>;
+/** How many tokens of a kind sit on a component. */
+export const marksOf = (c: E<Comp> | E<Maybe<Comp>>, name: string): E<Num> => ({ k: 'marksOf', comp: c, name }) as E<Num>;
 export const cards = (z: E<Zone>): E<List<Comp>> => ({ k: 'cards', zone: z }) as E<List<Comp>>;
 export const top = (z: E<Zone>): E<Maybe<Comp>> => ({ k: 'top', zone: z }) as E<Maybe<Comp>>;
 export const bottom = (z: E<Zone>): E<Maybe<Comp>> => ({ k: 'bottom', zone: z }) as E<Maybe<Comp>>;
 export const prop = (c: E<Comp> | E<Maybe<Comp>>, name: string): E<Num> => ({ k: 'prop', comp: c, name }) as E<Num>;
 export const zoneOf = (c: E<Comp>): E<Zone> => ({ k: 'zoneOf', comp: c }) as E<Zone>;
-/** Position of a placed component ([x, y, rotation] for tiles), or null. */
+/** Position of a placed component ([x, y] for a tile; its rotation is turnOf), or null. */
 export const posOf = (c: E<Comp> | E<Maybe<Comp>>): E<Maybe<List<Num>>> => ({ k: 'posOf', comp: c }) as E<Maybe<List<Num>>>;
 /** The component placed in a zone at the given coordinates (a prefix of its position), or null. */
 export const at = (z: E<Zone>, coords: E<List<Num>>): E<Maybe<Comp>> => ({ k: 'at', zone: z, coords }) as E<Maybe<Comp>>;
@@ -98,6 +111,8 @@ export const range = (from: Val<Num>, to: Val<Num>): E<List<Num>> => ({ k: 'rang
 export const count = (of: E<List<unknown>>): E<Num> => ({ k: 'count', of }) as E<Num>;
 export const isEmpty = (of: E<List<unknown>>) => eq(count(of), 0);
 export const first = <V>(l: E<List<V>>): E<Maybe<V>> => ({ k: 'first', list: l }) as E<Maybe<V>>;
+/** Item i of a list, counting from 0 (null when there is none). */
+export const nth = <V>(l: E<List<V>>, i: Val<Num>): E<Maybe<V>> => ({ k: 'nth', list: l, i: x(i) }) as E<Maybe<V>>;
 export const last = <V>(l: E<List<V>>): E<Maybe<V>> => ({ k: 'last', list: l }) as E<Maybe<V>>;
 export const has = <V>(l: E<List<V>>, item: Val<V>): E<Bool> => ({ k: 'has', list: l, item: x(item) }) as E<Bool>;
 
@@ -193,8 +208,20 @@ export const let_ = <V>(name: string, value: E<V> | Val<V>): Stmt => ({ k: 'let'
 // ---------------------------------------------------------------- effects
 
 export const move = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, to: E<Zone>, at: 'top' | 'bottom' = 'top'): Stmt => ({ k: 'move', comps, to, at });
-/** Put a component in a zone at a position: a list of integers such as [x, y, rotation]. */
-export const place = (comp: E<Comp> | E<Maybe<Comp>>, to: E<Zone>, pos: E<List<Num>> | E<Json>): Stmt => ({ k: 'place', comp, to, pos });
+/** Put a component in a zone at a position (a list of integers such as [x, y]), optionally turned. */
+export const place = (comp: E<Comp> | E<Maybe<Comp>>, to: E<Zone>, pos: E<List<Num>> | E<Json>, opts: { turn?: Val<Num> } = {}): Stmt =>
+  ({ k: 'place', comp, to, pos, ...(opts.turn !== undefined ? { turn: x(opts.turn) } : {}) });
+/** Turn two-sided components over: to the other side, or to side 0 (front) or 1 (back). Needs a `back` on the component. */
+export const flip = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, side?: Val<Num>): Stmt => ({ k: 'flip', comps, ...(side !== undefined ? { side: x(side) } : {}) });
+/** Turn components to a turn (0 = upright; a card sideways = 1). */
+export const turnTo = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, to: Val<Num>): Stmt => ({ k: 'turn', comps, to: x(to) });
+/** Turn components by some steps (default one step clockwise; negative turns back). */
+export const turnBy = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, by: Val<Num> = 1): Stmt => ({ k: 'turn', comps, by: x(by) });
+/** Put tokens of a kind on components (a negative number takes them off; never below zero). */
+export const mark = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, name: string, by: Val<Num>): Stmt => ({ k: 'mark', comps, name, by: x(by) });
+/** Tuck a component under another (into the host's zone declared with `on`), at the bottom of what is already there. */
+export const tuck = (comp: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, zoneName: string, host: E<Comp> | E<Maybe<Comp>>): Stmt =>
+  move(comp, zone(zoneName, { of: host }), 'bottom');
 export const moveAll = (from: E<Zone>, to: E<Zone>, at: 'top' | 'bottom' = 'top'): Stmt => ({ k: 'moveAll', from, to, at });
 /** Move every component in every instance of the named zones to one zone (round reset). */
 export const gather = (zones: string[], to: E<Zone>): Stmt => ({ k: 'gather', zones, to });

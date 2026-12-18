@@ -42,6 +42,7 @@ export function newGame(rt: Runtime, seed: string, seatCount: number): GameState
     result: null,
   };
   for (const def of rt.zoneDefs.values()) {
+    if (def.on) continue;
     const owners = def.perSeat ? seats : [null];
     for (const owner of owners) {
       const id = owner ? `${def.name}@${owner}` : def.name;
@@ -51,12 +52,21 @@ export function newGame(rt: Runtime, seed: string, seatCount: number): GameState
   let n = 0;
   for (const def of rt.graph.components) {
     const zone = def.zone ?? 'box';
-    if (!s.zones[zone]) throw new EngineError(`component ${def.slot} starts in unknown or per-seat zone "${zone}"`);
+    if (!s.zones[zone]) throw new EngineError(`component ${def.slot} starts in unknown, per-seat or per-component zone "${zone}"`);
     for (let i = 0; i < def.count; i++) {
       const id = `c${++n}`;
       s.components[id] = { id, slot: def.slot, type: def.type, props: { ...(def.props ?? {}) }, known: [] };
       s.zones[zone].items.push(id);
       s.where[id] = zone;
+    }
+  }
+  // Zones that belong to components (tucked cards, tokens on a card, riders on a tile).
+  for (const def of rt.zoneDefs.values()) {
+    if (!def.on) continue;
+    for (const c of Object.values(s.components)) {
+      if (!def.on.includes(c.type)) continue;
+      const id = `${def.name}@${c.id}`;
+      s.zones[id] = { id, name: def.name, shape: def.shape, visibility: def.visibility, owner: null, items: [] };
     }
   }
   for (const c of rt.counterDefs.values()) {
@@ -358,7 +368,27 @@ function applyEffect(ctx: Ctx, n: Stmt, chain: Chain, c: ops.Cause, stack: Frame
       const to = ev(n.to) as ZoneId;
       const pos = ev(n.pos);
       if (!Array.isArray(pos) || !pos.every((x) => Number.isSafeInteger(x))) throw new EngineError('place: position must be a list of integers', c.block);
-      for (const comp of asComps(ev(n.comp))) ops.moveComponent(rt, s, comp, to, 'top', c, pos as number[]);
+      const turn = n.turn ? ev(n.turn) : null;
+      for (const comp of asComps(ev(n.comp))) {
+        ops.moveComponent(rt, s, comp, to, 'top', c, pos as number[]);
+        if (turn !== null) ops.turnComponent(rt, s, comp, turn as number, c);
+      }
+      return;
+    }
+    case 'flip': {
+      const side = n.side ? (ev(n.side) as number) : null;
+      for (const comp of asComps(ev(n.comps))) ops.flip(rt, s, comp, side, c);
+      return;
+    }
+    case 'turn': {
+      const to = n.to ? (ev(n.to) as number) : null;
+      const by = n.by ? (ev(n.by) as number) : 1;
+      for (const comp of asComps(ev(n.comps))) ops.turnComponent(rt, s, comp, to ?? (s.components[comp]?.turn ?? 0) + by, c);
+      return;
+    }
+    case 'mark': {
+      const by = ev(n.by) as number;
+      for (const comp of asComps(ev(n.comps))) ops.mark(rt, s, comp, n.name, by, c);
       return;
     }
     case 'moveAll': {

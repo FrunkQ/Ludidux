@@ -4,6 +4,7 @@
 
 import { hashOf, keyedInt, keyedPermutation, parseDice, rollDice, type Json } from '@ludidux/graph';
 import { canSee, seatsSeeing } from './knowledge.js';
+import { shapeOf, sideProps, turnSteps } from './component.js';
 import { EngineError, type Runtime } from './runtime.js';
 import type { CompId, GameState, LogEvent, SeatId, SeatStatus, ZoneId } from './types.js';
 
@@ -19,6 +20,19 @@ function log(s: GameState, op: string, data: Record<string, Json>, vis: LogEvent
   if (cause.rule) e.rule = cause.rule;
   s.log.push(e);
   return e;
+}
+
+/**
+ * A zone as the log names it: a zone belonging to a component that not
+ * everyone can see is named without that component ("under@?"), so the log
+ * never carries a hidden id.
+ */
+function zoneLabel(s: GameState, zid: ZoneId): string {
+  const at = zid.lastIndexOf('@');
+  if (at < 0) return zid;
+  const host = zid.slice(at + 1);
+  if (!(host in s.components) || canSee(s, 'table', host)) return zid;
+  return `${zid.slice(0, at)}@?`;
 }
 
 function markIrreversible(s: GameState): void {
@@ -47,12 +61,19 @@ export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneI
   s.where[comp] = to;
   if (pos) s.pos[comp] = [...pos];
   else delete s.pos[comp];
+  // Leaving its zone, a component is straightened and its tokens come off
+  // (a used card is discarded upright; damage goes when a unit dies). It keeps
+  // the side it shows, and whatever sits in its own zones stays with it.
+  if (from !== to) {
+    delete c.turn;
+    delete c.marks;
+  }
   c.known = [];
   const after = seatsSeeing(s, comp);
   const tableAfter = canSee(s, 'table', comp);
   const everyone = tableBefore || tableAfter;
   const vis: LogEvent['vis'] = everyone ? 'all' : [...new Set([...before, ...after])].sort();
-  const data: Record<string, Json> = { comp, slot: c.slot, from, to, at };
+  const data: Record<string, Json> = { comp, slot: c.slot, from: zoneLabel(s, from), to: zoneLabel(s, to), at };
   if (pos) data.pos = [...pos];
   log(s, 'move', data, vis, cause, ['from', 'to', 'at', 'pos']);
   if (after.some((x) => !before.includes(x)) || (tableAfter && !tableBefore)) markIrreversible(s);
@@ -78,7 +99,7 @@ export function shuffleZone(rt: Runtime, s: GameState, zone: ZoneId, cause: Caus
     z.items = perm.map((i) => z.items[i]);
   }
   for (const id of z.items) s.components[id].known = [];
-  log(s, 'shuffle', { zone, size: z.items.length }, 'all', cause);
+  log(s, 'shuffle', { zone: zoneLabel(s, zone), size: z.items.length }, 'all', cause);
   markIrreversible(s);
 }
 
@@ -87,7 +108,7 @@ export function reveal(rt: Runtime, s: GameState, comp: CompId, cause: Cause): v
   if (!allowed(rt, 'reveal', { comp })) return;
   if (c.known !== 'all' && !canSee(s, 'table', comp)) markIrreversible(s);
   c.known = 'all';
-  log(s, 'reveal', { comp, slot: c.slot, zone: s.where[comp] }, 'all', cause);
+  log(s, 'reveal', { comp, slot: c.slot, zone: zoneLabel(s, s.where[comp]) }, 'all', cause);
 }
 
 export function peek(rt: Runtime, s: GameState, comp: CompId, seats: SeatId[], cause: Cause): void {
@@ -98,8 +119,56 @@ export function peek(rt: Runtime, s: GameState, comp: CompId, seats: SeatId[], c
   const added = seats.filter((x) => !before.includes(x));
   c.known = [...new Set([...c.known, ...seats])].sort();
   const vis = [...new Set([...before, ...seats])].sort();
-  log(s, 'peek', { comp, slot: c.slot, zone: s.where[comp], seats }, vis, cause, ['zone', 'seats']);
+  log(s, 'peek', { comp, slot: c.slot, zone: zoneLabel(s, s.where[comp]), seats }, vis, cause, ['zone', 'seats']);
   if (added.length) markIrreversible(s);
+}
+
+/** Show a two-sided component's other side (or the side given). */
+export function flip(rt: Runtime, s: GameState, comp: CompId, side: number | null, cause: Cause): void {
+  const c = s.components[comp];
+  if (!c) throw new EngineError(`flip: no component "${comp}"`, cause.block);
+  const def = rt.compDefs.get(c.slot)!;
+  if (!def.back) throw new EngineError(`flip: ${c.slot} has one side (give it a back to flip it)`, cause.block);
+  const to = side === null ? (c.side ? 0 : 1) : side;
+  if (to !== 0 && to !== 1) throw new EngineError(`flip: side must be 0 or 1, not ${side}`, cause.block);
+  if (!allowed(rt, 'flip', { comp, side: to })) return;
+  if (to) c.side = 1;
+  else delete c.side;
+  c.props = sideProps(def, to);
+  const vis = canSee(s, 'table', comp) ? 'all' : seatsSeeing(s, comp);
+  log(s, 'flip', { comp, slot: c.slot, zone: zoneLabel(s, s.where[comp]), side: to }, vis, cause, ['zone']);
+}
+
+/** Turn a component to a turn, counted in steps of its shape and kept between 0 and a full turn. */
+export function turnComponent(rt: Runtime, s: GameState, comp: CompId, turn: number, cause: Cause): void {
+  const c = s.components[comp];
+  if (!c) throw new EngineError(`turn: no component "${comp}"`, cause.block);
+  if (!Number.isSafeInteger(turn)) throw new EngineError(`turn: ${turn} is not a whole number`, cause.block);
+  const steps = turnSteps(shapeOf(rt.compDefs.get(c.slot)));
+  const t = ((turn % steps) + steps) % steps;
+  if (!allowed(rt, 'turn', { comp, turn: t })) return;
+  if (t) c.turn = t;
+  else delete c.turn;
+  // How a component lies is visible even when its face is not; which one it is may not be.
+  const vis = canSee(s, 'table', comp) ? 'all' : seatsSeeing(s, comp);
+  log(s, 'turn', { comp, zone: zoneLabel(s, s.where[comp]), turn: t }, vis, cause, ['zone', 'turn']);
+}
+
+/** Put tokens of a kind on a component, or take them off. */
+export function mark(rt: Runtime, s: GameState, comp: CompId, name: string, by: number, cause: Cause): void {
+  const c = s.components[comp];
+  if (!c) throw new EngineError(`mark: no component "${comp}"`, cause.block);
+  if (!Number.isSafeInteger(by)) throw new EngineError(`mark ${name}: ${by} is not a whole number`, cause.block);
+  const now = (c.marks?.[name] ?? 0) + by;
+  if (now < 0) throw new EngineError(`mark ${name}: only ${c.marks?.[name] ?? 0} on ${comp}, cannot take ${-by}`, cause.block);
+  if (!allowed(rt, 'mark', { comp, name, by })) return;
+  const marks = { ...(c.marks ?? {}) };
+  if (now) marks[name] = now;
+  else delete marks[name];
+  if (Object.keys(marks).length) c.marks = marks;
+  else delete c.marks;
+  const vis = canSee(s, 'table', comp) ? 'all' : seatsSeeing(s, comp);
+  log(s, 'mark', { comp, zone: zoneLabel(s, s.where[comp]), name, to: now }, vis, cause, ['zone', 'name', 'to']);
 }
 
 export function setCounter(rt: Runtime, s: GameState, k: string, value: number, cause: Cause): void {

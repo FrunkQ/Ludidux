@@ -28,9 +28,15 @@ export function key(name: string, seat?: SeatId | null): string {
   return seat ? `${name}@${seat}` : name;
 }
 
-export function zoneId(rt: Runtime, s: GameState, name: string, seat?: Json): ZoneId {
+export function zoneId(rt: Runtime, s: GameState, name: string, seat?: Json, of?: Json): ZoneId {
   const def = rt.zoneDefs.get(name);
   if (!def) throw new EngineError(`unknown zone "${name}"`);
+  if (def.on) {
+    if (typeof of !== 'string') throw new EngineError(`zone "${name}" belongs to a component and needs one (zone(name, { of }))`);
+    const c = s.components[of];
+    if (!c || !def.on.includes(c.type)) throw new EngineError(`zone "${name}" is on ${def.on.join(', ')}, not on ${c ? c.type : `"${of}"`}`);
+    return `${name}@${of}`;
+  }
   if (def.perSeat) {
     if (typeof seat !== 'string') throw new EngineError(`zone "${name}" is per seat and needs a seat`);
     return `${name}@${seat}`;
@@ -99,7 +105,7 @@ export function evaluate(rt: Runtime, s: GameState, e: Expr, chain?: Chain): Jso
       return s.counters[key(e.name, seat as SeatId | null)] ?? 0;
     }
     case 'zone':
-      return zoneId(rt, s, e.name, e.seat ? ev(e.seat) : undefined);
+      return zoneId(rt, s, e.name, e.seat ? ev(e.seat) : undefined, e.of ? ev(e.of) : undefined);
     case 'cards': {
       const z = ev(e.zone);
       if (z === null) return [];
@@ -130,6 +136,24 @@ export function evaluate(rt: Runtime, s: GameState, e: Expr, chain?: Chain): Jso
       const coords = ev(e.coords) as number[];
       if (!z) throw new EngineError('at: no such zone', e.id);
       return z.items.find((id) => coords.every((v, i) => s.pos[id]?.[i] === v)) ?? null;
+    }
+    case 'sideOf':
+    case 'turnOf':
+    case 'marksOf': {
+      const c = ev(e.comp);
+      if (c === null) return null;
+      const comp = s.components[c as string];
+      if (!comp) throw new EngineError(`no component "${c}"`, e.id);
+      if (e.k === 'sideOf') return comp.side ?? 0;
+      if (e.k === 'turnOf') return comp.turn ?? 0;
+      return comp.marks?.[e.name] ?? 0;
+    }
+    case 'hostOf': {
+      const z = ev(e.zone);
+      if (z === null) return null;
+      const zone = s.zones[z as string];
+      if (!zone) throw new EngineError(`no zone "${z}"`, e.id);
+      return rt.zoneDefs.get(zone.name)?.on ? (z as string).slice(zone.name.length + 1) : null;
     }
     case 'zoneOf': {
       const c = ev(e.comp);
@@ -189,6 +213,11 @@ export function evaluate(rt: Runtime, s: GameState, e: Expr, chain?: Chain): Jso
     case 'first': {
       const l = ev(e.list);
       return l === null ? null : (asList(l, 'first')[0] ?? null);
+    }
+    case 'nth': {
+      const l = ev(e.list);
+      const i = asNum(ev(e.i), 'nth');
+      return l === null ? null : (asList(l, 'nth')[i] ?? null);
     }
     case 'last': {
       const l = ev(e.list);

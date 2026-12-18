@@ -5,5 +5,6 @@ export { evaluate, truthy, seatList } from './evaluate.js';
 export { canSee, seatsSeeing } from './knowledge.js';
 export { view, viewEvent, viewHash, type SeatView, type ZoneView, type CompView, type HiddenView, type EventView } from './view.js';
 export { determinize } from './determinize.js';
-export { seal, unseal, remapIds, type SealedState } from './sealed.js';
+export { seal, unseal, remapIds, hiddenInOrder, hostOfZone, type SealedState } from './sealed.js';
 export { Session, type SaveFile } from './session.js';
+export { shapeOf, sideCount, turnSteps, portCount, sideProps, sideEdges } from './component.js';

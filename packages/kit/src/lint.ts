@@ -2,7 +2,7 @@
 // before a single game is played. Errors block a pack; warnings are reported.
 
 import { walkBlocks, type Block } from '@ludidux/graph';
-import type { GamePack } from '@ludidux/core';
+import { portCount, shapeOf, type ComponentDef, type GamePack } from '@ludidux/core';
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -57,10 +57,15 @@ export function lintPack(pack: GamePack): LintIssue[] {
         case 'zone': {
           const z = zones.get(b.name as string);
           if (!z) err('unknown-zone', `zone "${b.name}" is not declared`, where);
+          else if (z.on && !b.of) err('zone-needs-component', `zone "${b.name}" belongs to a component; use zone("${b.name}", { of: comp })`, where);
+          else if (!z.on && b.of) err('zone-not-on-component', `zone "${b.name}" does not belong to components; drop "of" or declare it with on: [types]`, where);
           else if (z.perSeat && !b.seat) err('zone-needs-seat', `zone "${b.name}" is per seat; give a seat`, where);
           else if (!z.perSeat && b.seat) err('zone-not-per-seat', `zone "${b.name}" is not per seat; drop the seat`, where);
           break;
         }
+        case 'flip':
+          if (!pack.components.some((c) => c.back)) err('flip-one-sided', 'flip needs a component with a back; give the two-sided components a back', where);
+          break;
         case 'gather':
           for (const n of b.zones as string[]) if (!zones.has(n)) err('unknown-zone', `gather names unknown zone "${n}"`, where);
           break;
@@ -121,6 +126,8 @@ export function lintPack(pack: GamePack): LintIssue[] {
     const z = zones.get(c.zone ?? 'box');
     if (!z) err('unknown-zone', `component ${c.slot} starts in unknown zone "${c.zone}"`);
     else if (z.perSeat) err('zone-needs-seat', `component ${c.slot} cannot start in per-seat zone "${c.zone}"`);
+    else if (z.on) err('zone-needs-component', `component ${c.slot} cannot start in zone "${c.zone}", which belongs to other components`);
+    lintShape(c, err);
     for (const [k, val] of Object.entries(c.props ?? {})) {
       if (typeof val === 'string' && (val.length > 24 || /\s/.test(val))) {
         warn('raw-rules-only', `component ${c.slot} prop "${k}" looks like text; rule packs hold raw rules only (names and text go in asset packs)`);
@@ -128,8 +135,37 @@ export function lintPack(pack: GamePack): LintIssue[] {
       if (typeof val === 'number' && !Number.isSafeInteger(val)) err('non-integer', `component ${c.slot} prop "${k}" must be an integer`);
     }
   }
+  const types = new Set(pack.components.map((c) => c.type));
+  for (const z of pack.zones) {
+    if (!z.on) continue;
+    if (z.perSeat) err('zone-on-and-per-seat', `zone "${z.name}" cannot be both per seat and on components`);
+    for (const t of z.on) if (!types.has(t)) err('unknown-type', `zone "${z.name}" is on type "${t}", which no component has`);
+  }
   if (pack.players.min < 1 || pack.players.max < pack.players.min) err('players', 'players.min/max are invalid');
   return issues;
+}
+
+function lintShape(c: ComponentDef, err: (code: string, message: string) => void): void {
+  const shape = shapeOf(c);
+  if (shape === 'polyomino' && !c.cells?.length) err('polyomino-cells', `component ${c.slot} is a polyomino; list its squares in cells`);
+  if (c.cells && shape !== 'polyomino') err('cells-not-polyomino', `component ${c.slot} has cells but is not shape "polyomino"`);
+  const ports = portCount(shape);
+  for (const [side, edges] of [['front', c.edges], ['back', c.back?.edges]] as const) {
+    if (!edges) continue;
+    if (!ports) {
+      err('edges-no-sides', `component ${c.slot} has edges but shape "${shape}" has no sides to match`);
+      continue;
+    }
+    const seen = new Set<number>();
+    edges.forEach((e, i) => {
+      for (const p of e.ports) {
+        if (!Number.isInteger(p) || p < 0 || p >= ports) err('edge-port', `component ${c.slot} ${side} edge ${i} (${e.kind}): point ${p} is not 0 to ${ports - 1} on a ${shape}`);
+        if (seen.has(p)) err('edge-port-twice', `component ${c.slot} ${side}: point ${p} belongs to two edges`);
+        seen.add(p);
+      }
+      for (const b of e.borders ?? []) if (!edges[b]) err('edge-border', `component ${c.slot} ${side} edge ${i} borders edge ${b}, which does not exist`);
+    });
+  }
 }
 
 function hasExit(loop: Block, label?: string): boolean {

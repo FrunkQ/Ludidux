@@ -39,8 +39,22 @@ export function determinize(s: GameState, seat: SeatId, salt: string): GameState
       d.zones[slot.zone].items[slot.index] = id;
       d.where[id] = slot.zone;
       follow.set(ids[i], id);
-      d.components[id].known = structuredClone(s.components[ids[i]].known);
+      // How a component lies and the tokens on it belong to the place too.
+      const was = s.components[ids[i]], now = d.components[id];
+      now.known = structuredClone(was.known);
+      if (was.turn) now.turn = was.turn;
+      else delete now.turn;
+      if (was.marks) now.marks = structuredClone(was.marks);
+      else delete now.marks;
     });
+  }
+  // A zone belonging to a hidden component belongs to its place, like its position.
+  if ([...follow].some(([a, b]) => a !== b && Object.keys(d.zones).some((z) => z.endsWith(`@${a}`)))) {
+    // Only the zones' names change here: their items were placed above.
+    d.zones = remapKeys(d.zones, follow);
+    for (const [zid, z] of Object.entries(d.zones)) z.id = zid;
+    d.where = {};
+    for (const z of Object.values(d.zones)) for (const id of z.items) d.where[id] = z.id;
   }
   // Positions belong to places too (a face-down tile on the board stays where it is).
   const posFollow = new Map([...follow].filter(([a, b]) => a !== b));

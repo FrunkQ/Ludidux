@@ -3,6 +3,7 @@
 
 import { hashOf, type Json } from '@ludidux/graph';
 import { canSee } from './knowledge.js';
+import { hiddenInOrder, hostOfZone, remapId } from './sealed.js';
 import type { Runtime } from './runtime.js';
 import { TABLE, type GameResult, type GameState, type LogEvent, type Prompt, type SeatId, type SeatStatus, type Viewer } from './types.js';
 
@@ -14,11 +15,21 @@ export interface CompView {
   faceUp?: true;
   /** Position on a grid-like zone. */
   at?: number[];
+  /** Outline, when not a plain card. */
+  shape?: string;
+  /** 1 when showing its back. */
+  side?: 1;
+  /** Turns from upright, in steps of its shape. */
+  turn?: number;
+  /** Tokens on it, by kind. */
+  marks?: Record<string, number>;
 }
-/** A component the viewer cannot see: only its type, never its id or attributes. */
+/** A component the viewer cannot see: only its type and how it lies, never its id or attributes. */
 export interface HiddenView {
   hidden: true;
   type: string;
+  turn?: number;
+  marks?: Record<string, number>;
 }
 export interface ZoneView {
   name: string;
@@ -62,6 +73,15 @@ export function viewEvent(e: LogEvent, viewer: Viewer): EventView {
 
 export function view(rt: Runtime, s: GameState, viewer: Viewer, opts: { logFrom?: number } = {}): SeatView {
   const zones: Record<string, ZoneView> = {};
+  // A zone belonging to a component the viewer cannot see is named after the
+  // place that component is in, never after its id (x1, x2... as in a sealed copy).
+  let opaque: Map<string, string> | null = null;
+  const zoneKey = (zid: string) => {
+    const host = hostOfZone(s, zid);
+    if (host === null || canSee(s, viewer, host)) return zid;
+    opaque ??= hiddenInOrder(s, viewer);
+    return remapId(zid, opaque);
+  };
   for (const z of Object.values(s.zones)) {
     const zv: ZoneView = { name: z.name, shape: z.shape, owner: z.owner, count: z.items.length };
     if (rt.zoneDefs.get(z.name)?.fixedOrder) zv.fixedOrder = true;
@@ -69,15 +89,25 @@ export function view(rt: Runtime, s: GameState, viewer: Viewer, opts: { logFrom?
     const sizeOnly = z.visibility === 'countOnly' && viewer !== z.owner && !z.items.some((id) => canSee(s, viewer, id));
     if (!sizeOnly) {
       zv.items = z.items.map((id) => {
-        if (!canSee(s, viewer, id)) return { hidden: true, type: s.components[id].type } as HiddenView;
         const c = s.components[id];
+        if (!canSee(s, viewer, id)) {
+          const hv: HiddenView = { hidden: true, type: c.type };
+          if (c.turn) hv.turn = c.turn;
+          if (c.marks) hv.marks = { ...c.marks };
+          return hv;
+        }
         const cv: CompView = { id, slot: c.slot, type: c.type, props: c.props };
         if (c.known === 'all') cv.faceUp = true;
         if (s.pos[id]) cv.at = [...s.pos[id]];
+        const shape = rt.compDefs.get(c.slot)?.shape;
+        if (shape && shape !== 'card') cv.shape = shape;
+        if (c.side) cv.side = 1;
+        if (c.turn) cv.turn = c.turn;
+        if (c.marks) cv.marks = { ...c.marks };
         return cv;
       });
     }
-    zones[z.id] = zv;
+    zones[zoneKey(z.id)] = zv;
   }
   const vars: Record<string, Json> = {};
   for (const [k, v] of Object.entries(s.vars)) {

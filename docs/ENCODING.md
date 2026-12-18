@@ -56,6 +56,46 @@ model a player decision any other way.
 Kit macros are plain TypeScript functions returning blocks (see `eliminate` and
 `chooseTarget` in `eight-ranks`). Use them freely: they expand to data.
 
+## Components: cards and tiles are one kind
+
+There is one kind of component. A tile is a thick card: anything you can do
+with one (hold it in a hand, deal it, place it on a grid, edge-match it, turn
+it, flip it, put tokens on it, tuck it under another) works on the other. Never
+ask whether something is a card or a tile; what differs is data on its row:
+
+| Field on the component | What it says |
+| --- | --- |
+| `shape` | `card` (default), `square`, `hex`, `triangle`, `polyomino` (with `cells: [[x, y], ...]`), `token`, `die`, `piece`. Only the placing helpers and the screen read it. |
+| `edges` | What runs to its edges (roads, walls, rivers, a path printed on a card) and inner features, for edge matching: `{ kind, ports, props?, borders? }`. Three points per side, clockwise: square or card north 0 1 2, east 3 4 5, south 6 7 8, west 9 10 11; hex north-east 0 1 2 round to north-west 15 16 17. |
+| `back` | The other side of a two-sided component: `{ props?, edges? }`. Its props replace the front's of the same name while it shows. Only components with a back can be flipped. Face down is not a side: hidden cards are a zone's visibility. |
+
+Every component also carries, during play, how it lies:
+
+- `flip(c)` (or `flip(c, 1)`) shows the back; `sideOf(c)` is 0 or 1.
+- `turnTo(c, 1)` turns a used card sideways; `turnBy(c)` turns one step; `turnOf(c)`
+  reads it. Steps are quarters for cards and squares, sixths for hexes. A placed
+  tile's rotation is its turn: `place(t, zone('board'), [x, y], { turn: r })`.
+- `mark(c, 'egg', 1)` puts tokens on it, `mark(c, 'egg', -1)` takes one off (never
+  below zero); `marksOf(c, 'egg')` counts them. Use marks for plain counts on a
+  card (damage, eggs, doom). Use real components when the tokens come from a
+  limited supply that must be counted.
+- Leaving its zone, a component is straightened and its marks come off (a used
+  card is discarded upright). It keeps its side.
+- Zones that belong to components: declare `{ name: 'under', shape: 'stack',
+  visibility: 'public', on: ['card'] }` and every card gets its own `under`
+  zone. `zone('under', { of: c })` reaches it, `tuck(c2, 'under', c)` puts a card
+  under another, `hostOf(z)` gives the owner back. What is in it stays with its
+  component wherever that component goes (cards tucked under a card in hand,
+  pieces riding on a board tile). Never keep this in vars keyed by card (pitfall 9).
+
+Edge matching (`import { tiles } from '@ludidux/kit'`) reads all of this from the
+components: `tiles.board(api, 'board')` gives what is placed with its turn and
+the edges of the side showing, `tiles.placements(api, b, comp)` every legal
+`[x, y, turn]` (cards only upright or upside down; squares any quarter; hexes
+any sixth), `tiles.regions(b)` the connected roads, walls and fields. See
+`packs/seventy-two-tiles`. Triangles and polyominoes are shapes only for now (no
+matching or placing helper yet).
+
 ## Boards and pieces that move: the `board` helpers
 
 Do not write move generation, attack tests or path finding in script blocks. The
