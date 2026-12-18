@@ -8,11 +8,15 @@ import type { Json } from '@ludidux/graph';
 import type { CompView, HiddenView, Prompt, SeatView, ZoneView } from '@ludidux/core';
 import { arrangeable, BIN_COLOURS, enableDrag, type HandArranger } from './hand.js';
 import { cardBackSvg, cardFaceSvg, cardName, deckIndex, isStandardCardSlot, isStandardCardType } from './cards.js';
+import { boardEl } from './board.js';
+import { bundled, faceSvg } from '@ludidux/library';
 
 /** The pack being drawn (set by renderView; rendering is synchronous). */
 let packId = '';
 /** Who is looking (set by renderView). */
 let viewerId = '';
+/** The viewer's open prompts (set by renderView). */
+let viewPrompts: Prompt[] = [];
 const standard = (c: CompView | HiddenView) => isStandardCardType(packId, c.type) && ('hidden' in c || isStandardCardSlot(c.slot));
 function svgIn(el: HTMLElement, svg: string): HTMLElement {
   el.innerHTML = svg;
@@ -56,9 +60,13 @@ const seatName = (seat: string, o: RenderOptions) => o.names?.[seat] ?? seat;
 export function describeComponent(c: CompView | HiddenView): string {
   if ('hidden' in c) return `face-down ${c.type}`;
   if (standard(c)) return cardName(c.slot);
+  const named = bundled(packId)?.name?.(c.props);
+  if (named) return named;
   const props = Object.entries(c.props).map(([k, v]) => `${k} ${v}`).join(', ');
   return `${c.type} ${c.slot}${props ? `: ${props}` : ''}`;
 }
+
+const svgFor = (c: CompView) => faceSvg(packId, c.props);
 
 /** A legal answer reachable by clicking a card. */
 interface Pick {
@@ -76,7 +84,10 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
     return back;
   }
   const main = Object.values(c.props)[0];
-  const el = standard(c)
+  const art = standard(c) ? undefined : faceSvg(packId, c.props);
+  const el = art
+    ? svgIn(h('div', { class: `comp ${c.type} lib-piece`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: describeComponent(c) }), art)
+    : standard(c)
     ? svgIn(h('div', { class: `comp ${c.type} pcard${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: cardName(c.slot) }), cardFaceSvg(c.slot))
     : h(
     'div',
@@ -99,6 +110,12 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
 function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: Map<string, Prompt>, o: RenderOptions): HTMLElement {
   const title = z.owner ? `${z.name} (${seatName(z.owner, o)})` : z.name;
   const body = h('div', { class: `zone-items shape-${z.shape}` });
+  const spec = bundled(packId)?.board;
+  if (spec && spec.zone === id && z.items) {
+    const art = bundled(packId)!.art;
+    const head = h('div', { class: 'zone-head' }, h('span', {}, title), h('span', { class: 'count' }, String(z.count)));
+    return h('section', { class: 'zone lib-board-zone', 'aria-label': title }, head, boardEl(z, spec, art, viewPrompts, o, svgFor));
+  }
   if (!z.items) body.append(h('span', { class: 'count-only' }, `${z.count} (size only)`));
   else if (z.shape === 'stack' && z.items.length > 1 && z.items.every((i) => 'hidden' in i)) {
     const pile = h('div', { class: `comp ${z.items[0].type} back stack`, role: 'img', 'aria-label': `${z.count} face-down` });
@@ -211,6 +228,7 @@ function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
 export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
   packId = view.pack;
   viewerId = view.viewer;
+  viewPrompts = view.prompts;
   const legal = new Map<string, Pick>();
   const legalZones = new Map<string, Prompt>();
   for (const p of view.prompts) {

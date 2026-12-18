@@ -13,3 +13,19 @@ button { font: inherit; padding: 0.4rem 0.9rem; }
 pre { white-space: pre-wrap; font-size: 0.85rem; }
 pre.report:empty { display: none; }
 th { font-weight: 600; white-space: nowrap; }
+
+/* Bundled games (packages/library): drawn board, pieces, click-to-move. */
+.lib-board-zone { max-width: min(92vw, 34rem); }
+.lib-board { position: relative; width: 100%; user-select: none; }
+.lib-board-pic, .lib-board-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lib-sq { position: absolute; padding: 0; border: 0; background: none; display: block; }
+.lib-sq svg { width: 100%; height: 100%; display: block; }
+.lib-sq.movable { cursor: pointer; }
+.lib-sq.movable:hover, .lib-sq.movable:focus-visible { outline: 3px solid #f3c64a; outline-offset: -3px; }
+.lib-sq.picked { background: rgba(243, 198, 74, 0.55); }
+.lib-target { position: absolute; padding: 0; border: 0; cursor: pointer; z-index: 2; background: radial-gradient(circle, rgba(46, 125, 80, 0.75) 0 18%, transparent 20%); }
+.lib-target:hover, .lib-target:focus-visible { background: rgba(46, 125, 80, 0.45); }
+.lib-extra { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: 2px; height: auto !important; min-width: 5.5rem; }
+.lib-extra-opt { font-size: 0.85rem; padding: 0.25rem 0.4rem; }
+.comp.lib-piece { width: 2.2rem; height: 2.2rem; padding: 0; background: none; border: 0; }
+.comp.lib-piece svg { width: 100%; height: 100%; display: block; }
