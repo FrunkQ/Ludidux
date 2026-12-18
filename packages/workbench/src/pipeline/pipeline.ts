@@ -379,9 +379,24 @@ Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts p
           }
         }
       }
+      // Chess: move by move against the reference move rules (perft-checked), 300 random games.
+      if (o.gold.name === 'chess') {
+        const out = join(dir, 'chess-compare.json');
+        await sh(process.execPath, [tsx, join(o.root, 'tools/chess/compare-chess.ts'), join(cand, 'pack.ts'), '--games', '300', '--json', out], o.root, 900_000);
+        try {
+          const r = JSON.parse(readFileSync(out, 'utf8')) as { transitionAccuracy: number; gameAgreement: number; errors: number; msPerMove: number };
+          m['chess.transitionAccuracy'] = r.transitionAccuracy;
+          m['chess.gameAgreement'] = r.gameAgreement;
+          m['chess.errors'] = r.errors;
+          m['chess.msPerMove'] = r.msPerMove;
+        } catch {
+          m['chess.transitionAccuracy'] = 0;
+          m['chess.gameAgreement'] = 0;
+        }
+      }
       m.modelCalls = stages.reduce((a, st) => a + st.jobs.length, 0);
       stages.push({ name: 'runthrough', status: 'skipped', gates: [{ gate: 'measures', pass: m.fidelityGames > 0 && m.fidelityAgreed === m.fidelityGames && !m.heldbackFailed, metrics: m, findings: [] }], jobs: [] });
-      log(`measures: fidelity ${m.fidelityAgreed}/${m.fidelityGames} games agree, held-back ${m.heldbackPassed ?? 0} passed ${m.heldbackFailed ?? 0} failed${o.gold.name === 'gin-rummy' ? `, OpenSpiel games agree ${['random', 'knocky', 'greedy', 'gin'].map((f) => m[`gin-${f}-200.gameAgreement`]).join(' / ')}` : ''}`);
+      log(`measures: fidelity ${m.fidelityAgreed}/${m.fidelityGames} games agree, held-back ${m.heldbackPassed ?? 0} passed ${m.heldbackFailed ?? 0} failed${o.gold.name === 'gin-rummy' ? `, OpenSpiel games agree ${['random', 'knocky', 'greedy', 'gin'].map((f) => m[`gin-${f}-200.gameAgreement`]).join(' / ')}` : ''}${o.gold.name === 'chess' ? `, chess moves agree ${m['chess.transitionAccuracy']}, games ${m['chess.gameAgreement']}` : ''}`);
     }
   } catch (e) {
     const msg = String((e as Error).message ?? e);

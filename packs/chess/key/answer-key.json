@@ -1,0 +1,22 @@
+{
+  "pack": "ldx.chess",
+  "game": "chess",
+  "status": "written by the build agent from docs/games/chess.md (FIDE Laws of Chess, own words); Alex to confirm or change",
+  "rulings": [
+    { "ambiguity": "A1", "reading": "not-encoded", "ref": "Art. 9.2-9.3 (claimed draws)", "reason": "Draws a player must claim (threefold repetition, fifty moves) and draws by agreement are player choices outside the board rules: not encoded." },
+    { "ambiguity": "A2", "reading": "automatic", "ref": "Art. 9.6 (fivefold repetition, 75 moves)", "reason": "Fivefold repetition and 75 moves by each player without a capture or pawn move end the game at once as a tie, with no claim." },
+    { "ambiguity": "A3", "reading": "listed-material", "ref": "Art. 5.2.2 (dead position)", "reason": "Dead position is the listed material only: bare kings; kings plus one knight or one bishop; kings plus bishops all on one square colour." },
+    { "ambiguity": "A4", "reading": "any-of-four", "ref": "Art. 3.7.5 (promotion)", "reason": "A pawn reaching the last rank becomes a queen, rook, bishop or knight of its own colour, the player's choice, regardless of pieces already on the board." },
+    { "ambiguity": "A5", "reading": "capture-possible", "ref": "Art. 9.2.3 (same position)", "reason": "For repetition, an en passant square only makes positions differ when an en passant capture is actually possible." },
+    { "ambiguity": "A6", "reading": "tie-both-win", "ref": "Interface (docs/games/chess.md)", "reason": "A tie ends the game with both seats listed as winners." }
+  ],
+  "ambiguities": [
+    { "id": "A1", "question": "Are draws by claim (threefold, fifty moves) or by agreement part of the encoding?", "readings": [{ "id": "not-encoded", "text": "No, only automatic endings" }, { "id": "claim-option", "text": "Yes, offered as a choice" }, { "id": "automatic-threefold", "text": "Threefold and fifty moves end the game automatically" }] },
+    { "id": "A2", "question": "Do fivefold repetition and 75 moves end the game without a claim?", "readings": [{ "id": "automatic", "text": "Yes, at once" }, { "id": "claim", "text": "Only if claimed" }] },
+    { "id": "A3", "question": "Which positions count as dead?", "readings": [{ "id": "listed-material", "text": "Only the listed material cases" }, { "id": "any-unmateable", "text": "Any position where no mate is possible by any legal sequence" }] },
+    { "id": "A4", "question": "What may a pawn promote to?", "readings": [{ "id": "any-of-four", "text": "Queen, rook, bishop or knight" }, { "id": "queen-only", "text": "Always a queen" }, { "id": "captured-only", "text": "Only a piece already captured" }] },
+    { "id": "A5", "question": "Does the en passant square count when comparing positions for repetition?", "readings": [{ "id": "capture-possible", "text": "Only if an en passant capture is possible" }, { "id": "always", "text": "Whenever a pawn just moved two squares" }] },
+    { "id": "A6", "question": "How is a tie recorded?", "readings": [{ "id": "tie-both-win", "text": "Both seats as winners" }, { "id": "no-winner", "text": "No winners" }] }
+  ],
+  "fidelityIgnoreCounters": []
+}

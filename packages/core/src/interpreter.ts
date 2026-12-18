@@ -313,9 +313,12 @@ function stepStack(ctx: Ctx, stack: Frame[], chain: Chain, branch: SeatId | null
       const hook = rt.hooks[n.name] as StmtHook | undefined;
       if (!hook) throw new EngineError(`unknown script block "${n.name}"`, c.block);
       const args = (n.args ?? []).map((a) => ev(a));
-      const before = rt.options.checkHookPurity ? hashOf(s) : '';
+      // Plain string compare (no hash) of the state with the log counted, not spelled out: this runs
+      // around every script block in referee runs, and the log grows all game.
+      const purity = () => canonical({ ...s, log: s.log.length });
+      const before = rt.options.checkHookPurity ? purity() : '';
       const out = hook(makeHookApi(rt, s, chain), ...args);
-      if (rt.options.checkHookPurity && hashOf(s) !== before) throw new EngineError(`script block "${n.name}" changed state directly`, c.block);
+      if (rt.options.checkHookPurity && purity() !== before) throw new EngineError(`script block "${n.name}" changed state directly`, c.block);
       if (out) push(stack, { inline: Array.isArray(out) ? { k: 'seq', body: out } : out }, { ...f.env }, f.rule);
       return 'ok';
     }

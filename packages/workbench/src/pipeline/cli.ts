@@ -61,7 +61,7 @@ if (fake) {
 } else {
   const files = many('rulebook');
   // Traditional games carry their own rules text in the repo.
-  if (!files.length && game === 'gin-rummy') files.push(join(root, 'docs/games/gin-rummy.md'));
+  if (!files.length && (game === 'gin-rummy' || game === 'chess')) files.push(join(root, `docs/games/${game}.md`));
   if (!files.length) {
     console.error('--rulebook <file> is required for a real run (pdf or text; it is sent to the model, never copied into the repo)');
     process.exit(2);
