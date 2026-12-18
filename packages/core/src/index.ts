@@ -7,4 +7,4 @@ export { view, viewEvent, viewHash, type SeatView, type ZoneView, type CompView,
 export { determinize } from './determinize.js';
 export { seal, unseal, remapIds, hiddenInOrder, hostOfZone, type SealedState } from './sealed.js';
 export { Session, type SaveFile } from './session.js';
-export { shapeOf, sideCount, turnSteps, portCount, sideProps, sideEdges } from './component.js';
+export { shapeOf, faceCount, sideCount, turnSteps, portCount, sideProps, sideEdges } from './component.js';

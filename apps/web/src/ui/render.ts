@@ -83,8 +83,8 @@ function lie(el: HTMLElement, c: CompView | HiddenView): HTMLElement {
     el.dataset.turn = String(c.turn);
   }
   if ('side' in c && c.side) {
-    el.dataset.side = 'back';
-    el.append(h('span', { class: 'comp-side' }, 'back'));
+    el.dataset.side = String(c.side);
+    el.append(h('span', { class: 'comp-side' }, c.side === 1 && c.shape !== 'die' ? 'back' : `face ${c.side + 1}`));
   }
   if (c.marks) el.append(h('span', { class: 'comp-marks' }, Object.entries(c.marks).map(([k, n]) => `${k} ×${n}`).join(' · ')));
   return el;
@@ -125,7 +125,7 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
 }
 
 function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: Map<string, Prompt>, o: RenderOptions): HTMLElement {
-  const title = z.owner ? `${z.name} (${seatName(z.owner, o)})` : z.name;
+  const title = z.owner ? `${z.name} (${seatName(z.owner, o)})` : z.owners ? `${z.name} (${z.owners.map((x) => seatName(x, o)).join(' and ')})` : z.name;
   const body = h('div', { class: `zone-items shape-${z.shape}` });
   if (bundled(packId)?.quietZones?.includes(id)) {
     // Spare pieces and the box: folded away, one tap to look.

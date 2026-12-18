@@ -57,6 +57,8 @@ export function lintPack(pack: GamePack): LintIssue[] {
         case 'zone': {
           const z = zones.get(b.name as string);
           if (!z) err('unknown-zone', `zone "${b.name}" is not declared`, where);
+          else if (z.shared && !b.seats) err('zone-needs-seats', `zone "${b.name}" is shared by seats; use zone("${b.name}", { seats: [a, b] })`, where);
+          else if (!z.shared && b.seats) err('zone-not-shared', `zone "${b.name}" is not shared; drop "seats" or declare it with shared`, where);
           else if (z.on && !b.of) err('zone-needs-component', `zone "${b.name}" belongs to a component; use zone("${b.name}", { of: comp })`, where);
           else if (!z.on && b.of) err('zone-not-on-component', `zone "${b.name}" does not belong to components; drop "of" or declare it with on: [types]`, where);
           else if (z.perSeat && !b.seat) err('zone-needs-seat', `zone "${b.name}" is per seat; give a seat`, where);
@@ -64,7 +66,10 @@ export function lintPack(pack: GamePack): LintIssue[] {
           break;
         }
         case 'flip':
-          if (!pack.components.some((c) => c.back)) err('flip-one-sided', 'flip needs a component with a back; give the two-sided components a back', where);
+          if (!pack.components.some((c) => c.back || c.faces)) err('flip-one-sided', 'flip needs a component with a back or faces; give the two-sided components a back', where);
+          break;
+        case 'rollFace':
+          if (!pack.components.some((c) => (c.faces?.length ?? (c.back ? 2 : 0)) >= 2)) err('roll-no-faces', 'rollFace needs a component with faces (a die lists its faces)', where);
           break;
         case 'gather':
           for (const n of b.zones as string[]) if (!zones.has(n)) err('unknown-zone', `gather names unknown zone "${n}"`, where);
@@ -126,6 +131,7 @@ export function lintPack(pack: GamePack): LintIssue[] {
     const z = zones.get(c.zone ?? 'box');
     if (!z) err('unknown-zone', `component ${c.slot} starts in unknown zone "${c.zone}"`);
     else if (z.perSeat) err('zone-needs-seat', `component ${c.slot} cannot start in per-seat zone "${c.zone}"`);
+    else if (z.shared) err('zone-needs-seats', `component ${c.slot} cannot start in zone "${c.zone}", which is shared by seats`);
     else if (z.on) err('zone-needs-component', `component ${c.slot} cannot start in zone "${c.zone}", which belongs to other components`);
     lintShape(c, err);
     for (const [k, val] of Object.entries(c.props ?? {})) {
@@ -137,6 +143,8 @@ export function lintPack(pack: GamePack): LintIssue[] {
   }
   const types = new Set(pack.components.map((c) => c.type));
   for (const z of pack.zones) {
+    if (z.shared && (z.perSeat || z.on)) err('zone-shared-and-more', `zone "${z.name}" is shared by seats; it cannot also be per seat or on components`);
+    if (z.shared && z.shared !== 'neighbours' && z.shared !== 'pairs') err('zone-shared', `zone "${z.name}": shared must be "neighbours" or "pairs"`);
     for (const k of z.keep ?? []) if (k !== 'turn' && k !== 'marks') err('zone-keep', `zone "${z.name}" keeps "${k}"; only "turn" and "marks" can be kept`);
     if (!z.on) continue;
     if (z.perSeat) err('zone-on-and-per-seat', `zone "${z.name}" cannot be both per seat and on components`);
@@ -149,9 +157,11 @@ export function lintPack(pack: GamePack): LintIssue[] {
 function lintShape(c: ComponentDef, err: (code: string, message: string) => void): void {
   const shape = shapeOf(c);
   if (shape === 'polyomino' && !c.cells?.length) err('polyomino-cells', `component ${c.slot} is a polyomino; list its squares in cells`);
+  if (c.faces && c.back) err('faces-and-back', `component ${c.slot} has both faces and a back; list the back as face 1 instead`);
+  if (c.faces && c.faces.length < 2) err('faces-one', `component ${c.slot} lists ${c.faces.length} face; faces are for two or more`);
   if (c.cells && shape !== 'polyomino') err('cells-not-polyomino', `component ${c.slot} has cells but is not shape "polyomino"`);
   const ports = portCount(shape);
-  for (const [side, edges] of [['front', c.edges], ['back', c.back?.edges]] as const) {
+  for (const [side, edges] of [['front', c.edges], ['back', c.back?.edges], ...(c.faces ?? []).map((f, i) => [`face ${i}`, f.edges] as const)] as const) {
     if (!edges) continue;
     if (!ports) {
       err('edges-no-sides', `component ${c.slot} has edges but shape "${shape}" has no sides to match`);

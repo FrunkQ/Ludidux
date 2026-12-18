@@ -4,7 +4,7 @@
 
 import { hashOf, keyedInt, keyedPermutation, parseDice, rollDice, type Json } from '@ludidux/graph';
 import { canSee, seatsSeeing } from './knowledge.js';
-import { shapeOf, sideProps, turnSteps } from './component.js';
+import { faceCount, shapeOf, sideProps, turnSteps } from './component.js';
 import { EngineError, type Runtime } from './runtime.js';
 import type { CompId, GameState, LogEvent, SeatId, SeatStatus, ZoneId } from './types.js';
 
@@ -125,20 +125,41 @@ export function peek(rt: Runtime, s: GameState, comp: CompId, seats: SeatId[], c
   if (added.length) markIrreversible(s);
 }
 
-/** Show a two-sided component's other side (or the side given). */
+/** Show a component's face: the one given, else a two-sided component's other side. */
 export function flip(rt: Runtime, s: GameState, comp: CompId, side: number | null, cause: Cause): void {
   const c = s.components[comp];
   if (!c) throw new EngineError(`flip: no component "${comp}"`, cause.block);
   const def = rt.compDefs.get(c.slot)!;
-  if (!def.back) throw new EngineError(`flip: ${c.slot} has one side (give it a back to flip it)`, cause.block);
+  const n = faceCount(def);
+  if (n < 2) throw new EngineError(`flip: ${c.slot} has one face (give it a back or faces to flip it)`, cause.block);
+  if (side === null && n > 2) throw new EngineError(`flip: ${c.slot} has ${n} faces; say which face to show (or roll it)`, cause.block);
   const to = side === null ? (c.side ? 0 : 1) : side;
-  if (to !== 0 && to !== 1) throw new EngineError(`flip: side must be 0 or 1, not ${side}`, cause.block);
-  if (!allowed(rt, 'flip', { comp, side: to })) return;
-  if (to) c.side = 1;
+  if (!Number.isInteger(to) || to < 0 || to >= n) throw new EngineError(`flip: ${c.slot} has faces 0 to ${n - 1}, not ${side}`, cause.block);
+  setFace(rt, s, comp, to, 'flip', cause);
+}
+
+function setFace(rt: Runtime, s: GameState, comp: CompId, to: number, op: string, cause: Cause): void {
+  const c = s.components[comp];
+  const def = rt.compDefs.get(c.slot)!;
+  if (!allowed(rt, op, { comp, side: to })) return;
+  if (to) c.side = to;
   else delete c.side;
   c.props = sideProps(def, to);
   const vis = canSee(s, 'table', comp) ? 'all' : seatsSeeing(s, comp);
-  log(s, 'flip', { comp, slot: c.slot, zone: zoneLabel(s, s.where[comp]), side: to }, vis, cause, ['zone']);
+  log(s, op, { comp, slot: c.slot, zone: zoneLabel(s, s.where[comp]), side: to }, vis, cause, ['zone']);
+}
+
+/** Roll a component with faces (a die): it shows a random face, drawn from the keyed stream. */
+export function rollFace(rt: Runtime, s: GameState, comp: CompId, cause: Cause): void {
+  const c = s.components[comp];
+  if (!c) throw new EngineError(`rollFace: no component "${comp}"`, cause.block);
+  const n = faceCount(rt.compDefs.get(c.slot));
+  if (n < 2) throw new EngineError(`rollFace: ${c.slot} has one face (give it faces to roll it)`, cause.block);
+  const stream = rt.options.draws === 'content' ? `content.face.${n}` : `face.${n}`;
+  const k = s.draws[stream] ?? 0;
+  s.draws[stream] = k + 1;
+  setFace(rt, s, comp, keyedInt(s.seed, stream, k, n), 'rollFace', cause);
+  markIrreversible(s);
 }
 
 /** Turn a component to a turn, counted in steps of its shape and kept between 0 and a full turn. */

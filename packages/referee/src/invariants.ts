@@ -22,7 +22,7 @@ function mayKnow(s: GameState, viewer: Viewer, id: string): boolean {
   const zone = s.zones[s.where[id]];
   if (zone.visibility === 'public') return true;
   if (zone.visibility === 'topPublic') return zone.items[zone.items.length - 1] === id;
-  if (zone.visibility === 'owner' || zone.visibility === 'countOnly') return viewer !== TABLE && zone.owner === viewer;
+  if (zone.visibility === 'owner' || zone.visibility === 'countOnly') return viewer !== TABLE && (zone.owner === viewer || (zone.owners ?? []).includes(viewer));
   return false;
 }
 
@@ -103,7 +103,7 @@ export function checkSecrecy(rt: Runtime, s: GameState, logFrom: number): Violat
       if (host && vzid === zid && !mayKnow(s, viewer, host)) out.push({ invariant: 'secrecy', message: `${viewer}'s view names zone ${zid} after component ${host}, which it may not know` });
       const zone = s.zones[zid];
       if (!zv.items) {
-        if (zone.visibility !== 'countOnly' || zone.owner === viewer) out.push({ invariant: 'secrecy', message: `${viewer} lost sight of zone ${zid} it may see` });
+        if (zone.visibility !== 'countOnly' || zone.owner === viewer || (zone.owners ?? []).includes(viewer as SeatId)) out.push({ invariant: 'secrecy', message: `${viewer} lost sight of zone ${zid} it may see` });
         continue;
       }
       zv.items.forEach((item, i) => {

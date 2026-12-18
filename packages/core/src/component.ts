@@ -2,7 +2,7 @@
 // thick card. These helpers read that data (shape, sides, edges) for the Core,
 // the Kit helpers and the screen.
 
-import type { ComponentDef, ComponentShape, EdgeDef } from './types.js';
+import type { ComponentDef, ComponentShape, EdgeDef, SideDef } from './types.js';
 
 export function shapeOf(def: ComponentDef | undefined): ComponentShape {
   return def?.shape ?? 'card';
@@ -33,13 +33,24 @@ export function portCount(shape: ComponentShape): number {
   return sideCount(shape) * 3;
 }
 
-/** Props on the side showing: the front's, with the back's laid over them when flipped. */
-export function sideProps(def: ComponentDef, side: number | undefined): Record<string, number | string> {
-  return side && def.back ? { ...(def.props ?? {}), ...(def.back.props ?? {}) } : { ...(def.props ?? {}) };
+/** How many faces a component has: its faces, else two with a back, else one. */
+export function faceCount(def: ComponentDef | undefined): number {
+  return def?.faces?.length ?? (def?.back ? 2 : 1);
 }
 
-/** Edges on the side showing. */
+/** The face definition showing, if any (a back counts as face 1). */
+function face(def: ComponentDef, side: number | undefined): SideDef | undefined {
+  if (def.faces) return def.faces[side ?? 0];
+  return side ? def.back : undefined;
+}
+
+/** Props on the face showing: the base props, with that face's laid over them. */
+export function sideProps(def: ComponentDef, side: number | undefined): Record<string, number | string> {
+  return { ...(def.props ?? {}), ...(face(def, side)?.props ?? {}) };
+}
+
+/** Edges on the face showing. */
 export function sideEdges(def: ComponentDef | undefined, side: number | undefined): EdgeDef[] {
   if (!def) return [];
-  return (side && def.back?.edges) || def.edges || [];
+  return face(def, side)?.edges ?? def.edges ?? [];
 }

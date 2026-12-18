@@ -17,8 +17,8 @@ export interface CompView {
   at?: number[];
   /** Outline, when not a plain card. */
   shape?: string;
-  /** 1 when showing its back. */
-  side?: 1;
+  /** The face showing when not the first (1 = its back). */
+  side?: number;
   /** Turns from upright, in steps of its shape. */
   turn?: number;
   /** Tokens on it, by kind. */
@@ -35,6 +35,8 @@ export interface ZoneView {
   name: string;
   shape: string;
   owner: SeatId | null;
+  /** Seats sharing the zone, for a zone shared by a set of seats. */
+  owners?: SeatId[];
   count: number;
   /** The rules fix this zone's order, so its owner may not rearrange it on screen. */
   fixedOrder?: true;
@@ -84,9 +86,11 @@ export function view(rt: Runtime, s: GameState, viewer: Viewer, opts: { logFrom?
   };
   for (const z of Object.values(s.zones)) {
     const zv: ZoneView = { name: z.name, shape: z.shape, owner: z.owner, count: z.items.length };
+    if (z.owners) zv.owners = [...z.owners];
+    const owns = viewer === z.owner || (viewer !== TABLE && (z.owners?.includes(viewer) ?? false));
     if (rt.zoneDefs.get(z.name)?.fixedOrder) zv.fixedOrder = true;
     // countOnly zones: other viewers get the size only (unless they know some item in it).
-    const sizeOnly = z.visibility === 'countOnly' && viewer !== z.owner && !z.items.some((id) => canSee(s, viewer, id));
+    const sizeOnly = z.visibility === 'countOnly' && !owns && !z.items.some((id) => canSee(s, viewer, id));
     if (!sizeOnly) {
       zv.items = z.items.map((id) => {
         const c = s.components[id];
@@ -101,7 +105,7 @@ export function view(rt: Runtime, s: GameState, viewer: Viewer, opts: { logFrom?
         if (s.pos[id]) cv.at = [...s.pos[id]];
         const shape = rt.compDefs.get(c.slot)?.shape;
         if (shape && shape !== 'card') cv.shape = shape;
-        if (c.side) cv.side = 1;
+        if (c.side) cv.side = c.side;
         if (c.turn) cv.turn = c.turn;
         if (c.marks) cv.marks = { ...c.marks };
         return cv;

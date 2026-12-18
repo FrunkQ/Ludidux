@@ -58,12 +58,22 @@ export const event: E<Record<string, Json>> = $('event');
  * A zone: zone('deck'), a seat's own zone('hand', seat), or a zone belonging to
  * a component (declared with `on`): zone('under', { of: card }).
  */
-export const zone = (name: string, seat?: E<Seat> | { of: E<Comp> | E<Maybe<Comp>> }): E<Zone> =>
-  (seat && 'of' in seat ? { k: 'zone', name, of: seat.of } : { k: 'zone', name, ...(seat ? { seat } : {}) }) as E<Zone>;
+export const zone = (name: string, seat?: E<Seat> | { of: E<Comp> | E<Maybe<Comp>> } | { seats: E<List<Seat>> }): E<Zone> =>
+  (seat && 'of' in seat
+    ? { k: 'zone', name, of: seat.of }
+    : seat && 'seats' in seat
+    ? { k: 'zone', name, seats: seat.seats }
+    : { k: 'zone', name, ...(seat ? { seat } : {}) }) as E<Zone>;
+/** The seats a zone belongs to: its owner, or every seat sharing it (empty for table zones). */
+export const ownersOf = (z: E<Zone>): E<List<Seat>> => ({ k: 'ownersOf', zone: z }) as E<List<Seat>>;
+/** The zones of this name a seat owns or shares, e.g. both boards a seat shares with its neighbours. */
+export const zonesOf = (name: string, seat: E<Seat>): E<List<Zone>> => ({ k: 'zonesOf', name, seat }) as E<List<Zone>>;
 /** The component a component-owned zone belongs to (null for other zones). */
 export const hostOf = (z: E<Zone>): E<Maybe<Comp>> => ({ k: 'hostOf', zone: z }) as E<Maybe<Comp>>;
 /** 0 when a component shows its front, 1 when it shows its back. */
 export const sideOf = (c: E<Comp> | E<Maybe<Comp>>): E<Num> => ({ k: 'sideOf', comp: c }) as E<Num>;
+/** The face a die (or any component with faces) shows, counting from 0. Its props are that face's. */
+export const faceOf = sideOf;
 /** Turns from upright, in steps of the shape (quarters for cards and squares, sixths for hexes). A used card turned sideways is 1. */
 export const turnOf = (c: E<Comp> | E<Maybe<Comp>>): E<Num> => ({ k: 'turnOf', comp: c }) as E<Num>;
 /** How many tokens of a kind sit on a component. */
@@ -213,6 +223,10 @@ export const place = (comp: E<Comp> | E<Maybe<Comp>>, to: E<Zone>, pos: E<List<N
   ({ k: 'place', comp, to, pos, ...(opts.turn !== undefined ? { turn: x(opts.turn) } : {}) });
 /** Turn two-sided components over: to the other side, or to side 0 (front) or 1 (back). Needs a `back` on the component. */
 export const flip = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, side?: Val<Num>): Stmt => ({ k: 'flip', comps, ...(side !== undefined ? { side: x(side) } : {}) });
+/** Roll dice (or anything with faces): each shows a random face, and its props become that face's. */
+export const rollFace = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>): Stmt => ({ k: 'rollFace', comps });
+/** Set a die (or anything with faces) to a face, counting from 0. */
+export const setFace = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, face: Val<Num>): Stmt => ({ k: 'flip', comps, side: x(face) });
 /** Turn components to a turn (0 = upright; a card sideways = 1). */
 export const turnTo = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, to: Val<Num>): Stmt => ({ k: 'turn', comps, to: x(to) });
 /** Turn components by some steps (default one step clockwise; negative turns back). */

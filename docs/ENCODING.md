@@ -67,11 +67,18 @@ ask whether something is a card or a tile; what differs is data on its row:
 | --- | --- |
 | `shape` | `card` (default), `square`, `hex`, `triangle`, `polyomino` (with `cells: [[x, y], ...]`), `token`, `die`, `piece`. Only the placing helpers and the screen read it. |
 | `edges` | What runs to its edges (roads, walls, rivers, a path printed on a card) and inner features, for edge matching: `{ kind, ports, props?, borders? }`. Three points per side, clockwise: square or card north 0 1 2, east 3 4 5, south 6 7 8, west 9 10 11; hex north-east 0 1 2 round to north-west 15 16 17. |
-| `back` | The other side of a two-sided component: `{ props?, edges? }`. Its props replace the front's of the same name while it shows. Only components with a back can be flipped. Face down is not a side: hidden cards are a zone's visibility. |
+| `back` | The other side of a two-sided component: `{ props?, edges? }`. Its props replace the front's of the same name while it shows. Only components with a back (or faces) can be flipped. Face down is not a side: hidden cards are a zone's visibility. |
+| `faces` | Every face of a component with more than two, such as a die: `faces: [1, 2, 3, 4, 5, 6].map((pips) => ({ props: { pips } }))`. Face 0 shows at the start; the props of the face showing replace the base props. |
 
 Every component also carries, during play, how it lies:
 
 - `flip(c)` (or `flip(c, 1)`) shows the back; `sideOf(c)` is 0 or 1.
+- Dice: a die is a component with faces, so it can sit in a pool, be drafted,
+  placed as a worker or used as a counter like anything else. `rollFace(dice)`
+  shows a random face on each, `setFace(d, 4)` sets one (nudging, choosing a
+  face), `faceOf(d)` reads it (from 0) and `prop(d, 'pips')` reads that face's
+  numbers. `roll('2d6', 'n')` stays the shortcut when the rules only need a
+  number and no die stays on the table.
 - `turnTo(c, 1)` turns a used card sideways; `turnBy(c)` turns one step; `turnOf(c)`
   reads it. Steps are quarters for cards and squares, sixths for hexes. A placed
   tile's rotation is its turn: `place(t, zone('board'), [x, y], { turn: r })`.
@@ -89,6 +96,13 @@ Every component also carries, during play, how it lies:
   under another, `hostOf(z)` gives the owner back. What is in it stays with its
   component wherever that component goes (cards tucked under a card in hand,
   pieces riding on a board tile). Never keep this in vars keyed by card (pitfall 9).
+- Zones shared by a set of seats: `{ name: 'castle', shape: 'grid', visibility:
+  'public', shared: 'neighbours' }` gives one zone for each pair of seats sitting
+  next to each other (a board between two players; just one with two seats), and
+  `shared: 'pairs'` one for every pair. Every seat in the set is an owner, so an
+  `owner` visibility shows it to all of them. `zone('castle', { seats: [a, b] })`
+  reaches one (either order), `zonesOf('castle', seat)` lists the ones a seat
+  shares, `ownersOf(z)` gives its seats.
 
 Edge matching (`import { tiles } from '@ludidux/kit'`) reads all of this from the
 components: `tiles.board(api, 'board')` gives what is placed with its turn and

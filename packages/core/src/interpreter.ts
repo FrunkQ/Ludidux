@@ -6,6 +6,7 @@
 import { canonical, hashOf, type Json } from '@ludidux/graph';
 import { evaluate, key, lookup, makeHookApi, seatList, truthy, zoneId, type Chain } from './evaluate.js';
 import * as ops from './ops.js';
+import { sideProps } from './component.js';
 import { EngineError, Runtime, StuckError } from './runtime.js';
 import type {
   Answer, ChoiceSpec, CompId, Frame, GameState, NodeRef, Order, Prompt, SeatId, Stmt, StmtHook, ZoneId,
@@ -43,6 +44,14 @@ export function newGame(rt: Runtime, seed: string, seatCount: number): GameState
   };
   for (const def of rt.zoneDefs.values()) {
     if (def.on) continue;
+    if (def.shared) {
+      // One zone per set of seats sharing it, named by the seats in table order.
+      for (const set of sharedSets(seats, def.shared)) {
+        const id = `${def.name}@${set.join('+')}`;
+        s.zones[id] = { id, name: def.name, shape: def.shape, visibility: def.visibility, owner: null, owners: set, items: [] };
+      }
+      continue;
+    }
     const owners = def.perSeat ? seats : [null];
     for (const owner of owners) {
       const id = owner ? `${def.name}@${owner}` : def.name;
@@ -55,7 +64,7 @@ export function newGame(rt: Runtime, seed: string, seatCount: number): GameState
     if (!s.zones[zone]) throw new EngineError(`component ${def.slot} starts in unknown, per-seat or per-component zone "${zone}"`);
     for (let i = 0; i < def.count; i++) {
       const id = `c${++n}`;
-      s.components[id] = { id, slot: def.slot, type: def.type, props: { ...(def.props ?? {}) }, known: [] };
+      s.components[id] = { id, slot: def.slot, type: def.type, props: sideProps(def, 0), known: [] };
       s.zones[zone].items.push(id);
       s.where[id] = zone;
     }
@@ -77,6 +86,19 @@ export function newGame(rt: Runtime, seed: string, seatCount: number): GameState
   }
   run(rt, s);
   return s;
+}
+
+/** The seat sets of a shared zone: each pair sitting side by side (one with two seats), or every pair. */
+export function sharedSets(seats: SeatId[], kind: 'neighbours' | 'pairs'): SeatId[][] {
+  const n = seats.length;
+  if (kind === 'pairs') {
+    const out: SeatId[][] = [];
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) out.push([seats[i], seats[j]]);
+    return out;
+  }
+  if (n < 2) return [];
+  if (n === 2) return [[seats[0], seats[1]]];
+  return seats.map((x, i) => (i + 1 < n ? [x, seats[i + 1]] : [seats[0], x]));
 }
 
 // ---------------------------------------------------------------- running
@@ -380,6 +402,9 @@ function applyEffect(ctx: Ctx, n: Stmt, chain: Chain, c: ops.Cause, stack: Frame
       for (const comp of asComps(ev(n.comps))) ops.flip(rt, s, comp, side, c);
       return;
     }
+    case 'rollFace':
+      for (const comp of asComps(ev(n.comps))) ops.rollFace(rt, s, comp, c);
+      return;
     case 'turn': {
       const to = n.to ? (ev(n.to) as number) : null;
       const by = n.by ? (ev(n.by) as number) : 1;

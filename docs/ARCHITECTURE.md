@@ -26,7 +26,9 @@ keeps positions with places, and only swaps hidden components of the same type.
 
 A component is a slot, a type, props and a zone, whatever it is. What differs
 between a card, a tile, a hex or a token is data on its definition: `shape`,
-`edges` (moved off the tile pack's own code) and `back` (a second side). In play
+`edges` (moved off the tile pack's own code) and `back` (a second side) or
+`faces` (more than two, as on a die; `rollFace` shows a random one from the
+keyed draws). In play
 each component also has a side (`flip`), a turn (`turn`, also a placed tile's
 rotation) and marks (tokens as counts, `mark`), and a zone declared with
 `on: [types]` gives every component of those types a zone of its own
@@ -37,6 +39,11 @@ its side is part of its face. A zone belonging to a component the viewer cannot
 see is named by place in views and sealed copies (`under@x3`), and as `under@?`
 in the log, so no hidden id leaks; determinization keeps such zones, turns and
 marks with the place.
+
+Zones can also be shared by a set of seats (`shared: 'neighbours' | 'pairs'`,
+id `name@s1+s2`, owners listed on the zone): each owner sees what an owner may.
+Code checks capability (has faces, has edges, has owners), never a component's
+type.
 
 ## Sealed state (phones run the Core)
 

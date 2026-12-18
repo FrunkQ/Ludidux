@@ -28,9 +28,16 @@ export function key(name: string, seat?: SeatId | null): string {
   return seat ? `${name}@${seat}` : name;
 }
 
-export function zoneId(rt: Runtime, s: GameState, name: string, seat?: Json, of?: Json): ZoneId {
+export function zoneId(rt: Runtime, s: GameState, name: string, seat?: Json, of?: Json, seatSet?: Json): ZoneId {
   const def = rt.zoneDefs.get(name);
   if (!def) throw new EngineError(`unknown zone "${name}"`);
+  if (def.shared) {
+    if (!Array.isArray(seatSet)) throw new EngineError(`zone "${name}" is shared by seats and needs them (zone(name, { seats: [a, b] }))`);
+    const set = [...(seatSet as SeatId[])].sort((a, b) => s.seats.indexOf(a) - s.seats.indexOf(b));
+    const id = `${name}@${set.join('+')}`;
+    if (!s.zones[id]) throw new EngineError(`no zone "${name}" shared by ${set.join(' and ')}`);
+    return id;
+  }
   if (def.on) {
     if (typeof of !== 'string') throw new EngineError(`zone "${name}" belongs to a component and needs one (zone(name, { of }))`);
     const c = s.components[of];
@@ -105,7 +112,7 @@ export function evaluate(rt: Runtime, s: GameState, e: Expr, chain?: Chain): Jso
       return s.counters[key(e.name, seat as SeatId | null)] ?? 0;
     }
     case 'zone':
-      return zoneId(rt, s, e.name, e.seat ? ev(e.seat) : undefined, e.of ? ev(e.of) : undefined);
+      return zoneId(rt, s, e.name, e.seat ? ev(e.seat) : undefined, e.of ? ev(e.of) : undefined, e.seats ? ev(e.seats) : undefined);
     case 'cards': {
       const z = ev(e.zone);
       if (z === null) return [];
@@ -147,6 +154,19 @@ export function evaluate(rt: Runtime, s: GameState, e: Expr, chain?: Chain): Jso
       if (e.k === 'sideOf') return comp.side ?? 0;
       if (e.k === 'turnOf') return comp.turn ?? 0;
       return comp.marks?.[e.name] ?? 0;
+    }
+    case 'ownersOf': {
+      const z = ev(e.zone);
+      if (z === null) return [];
+      const zone = s.zones[z as string];
+      if (!zone) throw new EngineError(`no zone "${z}"`, e.id);
+      return zone.owners ? [...zone.owners] : zone.owner ? [zone.owner] : [];
+    }
+    case 'zonesOf': {
+      const seat = ev(e.seat) as SeatId;
+      return Object.values(s.zones)
+        .filter((z) => z.name === e.name && (z.owner === seat || (z.owners?.includes(seat) ?? false)))
+        .map((z) => z.id);
     }
     case 'hostOf': {
       const z = ev(e.zone);

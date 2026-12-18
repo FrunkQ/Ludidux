@@ -46,6 +46,13 @@ export interface ZoneDef {
    * tableau where cards are laid crosswise, or units that keep their damage.
    */
   keep?: ('turn' | 'marks')[];
+  /**
+   * One zone shared by a set of seats: 'neighbours' gives one for each pair of
+   * seats sitting next to each other (a board between two players), 'pairs'
+   * one for every pair. Its id is "name@s1+s2"; reach it with
+   * zone(name, { seats: [a, b] }). Every seat in the set is an owner.
+   */
+  shared?: 'neighbours' | 'pairs';
   rule?: string;
 }
 
@@ -74,7 +81,7 @@ export interface EdgeDef {
   borders?: number[];
 }
 
-/** The other side of a two-sided component. Props here replace the front's of the same name; edges replace the front's edges. */
+/** One face of a component (its back, or a die's face). Props here replace the base props of the same name; edges replace the base edges. */
 export interface SideDef {
   props?: Record<string, number | string>;
   edges?: EdgeDef[];
@@ -97,8 +104,14 @@ export interface ComponentDef {
   cells?: [number, number][];
   /** Edges and inner features on the front, for edge matching (any shape with sides). */
   edges?: EdgeDef[];
-  /** The back, for components with two playable sides. Only these can be flipped. */
+  /** The back, for components with two playable sides. Only components with a back or faces can be flipped. */
   back?: SideDef;
+  /**
+   * Every face, in order, for a component with more than two (a die: six faces,
+   * each with its pips as a prop). Face 0 shows at the start. Use instead of
+   * back; rollFace shows a random one, flip(c, n) a given one.
+   */
+  faces?: SideDef[];
   rule?: string;
 }
 
@@ -185,14 +198,18 @@ export type Expr =
   | (BlockBase & { k: 'get'; name: string })
   | (BlockBase & { k: 'var'; name: string; seat?: Expr })
   | (BlockBase & { k: 'counter'; name: string; seat?: Expr })
-  | (BlockBase & { k: 'zone'; name: string; seat?: Expr; of?: Expr })
+  | (BlockBase & { k: 'zone'; name: string; seat?: Expr; of?: Expr; seats?: Expr })
   | (BlockBase & { k: 'cards'; zone: Expr })
   | (BlockBase & { k: 'top'; zone: Expr })
   | (BlockBase & { k: 'bottom'; zone: Expr })
   | (BlockBase & { k: 'prop'; comp: Expr; name: string })
   | (BlockBase & { k: 'zoneOf'; comp: Expr })
-  /** 0 for the front, 1 for the back. */
+  /** The face showing: 0 for the front, 1 for the back, or a die's face index. */
   | (BlockBase & { k: 'sideOf'; comp: Expr })
+  /** The seats sharing a zone (its owner, or the set of a shared zone; empty for table zones). */
+  | (BlockBase & { k: 'ownersOf'; zone: Expr })
+  /** The zones of this name a seat owns or shares (in table order). */
+  | (BlockBase & { k: 'zonesOf'; name: string; seat: Expr })
   /** Turns from upright, in steps of the shape (quarters for cards and squares, sixths for hexes). */
   | (BlockBase & { k: 'turnOf'; comp: Expr })
   /** Tokens of a kind sitting on a component (a number, not pieces). */
@@ -263,8 +280,10 @@ export type Stmt =
   | (BlockBase & { k: 'moveAll'; from: Expr; to: Expr; at?: 'top' | 'bottom' })
   /** Put a component in a zone at a position (a list of integers, e.g. [x, y]), optionally turned (a tile's rotation). */
   | (BlockBase & { k: 'place'; comp: Expr; to: Expr; pos: Expr; turn?: Expr })
-  /** Turn a two-sided component over (to the given side, else the other one). */
+  /** Turn a component to a face (given), else a two-sided one to its other side. */
   | (BlockBase & { k: 'flip'; comps: Expr; side?: Expr })
+  /** Roll components with faces: each shows a random face (keyed draw). */
+  | (BlockBase & { k: 'rollFace'; comps: Expr })
   /** Turn components: to a turn, or by some steps (sideways for a used card is turn 1). */
   | (BlockBase & { k: 'turn'; comps: Expr; to?: Expr; by?: Expr })
   /** Add (or with a negative number take) tokens of a kind on components. Never below zero. */
@@ -294,8 +313,8 @@ export interface Component {
   props: Record<string, number | string>;
   /** Per-component knowledge override: 'all' when face up, or seats who have seen it. */
   known: 'all' | SeatId[];
-  /** 1 when turned to its back (props then include the back's). Absent on the front. */
-  side?: 1;
+  /** The face showing when not the first: 1 for a back, or a die's face index (props then include that face's). */
+  side?: number;
   /** Turns from upright in steps of its shape. Absent when upright. */
   turn?: number;
   /** Tokens sitting on it, by kind. Absent when none. */
@@ -308,6 +327,8 @@ export interface Zone {
   shape: ZoneShape;
   visibility: Visibility;
   owner: SeatId | null;
+  /** Seats sharing the zone (a zone declared `shared`); owner is then null. */
+  owners?: SeatId[];
   /** Component ids, index 0 = bottom, last = top. */
   items: CompId[];
 }

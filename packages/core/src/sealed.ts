@@ -19,6 +19,7 @@
 import { keyedPermutation, type Json } from '@ludidux/graph';
 import { reopenPrompts } from './interpreter.js';
 import { canSee } from './knowledge.js';
+import { sideProps } from './component.js';
 import type { Runtime } from './runtime.js';
 import type { CompId, Component, GameState, SeatId, Viewer } from './types.js';
 
@@ -156,7 +157,7 @@ export function unseal(rt: Runtime, sealed: SealedState, salt: string): GameStat
   const catalogue: Component[] = [];
   let n = 0;
   for (const def of rt.graph.components)
-    for (let i = 0; i < def.count; i++) catalogue.push({ id: `c${++n}`, slot: def.slot, type: def.type, props: { ...(def.props ?? {}) }, known: [] });
+    for (let i = 0; i < def.count; i++) catalogue.push({ id: `c${++n}`, slot: def.slot, type: def.type, props: sideProps(def, 0), known: [] });
   const opaque = Object.keys(s.components).filter((id) => /^x\d+$/.test(id));
   const pool = catalogue.filter((c) => !(c.id in s.components));
   if (pool.length !== opaque.length) throw new Error(`unseal: ${opaque.length} hidden components but ${pool.length} unaccounted for in the catalogue`);
