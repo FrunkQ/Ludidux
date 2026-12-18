@@ -4,7 +4,7 @@
 //   npx tsx packages/workbench/src/strategy/cli.ts --game nine-cells --fake      (dry run, no cost)
 //
 // Options: --rounds N (default 5), --games N per side x opponent cell (default 4, so 16 games a round),
-// --budget USD for this run (default 0.5), --cap USD ledger cap (default 50), --effort low|medium (default low),
+// --budget USD for this run (default 0.5), --cap USD ledger cap (default 100), --effort low|medium (default low),
 // --ledger path (default runs/ledger.jsonl), --league (with --tested: self-play, the opponents are the model's own earlier kept policies), --tested (claim testing: the model writes notes plus a policy that is played out free; --games is then free playouts per cell, default 50, or 150 for games of more than two seats), --no-evidence (hide the results-by-opening table from the model), --new-deals (fresh deals each round instead of replaying the same ones). Writes runs/strategy/<run>/report.json and notes.md.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -35,7 +35,7 @@ const model: ModelClient = fake
 const tested = argv.includes('--tested');
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
 const runId = `strategy-${tested ? (argv.includes('--league') ? 'league-' : 'tested-') : ''}${game.name}-${modelId}-${stamp}`;
-const ledger = new Ledger(resolve(root, opt('ledger', 'runs/ledger.jsonl')!), Number(opt('cap', '50')));
+const ledger = new Ledger(resolve(root, opt('ledger', 'runs/ledger.jsonl')!), Number(opt('cap', '100')));
 console.log(`run ${runId}; ledger total so far $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);
 
 if (tested) {
