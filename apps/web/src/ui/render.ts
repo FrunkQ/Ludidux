@@ -212,7 +212,14 @@ function handEl(id: string, z: ZoneView, title: string, legal: Map<string, Pick>
 
 function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
   const label = (v: Json): string => {
-    const named = bundled(packId)?.optionLabel?.(v, (s) => seatName(s, o));
+    const compName = (id: string) => {
+      for (const z of Object.values(view.zones)) {
+        const c = z.items?.find((i) => !('hidden' in i) && i.id === id) as CompView | undefined;
+        if (c) return describeComponent(c);
+      }
+      return id;
+    };
+    const named = bundled(packId)?.optionLabel?.(v, (s) => seatName(s, o), compName);
     if (named) return named;
     if (typeof v === 'string' && view.seats.includes(v)) return seatName(v, o);
     if (typeof v === 'string') {
@@ -256,7 +263,8 @@ export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
   }
   const mine = (z: ZoneView) => z.owner !== null && z.owner === view.viewer;
   const entries = Object.entries(view.zones);
-  const shared = entries.filter(([, z]) => z.owner === null && (z.count > 0 || z.shape === 'row'));
+  const hideEmpty = new Set(bundled(packId)?.hideWhenEmpty ?? []);
+  const shared = entries.filter(([id, z]) => z.owner === null && (z.count > 0 || (z.shape === 'row' && !hideEmpty.has(id))));
   const own = entries.filter(([, z]) => mine(z));
   const others = view.seats.filter((s) => s !== view.viewer);
 

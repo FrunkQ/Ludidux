@@ -8,6 +8,9 @@ import { crazyEights } from './crazy-eights.js';
 import { hearts } from './hearts.js';
 import { goFish } from './go-fish.js';
 import { klondike } from './klondike.js';
+import { rummy } from './rummy.js';
+import { oldMaid } from './old-maid.js';
+import { ohHell, spades, whist } from './trick-games.js';
 
 function cardGame(rulePack: string, title: string, learn: Learn, extra: Partial<BundledGame> = {}): BundledGame {
   return {
@@ -64,10 +67,22 @@ const klondikeSpread: SpreadSpec = {
   tapOne: (zone) => (zone === 'stock' ? ['draw', 'redeal', 'stuck'] : []),
 };
 
+/** Rummy answers: "discard" (go on to discard) and "off:<card>:meld<n>[:low]". */
+const meldLabel = (o: unknown, _s: (s: string) => string, comp: (id: string) => string) => {
+  if (o === 'discard') return 'Done: discard';
+  const m = typeof o === 'string' ? /^off:([^:]+):meld(\d+)/.exec(o) : null;
+  return m ? `Lay off ${comp(m[1])} on meld ${m[2]}` : undefined;
+};
+
 /** Bundled card games by rule pack id. */
 export const cardGames: Record<string, BundledGame> = {
   'ldx.wild-eights': cardGame('ldx.wild-eights', 'Crazy Eights', crazyEights),
   'ldx.hearts-trick': cardGame('ldx.hearts-trick', 'Hearts', hearts),
   'ldx.rank-books': cardGame('ldx.rank-books', 'Go Fish', goFish, { optionLabel: askLabel }),
+  'ldx.partner-tricks': cardGame('ldx.partner-tricks', 'Whist', whist),
+  'ldx.bid-exact': cardGame('ldx.bid-exact', 'Oh Hell', ohHell),
+  'ldx.spade-trumps': cardGame('ldx.spade-trumps', 'Spades', spades),
+  'ldx.open-melds': cardGame('ldx.open-melds', 'Rummy', rummy, { optionLabel: meldLabel, hideWhenEmpty: Array.from({ length: 18 }, (_, i) => `meld${i + 1}`) }),
+  'ldx.odd-queen': cardGame('ldx.odd-queen', 'Old Maid', oldMaid, { optionLabel: (o) => (typeof o === 'number' ? `Take card ${o}` : undefined) }),
   'ldx.seven-columns': cardGame('ldx.seven-columns', 'Klondike', klondike, { optionLabel: moveLabel, spread: klondikeSpread }),
 };
