@@ -90,6 +90,8 @@ const run = await runPipeline({
   effort: opt('effort') as never,
   // Ambiguities are settled by a general web search unless --no-settle (at most --searches, default 10, per run).
   settle: flag('no-settle') ? undefined : { maxSearches: Number(opt('searches', '10')), blockedDomains: [] },
+  // --unaided: rulebook alone (calibration still scores the sheet and ambiguities, but the run keeps the model's own).
+  unaided: flag('unaided'),
   log: (l) => console.log(`  ${l}`),
 });
 console.log(`done: ${run.stages.map((s) => `${s.name} ${s.status}`).join(', ')}; this run $${run.config.costUsd}; total $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);
