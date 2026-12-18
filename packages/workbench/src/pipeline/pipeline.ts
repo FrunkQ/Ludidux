@@ -307,7 +307,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
       metrics.rulesNeverFired = never.length;
       const untagged = (check as { rulesUntagged?: string[] }).rulesUntagged ?? [];
       metrics.rulesUntagged = untagged.length;
-      if (untagged.length) failures.push(`Rules not linked to any block: ${untagged.join(', ')}. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on an empty block does not count.`);
+      if (untagged.length) failures.push(`Rules not linked to any block: ${untagged.join(', ')}. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block.`);
       const pass = failures.length === 0;
       // A finding's first line is often a header ("Scenario tests:"): show it with the first real line.
       const headline = (f: string) => { const l = f.split('\n').map((x) => x.trim()).filter(Boolean); return l[0]?.endsWith(':') && l[1] ? `${l[0]} ${l[1]}` : (l[0] ?? ''); };
