@@ -15,7 +15,10 @@ pre.report:empty { display: none; }
 th { font-weight: 600; white-space: nowrap; }
 
 /* Bundled games (packages/library): drawn board, pieces, click-to-move. */
-.lib-board-zone { max-width: min(92vw, 34rem); }
+.lib-board-zone { width: min(92vw, 34rem); max-width: 100%; }
+.quiet-zone summary { cursor: pointer; color: #666; font-size: 0.9rem; }
+.quiet-zone .comp.lib-piece { width: 1.6rem; height: 1.6rem; display: inline-block; }
+.move-list summary { cursor: pointer; }
 .lib-board { position: relative; width: 100%; user-select: none; }
 .lib-board-pic, .lib-board-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .lib-sq { position: absolute; padding: 0; border: 0; background: none; display: block; }
@@ -29,3 +32,4 @@ th { font-weight: 600; white-space: nowrap; }
 .lib-extra-opt { font-size: 0.85rem; padding: 0.25rem 0.4rem; }
 .comp.lib-piece { width: 2.2rem; height: 2.2rem; padding: 0; background: none; border: 0; }
 .comp.lib-piece svg { width: 100%; height: 100%; display: block; }
+.lib-sq.hint { box-shadow: inset 0 0 0 4px #3d8bfd; }

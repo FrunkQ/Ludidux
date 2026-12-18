@@ -110,11 +110,17 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
 function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: Map<string, Prompt>, o: RenderOptions): HTMLElement {
   const title = z.owner ? `${z.name} (${seatName(z.owner, o)})` : z.name;
   const body = h('div', { class: `zone-items shape-${z.shape}` });
+  if (bundled(packId)?.quietZones?.includes(id)) {
+    // Spare pieces and the box: folded away, one tap to look.
+    const fold = h('details', { class: 'zone quiet-zone' }, h('summary', {}, `${title} (${z.count})`));
+    for (const item of z.items ?? []) fold.append(componentEl(item, legal, o));
+    return fold;
+  }
   const spec = bundled(packId)?.board;
   if (spec && spec.zone === id && z.items) {
     const art = bundled(packId)!.art;
     const head = h('div', { class: 'zone-head' }, h('span', {}, title), h('span', { class: 'count' }, String(z.count)));
-    return h('section', { class: 'zone lib-board-zone', 'aria-label': title }, head, boardEl(z, spec, art, viewPrompts, o, svgFor));
+    return h('section', { class: 'zone lib-board-zone', 'aria-label': title }, head, boardEl(z, spec, art, viewPrompts, o, svgFor, viewerId));
   }
   if (!z.items) body.append(h('span', { class: 'count-only' }, `${z.count} (size only)`));
   else if (z.shape === 'stack' && z.items.length > 1 && z.items.every((i) => 'hidden' in i)) {
@@ -216,11 +222,16 @@ function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
     return typeof v === 'string' ? v : JSON.stringify(v);
   };
   const box = h('div', { class: 'prompt', role: 'group', 'aria-label': `Your choice: ${p.label ?? p.kind}` }, h('strong', {}, `${p.label ?? p.kind}`));
+  // Moves on a drawn board are made by tapping the board; the full list stays one tap away (keyboard and switch input still reach it).
+  const read = bundled(packId)?.board?.moveSquares;
+  const onBoard = !!read && p.options.length > 0 && p.options.every((v) => read(v));
+  const into = onBoard ? h('details', { class: 'move-list' }, h('summary', {}, `on the board, or pick from the list (${p.options.length})`)) : box;
   for (const opt of p.options) {
     const b = h('button', answerAttrs(p, opt, o, 'choice'), label(opt));
     b.onclick = () => o.onChoose?.(p, opt);
-    box.append(b);
+    into.append(b);
   }
+  if (onBoard) box.append(into);
   return box;
 }
 

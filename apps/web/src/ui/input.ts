@@ -17,7 +17,7 @@ export class ChoiceNavigator {
   constructor(private root: HTMLElement) {}
 
   private choices(): HTMLElement[] {
-    return [...this.root.querySelectorAll<HTMLElement>('.choice')].filter((e) => !(e as HTMLButtonElement).disabled);
+    return [...this.root.querySelectorAll<HTMLElement>('.choice')].filter((e) => !(e as HTMLButtonElement).disabled && !e.closest('details:not([open])'));
   }
 
   act(a: Action): void {

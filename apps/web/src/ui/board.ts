@@ -22,10 +22,13 @@ const sqName = ([x, y]: [number, number]) => `${String.fromCharCode(97 + x)}${y 
 
 interface Move { p: Prompt; choice: Json; to: [number, number]; extra?: string }
 
-export function boardEl(z: ZoneView, spec: BoardSpec, art: Record<string, string>, prompts: Prompt[], o: RenderOptions, svgFor: (c: CompView) => string | undefined): HTMLElement {
+export function boardEl(z: ZoneView, spec: BoardSpec, art: Record<string, string>, prompts: Prompt[], o: RenderOptions, svgFor: (c: CompView) => string | undefined, viewer = ''): HTMLElement {
+  // The second player sees the board turned round, their own pieces nearest them.
+  const flip = !!spec.flipFor?.includes(viewer) && !!spec.artFlipped;
   const W = spec.w * SQ + 2 * M, H = spec.h * SQ + 2 * M;
   // Percent box of a square, a1 at the bottom left.
-  const place = (e: HTMLElement, [x, y]: [number, number]) => {
+  const place = (e: HTMLElement, [x0, y0]: [number, number]) => {
+    const x = flip ? spec.w - 1 - x0 : x0, y = flip ? spec.h - 1 - y0 : y0;
     e.style.left = `${((M + x * SQ) / W) * 100}%`;
     e.style.top = `${((M + (spec.h - 1 - y) * SQ) / H) * 100}%`;
     e.style.width = `${(SQ / W) * 100}%`;
@@ -33,7 +36,7 @@ export function boardEl(z: ZoneView, spec: BoardSpec, art: Record<string, string
   };
   const root = el('div', 'lib-board', { style: `aspect-ratio:${W} / ${H}` });
   const pic = el('div', 'lib-board-pic', { 'aria-hidden': 'true' });
-  pic.innerHTML = art[spec.art] ?? '';
+  pic.innerHTML = art[flip ? spec.artFlipped! : spec.art] ?? '';
   root.append(pic);
 
   // Moves by starting square.
@@ -58,7 +61,7 @@ export function boardEl(z: ZoneView, spec: BoardSpec, art: Record<string, string
     const ask = el('div', 'lib-extra', { role: 'group', 'aria-label': 'choose one' });
     place(ask, list[0].to);
     for (const m of list) {
-      const b = el('button', 'lib-extra-opt', { 'aria-label': spec.extraName?.(m.extra ?? '') ?? String(m.extra) });
+      const b = el('button', 'lib-extra-opt choice', { 'aria-label': spec.extraName?.(m.extra ?? '') ?? String(m.extra) });
       b.textContent = spec.extraName?.(m.extra ?? '') ?? String(m.extra ?? '');
       b.onclick = () => o.onChoose?.(m.p, m.choice);
       ask.append(b);
@@ -74,7 +77,7 @@ export function boardEl(z: ZoneView, spec: BoardSpec, art: Record<string, string
     const byTarget = new Map<string, Move[]>();
     for (const m of moves.get(from) ?? []) byTarget.set(sqName(m.to), [...(byTarget.get(sqName(m.to)) ?? []), m]);
     for (const [to, list] of byTarget) {
-      const t = el('button', 'lib-target', { 'aria-label': `move ${from} to ${to}` });
+      const t = el('button', 'lib-target choice', { 'aria-label': `move ${from} to ${to}` });
       place(t, list[0].to);
       t.onclick = () => choose(list);
       marks.push(t);
@@ -89,7 +92,8 @@ export function boardEl(z: ZoneView, spec: BoardSpec, art: Record<string, string
     const from = sqName(at);
     const svg = svgFor(c);
     const can = moves.has(from);
-    const sq = el(can ? 'button' : 'div', `lib-sq${can ? ' movable' : ''}`, { 'data-comp': c.id, 'aria-label': `${from}${can ? ', can move' : ''}` });
+    const hinted = can && !!o.hint && (moves.get(from) ?? []).some((m) => m.p.id === o.hint!.prompt && JSON.stringify(m.choice) === JSON.stringify(o.hint!.choice));
+    const sq = el(can ? 'button' : 'div', `lib-sq${can ? ' movable choice' : ''}${hinted ? ' hint' : ''}`, { 'data-comp': c.id, 'aria-label': `${from}${can ? ', can move' : ''}` });
     place(sq, at);
     sq.innerHTML = svg ?? `<span class="big">${c.slot}</span>`;
     if (can) sq.onclick = () => pick(from, sq);

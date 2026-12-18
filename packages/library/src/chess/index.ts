@@ -28,7 +28,12 @@ function assets(rulePack: string, title: string, size: number, counts: Record<Ki
   return { format: ASSET_FORMAT, id: `library.${rulePack.replace(/^ldx\./, '')}`, title, rulePack, items, backs: [], sources: [{ kind: 'typed', name: 'Ludidux library: drawn by us, public domain game' }] };
 }
 
-const art: Record<string, string> = { 'library/chess/board-8.svg': boardSvg(8, 8), 'library/chess/board-6.svg': boardSvg(6, 6) };
+const art: Record<string, string> = {
+  'library/chess/board-8.svg': boardSvg(8, 8),
+  'library/chess/board-6.svg': boardSvg(6, 6),
+  'library/chess/board-8-flipped.svg': boardSvg(8, 8, undefined, true),
+  'library/chess/board-6-flipped.svg': boardSvg(6, 6, undefined, true),
+};
 for (const side of [1, 2] as const) for (const kind of KINDS) art[key(kind, side)] = pieceSvg(kind, side);
 
 /** Rule pack piece props: kind 1..6 = pawn, knight, bishop, rook, queen, king; side 1 or 2. */
@@ -60,7 +65,8 @@ function game(rulePack: string, title: string, size: number, counts: Record<Kind
       return kind ? `${SIDE[Number(props.side) === 2 ? 2 : 1].toLowerCase()} ${kind}` : undefined;
     },
     learn: size === 8 ? chessLearn : undefined,
-    board: { zone: 'board', w: size, h: size, art: `library/chess/board-${size}.svg`, moveSquares, extraName: (x) => PROMOTE[x] ?? x },
+    quietZones: ['spares', 'box', 'promoted'],
+    board: { zone: 'board', w: size, h: size, art: `library/chess/board-${size}.svg`, flipFor: ['s2'], artFlipped: `library/chess/board-${size}-flipped.svg`, moveSquares, extraName: (x) => PROMOTE[x] ?? x },
   };
 }
 

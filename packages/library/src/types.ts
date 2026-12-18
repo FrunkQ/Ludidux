@@ -8,6 +8,9 @@ export interface BoardSpec {
   h: number;
   /** Art key of the empty board picture. */
   art: string;
+  /** Seats that see the board turned round, and the picture they see (labels the right way up). */
+  flipFor?: string[];
+  artFlipped?: string;
   /** Reads a prompt answer as a move between squares, [x, y] from the bottom-left. */
   moveSquares?: (choice: unknown) => { from: [number, number]; to: [number, number]; extra?: string } | undefined;
   /** Plain words for a move's extra letter (e.g. "q" is "queen"). */
@@ -26,6 +29,8 @@ export interface BundledGame {
   /** Plain words for a component, from its props (e.g. "black knight"). */
   name?: (props: Record<string, unknown>) => string | undefined;
   board?: BoardSpec;
+  /** Zones the table need not draw (spare pieces, the box), shown folded instead. */
+  quietZones?: string[];
   learn?: Learn;
 }
 

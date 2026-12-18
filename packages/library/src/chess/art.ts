@@ -92,19 +92,19 @@ export function pieceSvg(kind: Kind, side: 1 | 2, ink: Ink = SIDE_INK[side]): st
 
 export const BOARD_INK = { light: '#efe2c4', dark: '#a7764f', edge: '#4a3426', label: '#efe2c4' };
 
-/** An empty board of w x h squares with file letters and rank numbers, a1 bottom left (light side's view). */
-export function boardSvg(w = 8, h = 8, ink = BOARD_INK): string {
+/** An empty board of w x h squares with file letters and rank numbers, a1 bottom left (light side's view), or top right when flipped (dark side's view). */
+export function boardSvg(w = 8, h = 8, ink = BOARD_INK, flipped = false): string {
   const sq = 100, m = 36;
   const cells: string[] = [];
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const dark = (x + y) % 2 === 0; // a1 is a dark square
-      cells.push(`<rect x="${m + x * sq}" y="${m + (h - 1 - y) * sq}" width="${sq}" height="${sq}" fill="${dark ? ink.dark : ink.light}"/>`);
+      cells.push(`<rect x="${m + (flipped ? w - 1 - x : x) * sq}" y="${m + (flipped ? y : h - 1 - y) * sq}" width="${sq}" height="${sq}" fill="${dark ? ink.dark : ink.light}"/>`);
     }
   const labels: string[] = [];
   for (let x = 0; x < w; x++)
-    labels.push(`<text x="${m + x * sq + sq / 2}" y="${m + h * sq + 26}" text-anchor="middle">${String.fromCharCode(97 + x)}</text>`);
-  for (let y = 0; y < h; y++) labels.push(`<text x="${m / 2}" y="${m + (h - 1 - y) * sq + sq / 2 + 9}" text-anchor="middle">${y + 1}</text>`);
+    labels.push(`<text x="${m + (flipped ? w - 1 - x : x) * sq + sq / 2}" y="${m + h * sq + 26}" text-anchor="middle">${String.fromCharCode(97 + x)}</text>`);
+  for (let y = 0; y < h; y++) labels.push(`<text x="${m / 2}" y="${m + (flipped ? y : h - 1 - y) * sq + sq / 2 + 9}" text-anchor="middle">${y + 1}</text>`);
   const W = w * sq + 2 * m, H = h * sq + 2 * m;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="board-svg" role="img" aria-label="${w} by ${h} board">`
     + `<rect width="${W}" height="${H}" rx="14" fill="${ink.edge}"/>${cells.join('')}`
