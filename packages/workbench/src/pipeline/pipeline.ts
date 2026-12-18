@@ -6,7 +6,7 @@
 //   3 spec         -> numbered rules in own words + ambiguities  [person checkpoint]
 //   4 scenarios    -> scenario tests from the spec and the rulebook's examples
 //   5 encode       -> pack.ts with the Kit
-//   6 referee      -> typecheck, lint, scenarios, playouts, every rule linked to a block; repair rounds on failure
+//   6 referee      -> typecheck, lint, scenarios (at least max(5, rules/2) tests), playouts, every rule linked to a block; repair rounds on failure
 //   7 run-through  -> person plays it in the mockup       [person checkpoint, not automated]
 //
 // Calibration mode (a gold game with an answer key): the answer key stands in
@@ -312,6 +312,11 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
       metrics.testsPassed = passed;
       metrics.testsFailed = failed;
       if (v.code !== 0) failures.push(`Scenario tests:\n${clip(v.out.replace(/\x1b\[[0-9;]*m/g, '').trim(), 6000)}`);
+      // A near-empty test file proves nothing (a Haiku run once passed with 3 tests and played the wrong game).
+      const specRules = new Set(spec.match(/\bR\d+\b/g) ?? []).size;
+      const minTests = Math.max(5, Math.ceil(specRules / 2));
+      metrics.testsMinimum = minTests;
+      if (v.code === 0 && passed < minTests) failures.push(`Scenario tests: only ${passed} tests, at least ${minTests} needed (one or more per spec rule, half the ${specRules} rules at the very least). Add tests for the rules that have none, including the rulebook's worked examples and how the game ends and is scored.`);
       const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), String(o.refereeGames ?? 200)], o.root, 600_000);
       let check: { loaded?: boolean; error?: string; lint?: string[]; scripts?: ScriptAudit[]; referee?: { seats: number; failures: number; first: unknown; rulesNeverFired: string[] }[] } = {};
       try {

@@ -11316,6 +11316,967 @@
    ]
   },
   {
+   "id": "gin-rummy-haiku-low-cards-unaided-20261218-221627",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "e080cc1e59b8066922b5428bd0a66d9ba341d49510ed727725d6ebc30ab76756"
+   },
+   "game": "gin-rummy",
+   "tier": "haiku-low-cards-unaided",
+   "config": {
+    "model": "claude-haiku-5-5",
+    "effort": "low",
+    "context": "ctx-2ba2cc17",
+    "repairRounds": 4,
+    "unaided": true,
+    "settle": false,
+    "costUsd": 0.0484
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 10
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116334,
+        "out": 553
+       },
+       "costUsd": 0.014814325000000001,
+       "ms": 3884,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116932,
+        "out": 2535
+       },
+       "costUsd": 0.0025047700000000003,
+       "ms": 8278,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 6,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 118971,
+        "out": 2228
+       },
+       "costUsd": 0.0025551700000000003,
+       "ms": 9784,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "fail",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119965,
+        "out": 7888
+       },
+       "costUsd": 0.005484569999999999,
+       "ms": 32552,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119939,
+        "out": 6984
+       },
+       "costUsd": 0.00502997,
+       "ms": 29032,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 2,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "refereeFailures": 200,
+        "rulesNeverFired": 11,
+        "rulesUntagged": 2
+       },
+       "findings": [
+        "Type check: runs/gin-rummy-haiku-low-cards-unaided-20261218-221627/candidate/pack.ts(153,28): error TS2345: Argument of type 'E<Zone>' is not assignable to parameter of type 'E<List<unknown>>'.",
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Referee playouts at 2 seats: 200 failing games. First: {\"seed\":\"gate-2-0\",\"violations\":[{\"invariant\":\"engine\",\"message\":\"unbound name \\\"$player\\\" (block flow.body.4.seat)\"}]}",
+        "Rules not linked to any block: R2, R8. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block."
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": true,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 3,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 123699,
+        "out": 21557
+       },
+       "costUsd": 0.01269247,
+       "ms": 86770,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 123745,
+        "out": 6757
+       },
+       "costUsd": 0.00529707,
+       "ms": 20496,
+       "round": 2,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 0,
+        "heldbackFailed": 2,
+        "gin-random-200.transitionAccuracy": 0.015659955257270694,
+        "gin-random-200.gameAgreement": 0,
+        "gin-random-200.gameAgreementWithLongRuns": 0,
+        "gin-knocky-200.transitionAccuracy": 0.017101710171017102,
+        "gin-knocky-200.gameAgreement": 0,
+        "gin-knocky-200.gameAgreementWithLongRuns": 0,
+        "gin-greedy-200.transitionAccuracy": 0.06833467850417003,
+        "gin-greedy-200.gameAgreement": 0,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0,
+        "gin-gin-200.transitionAccuracy": 0.04131893307151039,
+        "gin-gin-200.gameAgreement": 0,
+        "gin-gin-200.gameAgreementWithLongRuns": 0,
+        "modelCalls": 7
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "Does a seat that takes the first upcard and then discards it straight back count toward the repeated-discard dead-hand rule?",
+     "readings": [
+      {
+       "id": "counts",
+       "text": "Yes, the first pick-up counts toward the repeat check"
+      },
+      {
+       "id": "ignores",
+       "text": "No, only later pick-ups count"
+      }
+     ],
+     "search": "gin rummy first upcard dead hand repeat discard rule",
+     "decision": {
+      "choice": "counts",
+      "by": "agent",
+      "reason": "The rulebook explicitly says taking the first upcard does count for the repeat check, while it does not count toward the 50-take limit."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "Is the 50-take limit counted per hand including or excluding the first upcard?",
+     "readings": [
+      {
+       "id": "excl",
+       "text": "Excluding the first upcard pick-up"
+      },
+      {
+       "id": "incl",
+       "text": "Including it"
+      }
+     ],
+     "search": "gin rummy 50 upcard takes hand drawn no score",
+     "decision": {
+      "choice": "excl",
+      "by": "agent",
+      "reason": "The rulebook states the first upcard pick-up does not count toward the 50 limit."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Knocking",
+     "question": "Must the knocker's discard leave the hand at 10 or less before melds are laid, and can melds be laid that do not reduce the count?",
+     "readings": [
+      {
+       "id": "arrangement",
+       "text": "Each laid meld must belong to some arrangement reaching 10 or less"
+      },
+      {
+       "id": "any",
+       "text": "Any meld may be laid"
+      }
+     ],
+     "search": "gin rummy knock which melds may be laid down rule",
+     "decision": {
+      "choice": "arrangement",
+      "by": "agent",
+      "reason": "The rulebook restricts laid melds to those in an arrangement with deadwood 10 or less."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "After laying off onto a run, can the newly extended end be extended again by the other seat?",
+     "readings": [
+      {
+       "id": "chain",
+       "text": "Yes, extensions chain"
+      },
+      {
+       "id": "once",
+       "text": "Only the original melds"
+      }
+     ],
+     "search": "gin rummy lay off extend run chain rules",
+     "decision": {
+      "choice": "chain",
+      "by": "agent",
+      "reason": "The rulebook says a laid-off card extends the run for later layoffs too."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "The wall",
+     "question": "When the stock has two cards, may the next seat knock using the upcard only, and is the no-score pass outcome final?",
+     "readings": [
+      {
+       "id": "knock-or-pass",
+       "text": "Knock with the upcard if it reaches 10 or less, otherwise pass and the hand ends with no score"
+      },
+      {
+       "id": "draw-allowed",
+       "text": "The seat may still draw from the stock"
+      }
+     ],
+     "search": "gin rummy stock two cards cannot draw upcard knock",
+     "decision": {
+      "choice": "knock-or-pass",
+      "by": "agent",
+      "reason": "The rulebook forbids drawing and ends the hand without score on a pass."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "How is a tie on a dead hand or the match-level winner decided, since the hand is the whole game?",
+     "readings": [
+      {
+       "id": "shared",
+       "text": "A zero difference gives both seats the win"
+      },
+      {
+       "id": "none",
+       "text": "A tie has no winner"
+      }
+     ],
+     "search": "gin rummy dead hand scoring tie winner",
+     "decision": {
+      "choice": "shared",
+      "by": "agent",
+      "reason": "The rules give both seats 0 on a dead hand; a shared win is the consistent reading for the pack's endGame."
+     }
+    }
+   ]
+  },
+  {
+   "id": "gin-rummy-haiku-low-cards-unaided-20261218-222833",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "c5a6982234db8acbee74908fba7a41fa6b5a2b7c348ac6915871f9a17811bede"
+   },
+   "game": "gin-rummy",
+   "tier": "haiku-low-cards-unaided",
+   "config": {
+    "model": "claude-haiku-5-5",
+    "effort": "low",
+    "context": "ctx-2ba2cc17",
+    "repairRounds": 4,
+    "unaided": true,
+    "settle": false,
+    "costUsd": 0.0434
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 10
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116334,
+        "out": 554
+       },
+       "costUsd": 0.014814825,
+       "ms": 3610,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116913,
+        "out": 2525
+       },
+       "costUsd": 0.0024978699999999997,
+       "ms": 7814,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 6,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 118961,
+        "out": 2230
+       },
+       "costUsd": 0.0025551700000000003,
+       "ms": 9714,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119920,
+        "out": 3941
+       },
+       "costUsd": 0.00350657,
+       "ms": 13479,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 123821,
+        "out": 3175
+       },
+       "costUsd": 0.00351367,
+       "ms": 12384,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Loading or checking the pack failed: Error: pack has lint errors:"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 0,
+        "testsFailed": 14,
+        "refereeFailures": 200,
+        "rulesNeverFired": 11,
+        "rulesUntagged": 6
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Referee playouts at 2 seats: 200 failing games. First: {\"seed\":\"gate-2-0\",\"violations\":[{\"invariant\":\"engine\",\"message\":\"unbound name \\\"$player\\\" (block flow.body.3.seat)\"}]}",
+        "Rules not linked to any block: R2, R7, R8, R9, R10, R11. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block."
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": false,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 0,
+        "testsFailed": 14,
+        "refereeFailures": 200,
+        "rulesNeverFired": 11,
+        "rulesUntagged": 6
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Referee playouts at 2 seats: 200 failing games. First: {\"seed\":\"gate-2-0\",\"violations\":[{\"invariant\":\"engine\",\"message\":\"unbound name \\\"$player\\\" (block flow.body.3.seat)\"}]}",
+        "Rules not linked to any block: R2, R7, R8, R9, R10, R11. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block."
+       ]
+      },
+      {
+       "gate": "round-3",
+       "pass": false,
+       "metrics": {
+        "round": 3,
+        "typeErrors": 1,
+        "testsPassed": 0,
+        "testsFailed": 14,
+        "refereeFailures": 200,
+        "rulesNeverFired": 11,
+        "rulesUntagged": 6
+       },
+       "findings": [
+        "Type check: runs/gin-rummy-haiku-low-cards-unaided-20261218-222833/candidate/pack.ts(12,64): error TS2305: Module '\"@ludidux/kit\"' has no exported member 'ifNone_placeholder'.",
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Referee playouts at 2 seats: 200 failing games. First: {\"seed\":\"gate-2-0\",\"violations\":[{\"invariant\":\"engine\",\"message\":\"unbound name \\\"$player\\\" (block flow.body.3.seat)\"}]}",
+        "Rules not linked to any block: R2, R7, R8, R9, R10, R11. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block."
+       ]
+      },
+      {
+       "gate": "round-4",
+       "pass": false,
+       "metrics": {
+        "round": 4,
+        "typeErrors": 0,
+        "testsPassed": 0,
+        "testsFailed": 14,
+        "refereeFailures": 200,
+        "rulesNeverFired": 11,
+        "rulesUntagged": 6
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Referee playouts at 2 seats: 200 failing games. First: {\"seed\":\"gate-2-0\",\"violations\":[{\"invariant\":\"engine\",\"message\":\"unbound name \\\"$player\\\" (block flow.body.3.seat)\"}]}",
+        "Rules not linked to any block: R2, R7, R8, R9, R10, R11. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block."
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 125546,
+        "out": 3820
+       },
+       "costUsd": 0.00400867,
+       "ms": 13120,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 128387,
+        "out": 3692
+       },
+       "costUsd": 0.004228770000000001,
+       "ms": 12817,
+       "round": 2,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.3",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 128092,
+        "out": 3640
+       },
+       "costUsd": 0.004173270000000001,
+       "ms": 12563,
+       "round": 3,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.4",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 128031,
+        "out": 3594
+       },
+       "costUsd": 0.00414417,
+       "ms": 11811,
+       "round": 4,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 0,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 0,
+        "heldbackFailed": 2,
+        "gin-random-200.transitionAccuracy": 0,
+        "gin-random-200.gameAgreement": 0,
+        "gin-random-200.gameAgreementWithLongRuns": 0,
+        "gin-knocky-200.transitionAccuracy": 0,
+        "gin-knocky-200.gameAgreement": 0,
+        "gin-knocky-200.gameAgreementWithLongRuns": 0,
+        "gin-greedy-200.transitionAccuracy": 0,
+        "gin-greedy-200.gameAgreement": 0,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0,
+        "gin-gin-200.transitionAccuracy": 0,
+        "gin-gin-200.gameAgreement": 0,
+        "gin-gin-200.gameAgreementWithLongRuns": 0,
+        "modelCalls": 9
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Turn draw (R4) and first upcard (R3)",
+     "question": "When the first player takes the first upcard, does that count toward the 50-take limit?",
+     "readings": [
+      {
+       "id": "no",
+       "text": "The first-upcard take does not count toward the 50 limit"
+      },
+      {
+       "id": "yes",
+       "text": "Every take of the upcard counts toward the 50 limit"
+      }
+     ],
+     "search": "gin rummy 50 takes upcard hand ends no score",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "The rulebook states explicitly that taking the first upcard does not count toward the 50 limit."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "No-knock ends (R9)",
+     "question": "Does the first-upcard take count toward the repeat-discard check (same card taken and discarded straight back by both players)?",
+     "readings": [
+      {
+       "id": "counts",
+       "text": "The first-upcard take counts for the straight-back check"
+      },
+      {
+       "id": "ignores",
+       "text": "Only normal draws count for the straight-back check"
+      }
+     ],
+     "search": "gin rummy stalemate take upcard discard same card back",
+     "decision": {
+      "choice": "counts",
+      "by": "agent",
+      "reason": "The rulebook explicitly says the first-upcard take does count for this second check."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Knock (R6)",
+     "question": "Must the knocker's discard keep deadwood at 10 or less, and must each meld laid be part of a valid arrangement?",
+     "readings": [
+      {
+       "id": "strict",
+       "text": "Discard and each laid meld must each keep the hand at 10 or less deadwood under some arrangement"
+      },
+      {
+       "id": "loose",
+       "text": "Only the final deadwood total must be 10 or less"
+      }
+     ],
+     "search": "gin rummy knock rules discard deadwood 10 meld arrangement",
+     "decision": {
+      "choice": "strict",
+      "by": "agent",
+      "reason": "The rulebook says the discard must allow deadwood of 10 or less and melds must belong to an arrangement with deadwood 10 or less."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Melds (R2)",
+     "question": "Can a run wrap around (king to ace) or a five-card run be laid off at both ends?",
+     "readings": [
+      {
+       "id": "no-wrap",
+       "text": "Runs are ace low only, no wrap; a run may be up to five cards long for laying"
+      },
+      {
+       "id": "wrap",
+       "text": "Runs may wrap king to ace"
+      }
+     ],
+     "search": "gin rummy run ace low king wrap meld rules",
+     "decision": {
+      "choice": "no-wrap",
+      "by": "agent",
+      "reason": "The rulebook says aces are low and an ace never follows a king in a run."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Melds (R2)",
+     "question": "Is a run longer than five cards a single meld, or must it be split?",
+     "readings": [
+      {
+       "id": "split",
+       "text": "A long sequence must be split into runs of at most five"
+      },
+      {
+       "id": "single",
+       "text": "Any length run is one meld"
+      }
+     ],
+     "search": "gin rummy maximum run length meld split",
+     "decision": {
+      "choice": "split",
+      "by": "agent",
+      "reason": "The rulebook says a longer sequence is laid as two melds, and melds are three to five cards."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Scoring (R10)",
+     "question": "On an undercut, does the other player's score include the 25-point bonus?",
+     "readings": [
+      {
+       "id": "bonus",
+       "text": "Undercut scores the difference plus 25"
+      },
+      {
+       "id": "nobonus",
+       "text": "Undercut scores only the difference"
+      }
+     ],
+     "search": "gin rummy undercut bonus 25 points scoring",
+     "decision": {
+      "choice": "bonus",
+      "by": "agent",
+      "reason": "The rulebook states the other player scores the difference plus a 25-point bonus on an undercut."
+     }
+    }
+   ]
+  },
+  {
    "id": "gin-rummy-opus-5.5-lib-20261216-202333",
    "kind": "pipeline",
    "pack": {
@@ -13992,6 +14953,1621 @@
    ]
   },
   {
+   "id": "gin-rummy-opus-cards-unaided-20261218-221627",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "c833124384f7a1410724823e2590b88d599a776770c09418513e4a09ebef1e41"
+   },
+   "game": "gin-rummy",
+   "tier": "opus-cards-unaided",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "context": "ctx-2ba2cc17",
+    "repairRounds": 4,
+    "unaided": true,
+    "settle": false,
+    "costUsd": 2.6053
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 15
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116334,
+        "out": 1169
+       },
+       "costUsd": 0.604893,
+       "ms": 10333,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 117502,
+        "out": 3884
+       },
+       "costUsd": 0.1294508,
+       "ms": 29026,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 13,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119270,
+        "out": 7385
+       },
+       "costUsd": 0.2065428,
+       "ms": 66523,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 121057,
+        "out": 23752
+       },
+       "costUsd": 0.5410308,
+       "ms": 199955,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 129617,
+        "out": 28474
+       },
+       "costUsd": 0.6697108,
+       "ms": 239584,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 1,
+        "testsPassed": 28,
+        "testsFailed": 1,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": [
+        "Type check: runs/gin-rummy-opus-cards-unaided-20261218-221627/candidate/pack.ts(30,44): error TS18048: 'c.props' is possibly 'undefined'.",
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": true,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 29,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 134932,
+        "out": 16610
+       },
+       "costUsd": 0.4536908,
+       "ms": 106526,
+       "round": 1,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 1,
+        "heldbackFailed": 1,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9954264191552327,
+        "gin-greedy-200.gameAgreement": 0.94,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.94,
+        "gin-gin-200.transitionAccuracy": 0.9581901489117984,
+        "gin-gin-200.gameAgreement": 0.385,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.385,
+        "modelCalls": 6
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "After taking the first upcard (or drawing from the stock when both passed), may the player knock instead of discarding?",
+     "readings": [
+      {
+       "id": "knock-allowed",
+       "text": "Yes: 'discards as in a normal turn' includes the knock option."
+      },
+      {
+       "id": "discard-only",
+       "text": "No: the first turn must end with a plain discard."
+      }
+     ],
+     "search": "gin rummy knock on first turn after taking upcard",
+     "decision": {
+      "choice": "knock-allowed",
+      "by": "agent",
+      "reason": "A normal turn's discard step includes knocking, and the reference implementation allows it."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "May a lay-off extend a run beyond five cards (or a set beyond four)?",
+     "readings": [
+      {
+       "id": "capped",
+       "text": "No: the meld plus the card must still be a legal meld (sets up to 4, runs up to 5)."
+      },
+      {
+       "id": "unlimited",
+       "text": "Yes: any card adjacent to a run's end may be laid off."
+      }
+     ],
+     "search": "gin rummy lay off run longer than five cards",
+     "decision": {
+      "choice": "capped",
+      "by": "agent",
+      "reason": "The rules define runs as at most five cards, and the reference checks lay-offs against its list of legal melds."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Knocking 3",
+     "question": "Is the knocker's pass condition the plain total of the cards left in hand, or their best deadwood count?",
+     "readings": [
+      {
+       "id": "plain-total",
+       "text": "Plain sum of values of cards still in hand must be 10 or less."
+      },
+      {
+       "id": "optimal",
+       "text": "Deadwood count after optimal melding must be 10 or less."
+      }
+     ],
+     "search": "gin rummy knocker deadwood unmelded cards count",
+     "decision": {
+      "choice": "plain-total",
+      "by": "agent",
+      "reason": "The text says the cards left 'total 10 or less' and are the deadwood, so the knocker must lay out melds to reach it."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Laying off ¶2",
+     "question": "Is the defender's deadwood the cards left after their chosen melds, or the best possible deadwood?",
+     "readings": [
+      {
+       "id": "cards-left",
+       "text": "The sum of whatever is left after the melds they lay."
+      },
+      {
+       "id": "best",
+       "text": "Their optimal deadwood count regardless of melds laid."
+      }
+     ],
+     "search": "gin rummy defending player lays melds deadwood",
+     "decision": {
+      "choice": "cards-left",
+      "by": "agent",
+      "reason": "The text says the cards left in hand are their deadwood."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "May the defender lay melds before laying off, or lay off onto their own new melds?",
+     "readings": [
+      {
+       "id": "layoff-first",
+       "text": "Lay-offs onto the knocker's melds first, then own melds; no lay-off onto own melds."
+      },
+      {
+       "id": "any-order",
+       "text": "Either step in any order."
+      }
+     ],
+     "search": "gin rummy order lay off before melding opponent",
+     "decision": {
+      "choice": "layoff-first",
+      "by": "agent",
+      "reason": "The text orders the steps: lay off, pass, then lay own melds."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "The wall",
+     "question": "At the wall, may the player take the upcard and discard normally without knocking?",
+     "readings": [
+      {
+       "id": "knock-or-pass",
+       "text": "Only knock (with the upcard) or pass, ending the hand."
+      },
+      {
+       "id": "normal-upcard",
+       "text": "Taking the upcard for a normal discard is still allowed."
+      }
+     ],
+     "search": "gin rummy last two cards stock wall rule upcard",
+     "decision": {
+      "choice": "knock-or-pass",
+      "by": "agent",
+      "reason": "The text gives only those two choices: `pass` or `knock`."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "The wall",
+     "question": "Does the wall trigger only after a discard leaves two cards, or whenever the stock has two cards at the start of a draw (e.g. after the first-upcard stock draw)?",
+     "readings": [
+      {
+       "id": "after-discard",
+       "text": "Checked when a discard (including the knock-less first turn's discard) leaves exactly two in stock."
+      },
+      {
+       "id": "any-time",
+       "text": "Checked at the start of any draw step."
+      }
+     ],
+     "search": "gin rummy stock two cards remaining draw",
+     "decision": {
+      "choice": "after-discard",
+      "by": "agent",
+      "reason": "The text ties it to a discard; with 31 cards in the stock after the deal, every route reaches two cards through a discard anyway."
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "Hands without a knock ¶1",
+     "question": "Does the 50th upcard take end the hand immediately, or after that player discards?",
+     "readings": [
+      {
+       "id": "immediate",
+       "text": "Ends at once on the 50th take."
+      },
+      {
+       "id": "after-discard",
+       "text": "The player discards (or knocks) first."
+      }
+     ],
+     "search": "openspiel gin rummy max upcard draws 50",
+     "decision": {
+      "choice": "immediate",
+      "by": "agent",
+      "reason": "The reference ends the hand as the 50th upcard draw is made."
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "Hands without a knock ¶2",
+     "question": "What breaks a throw-back run: any draw from stock or a different discard, and does a knock count?",
+     "readings": [
+      {
+       "id": "reset-on-other",
+       "text": "Any stock draw or discarding a different card resets the count; two straight throw-backs in a row end the hand."
+      },
+      {
+       "id": "cumulative",
+       "text": "Any two throw-backs in the hand end it."
+      }
+     ],
+     "search": "gin rummy both players discard same upcard hand ends",
+     "decision": {
+      "choice": "reset-on-other",
+      "by": "agent",
+      "reason": "'In turn' and 'straight back' imply consecutive turns."
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "Knocking 2",
+     "question": "May the knocker stop laying melds while melds remain in hand, keeping them as deadwood?",
+     "readings": [
+      {
+       "id": "may-stop",
+       "text": "Yes, as soon as the remaining total is 10 or less."
+      },
+      {
+       "id": "must-lay-all",
+       "text": "No, all possible melds must be laid."
+      }
+     ],
+     "search": "gin rummy knocker must lay down all melds",
+     "decision": {
+      "choice": "may-stop",
+      "by": "agent",
+      "reason": "Pass is allowed once the total is 10 or less; nothing forces further melds."
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "Knocking ¶2",
+     "question": "Is there an 11-card ('big') gin with no discard?",
+     "readings": [
+      {
+       "id": "no-big-gin",
+       "text": "No: a knock always discards one card first."
+      },
+      {
+       "id": "big-gin",
+       "text": "Yes, with an extra bonus."
+      }
+     ],
+     "search": "gin rummy big gin rule bonus",
+     "decision": {
+      "choice": "no-big-gin",
+      "by": "agent",
+      "reason": "The text always requires the face-down discard and mentions no big gin."
+     }
+    },
+    {
+     "id": "A12",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "Who wins when the hand ends with no score?",
+     "readings": [
+      {
+       "id": "both-tie",
+       "text": "Both seats are listed as winners (a tie)."
+      },
+      {
+       "id": "nobody",
+       "text": "No winner is declared."
+      }
+     ],
+     "search": "gin rummy dead hand no score draw",
+     "decision": {
+      "choice": "both-tie",
+      "by": "agent",
+      "reason": "Scores are equal at 0, and the engine's convention for ties lists every tied seat."
+     }
+    },
+    {
+     "id": "A13",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "When the deadwood counts are equal, is that an undercut?",
+     "readings": [
+      {
+       "id": "undercut",
+       "text": "Yes: the defender scores 0 + 25."
+      },
+      {
+       "id": "no-score",
+       "text": "Equal counts score nothing."
+      }
+     ],
+     "search": "gin rummy undercut equal deadwood",
+     "decision": {
+      "choice": "undercut",
+      "by": "agent",
+      "reason": "The text says 'equal to or lower' is an undercut."
+     }
+    }
+   ]
+  },
+  {
+   "id": "gin-rummy-opus-cards-unaided-20261218-222833",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "0f3abb28c3ceca843e1cd60dcc056748552c9179112af42eace29e00ba651838"
+   },
+   "game": "gin-rummy",
+   "tier": "opus-cards-unaided",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "context": "ctx-2ba2cc17",
+    "repairRounds": 4,
+    "unaided": true,
+    "settle": false,
+    "costUsd": 2.0292
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 17
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116334,
+        "out": 1216
+       },
+       "costUsd": 0.0714188,
+       "ms": 10700,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 117543,
+        "out": 3944
+       },
+       "costUsd": 0.1308148,
+       "ms": 29364,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 10,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119281,
+        "out": 8875
+       },
+       "costUsd": 0.23638679999999998,
+       "ms": 80579,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 121761,
+        "out": 17691
+       },
+       "costUsd": 0.42262679999999997,
+       "ms": 149298,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 129550,
+        "out": 31526
+       },
+       "costUsd": 0.7304828000000001,
+       "ms": 265445,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 1,
+        "testsPassed": 21,
+        "testsFailed": 1,
+        "refereeFailures": 0,
+        "rulesNeverFired": 1,
+        "rulesUntagged": 0
+       },
+       "findings": [
+        "Type check: runs/gin-rummy-opus-cards-unaided-20261218-222833/candidate/pack.ts(315,44): error TS18048: 'c.props' is possibly 'undefined'.",
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": true,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 22,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 1,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 134779,
+        "out": 15832
+       },
+       "costUsd": 0.4375188,
+       "ms": 102276,
+       "round": 1,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": true,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 2,
+        "heldbackFailed": 0,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9963680387409201,
+        "gin-greedy-200.gameAgreement": 0.95,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.95,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.975,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.975,
+        "modelCalls": 6
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Knocking, step 3",
+     "question": "When may the knocker pass after laying melds: when the plain sum of cards left in hand is 10 or less, or when the best arrangement of those cards has deadwood 10 or less?",
+     "readings": [
+      {
+       "id": "plain-sum",
+       "text": "Pass only when the raw total of the remaining cards is 10 or less; unlaid melds count at full value."
+      },
+      {
+       "id": "best-arrangement",
+       "text": "Pass whenever the remaining cards could be arranged to deadwood 10 or less, even if melds stay in hand."
+      }
+     ],
+     "search": "gin rummy openspiel knock phase pass legal deadwood remaining cards",
+     "decision": {
+      "choice": "plain-sum",
+      "by": "agent",
+      "reason": "The text says the cards left in hand total 10 or less and are the knocker's deadwood, which is a plain sum; the reference counts remaining cards."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "Laying off ¶1",
+     "question": "Can a layoff extend a run beyond five cards?",
+     "readings": [
+      {
+       "id": "cap-five",
+       "text": "A layoff must leave a valid meld, so runs stop at five cards."
+      },
+      {
+       "id": "unlimited",
+       "text": "Runs may be extended without limit by layoffs."
+      }
+     ],
+     "search": "gin rummy lay off extend run longer than five cards openspiel",
+     "decision": {
+      "choice": "cap-five",
+      "by": "agent",
+      "reason": "The meld definition caps runs at five and the reference checks that meld plus card is itself a meld."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "May a seat that takes the first upcard (or draws from stock after both passed) knock instead of discarding?",
+     "readings": [
+      {
+       "id": "may-knock",
+       "text": "Yes, the discard step is a normal one, so knocking is open."
+      },
+      {
+       "id": "discard-only",
+       "text": "No, they must discard a card."
+      }
+     ],
+     "search": "gin rummy can you knock after taking first upcard",
+     "decision": {
+      "choice": "may-knock",
+      "by": "agent",
+      "reason": "The text says they discard as in a normal turn, and a normal turn's second step includes knocking."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Hands without a knock ¶1",
+     "question": "Does the hand end at the moment of the 50th upcard take, or after that seat's discard? Does taking the upcard while knocking at the wall count?",
+     "readings": [
+      {
+       "id": "end-at-take",
+       "text": "The 50th normal upcard draw ends the hand at once; wall knocks do not count."
+      },
+      {
+       "id": "end-after-turn",
+       "text": "The seat finishes its turn (discard or knock) and the hand ends after."
+      }
+     ],
+     "search": "openspiel gin rummy max num draw upcard actions 50 game over",
+     "decision": {
+      "choice": "end-at-take",
+      "by": "agent",
+      "reason": "The reference stops the game at the draw that reaches the limit; only normal draws are counted."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Hands without a knock ¶1-2",
+     "question": "What resets the straight-back check: must the two straight-back turns be consecutive, and does it involve the same card?",
+     "readings": [
+      {
+       "id": "consecutive-turns",
+       "text": "Two consecutive turns each taking the upcard and discarding it back end the hand; any other turn resets the count."
+      },
+      {
+       "id": "any-two",
+       "text": "Any two such turns in the hand, one by each seat, end it."
+      }
+     ],
+     "search": "gin rummy both players take upcard discard same card hand ends no score",
+     "decision": {
+      "choice": "consecutive-turns",
+      "by": "agent",
+      "reason": "The text says both players in turn take and throw back, which describes back-to-back turns on the same card."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "The wall",
+     "question": "At the wall, may the seat pass even when a knock is possible, and may the knocker discard the upcard just added?",
+     "readings": [
+      {
+       "id": "pass-always-any-discard",
+       "text": "Pass is always offered; after knocking, any qualifying card may be discarded, including the upcard."
+      },
+      {
+       "id": "must-knock",
+       "text": "If a knock is possible the seat must knock."
+      }
+     ],
+     "search": "gin rummy last two cards stock wall knock or pass rules",
+     "decision": {
+      "choice": "pass-always-any-discard",
+      "by": "agent",
+      "reason": "The text says the seat may knock, and the knock goes on as normal, where any card keeping deadwood 10 or less may be discarded."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "Laying off ¶2",
+     "question": "After gin, does the other seat still lay down its own melds to lower its deadwood?",
+     "readings": [
+      {
+       "id": "melds-after-gin",
+       "text": "Yes: only layoffs are barred; own melds are still laid."
+      },
+      {
+       "id": "no-melds",
+       "text": "No: against gin the whole hand counts as deadwood."
+      }
+     ],
+     "search": "gin rummy opponent melds after gin deadwood count",
+     "decision": {
+      "choice": "melds-after-gin",
+      "by": "agent",
+      "reason": "The text bars only layoffs on gin and then has the other player lay their melds in every case."
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "Laying off ¶2",
+     "question": "Is the other seat's deadwood the plain sum of cards left after passing, or their best possible arrangement?",
+     "readings": [
+      {
+       "id": "plain-sum",
+       "text": "Whatever is left in hand after the seat passes, summed plainly."
+      },
+      {
+       "id": "best",
+       "text": "Their minimum deadwood count, whatever they chose to lay."
+      }
+     ],
+     "search": "openspiel gin rummy layoff phase defender meld deadwood",
+     "decision": {
+      "choice": "plain-sum",
+      "by": "agent",
+      "reason": "The text says the cards left in their hand are their deadwood."
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "Who wins when the hand scores 0 for both seats?",
+     "readings": [
+      {
+       "id": "both-tie",
+       "text": "Both seats are listed as winners (a tie)."
+      },
+      {
+       "id": "nobody",
+       "text": "No seat wins."
+      }
+     ],
+     "search": "gin rummy hand ends no score draw who wins",
+     "decision": {
+      "choice": "both-tie",
+      "by": "agent",
+      "reason": "Repo convention is that tied top scores all win; the score itself is 0-0 either way."
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "Knocking ¶1; The wall",
+     "question": "Is the knock test applied to the 11-card hand (discard one, then deadwood 10 or less), with the face-down knock discard limited to cards keeping that true?",
+     "readings": [
+      {
+       "id": "eleven-card",
+       "text": "Yes: eligibility and the knock discard both look at the ten cards kept."
+      },
+      {
+       "id": "ten-card",
+       "text": "Eligibility is judged before drawing, on ten cards."
+      }
+     ],
+     "search": "gin rummy knock eligibility after draw discard deadwood 10",
+     "decision": {
+      "choice": "eleven-card",
+      "by": "agent",
+      "reason": "The text says a player who has just drawn may knock if one discard brings deadwood to 10 or less."
+     }
+    }
+   ]
+  },
+  {
+   "id": "gin-rummy-opus-cards-unaided-search-20261218-225226",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "40e30c561f662dba4ca0f3757cc6987e8aeceefaa5c7faf82a91d07cb1234320"
+   },
+   "game": "gin-rummy",
+   "tier": "opus-cards-unaided-search",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "context": "ctx-2ba2cc17",
+    "repairRounds": 4,
+    "unaided": true,
+    "settle": true,
+    "costUsd": 4.4129
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 17
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116334,
+        "out": 1039
+       },
+       "costUsd": 0.602293,
+       "ms": 9103,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 117366,
+        "out": 4243
+       },
+       "costUsd": 0.13608679999999998,
+       "ms": 32680,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "settled-by-search",
+       "pass": true,
+       "metrics": {
+        "ambiguities": 10,
+        "settled": 2,
+        "searches": 5
+       },
+       "findings": []
+      },
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 10,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119307,
+        "out": 8610
+       },
+       "costUsd": 0.2311908,
+       "ms": 78424,
+       "round": 0,
+       "stop": "end_turn"
+      },
+      {
+       "id": "spec.settle.0",
+       "stage": "spec",
+       "role": "settle",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 685927,
+        "out": 3868
+       },
+       "costUsd": 1.1428206,
+       "ms": 48910,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 122043,
+        "out": 24195
+       },
+       "costUsd": 0.5538348000000001,
+       "ms": 205026,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 130852,
+        "out": 33825
+       },
+       "costUsd": 0.7816708,
+       "ms": 278575,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 3,
+        "testsPassed": 24,
+        "testsFailed": 3,
+        "refereeFailures": 0,
+        "rulesNeverFired": 2,
+        "rulesUntagged": 0
+       },
+       "findings": [
+        "Type check: runs/gin-rummy-opus-cards-unaided-search-20261218-225226/candidate/pack.ts(23,18): error TS18048: 'c.props' is possibly 'undefined'.",
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 25,
+        "testsFailed": 2,
+        "refereeFailures": 0,
+        "rulesNeverFired": 2,
+        "rulesUntagged": 0
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": true,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 27,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 2,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 137454,
+        "out": 17812
+       },
+       "costUsd": 0.4878188,
+       "ms": 115838,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 136836,
+        "out": 17405
+       },
+       "costUsd": 0.4772068,
+       "ms": 111982,
+       "round": 2,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": true,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 2,
+        "heldbackFailed": 0,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 0.995,
+        "gin-knocky-200.gameAgreementWithLongRuns": 0.995,
+        "gin-greedy-200.transitionAccuracy": 0.9963680387409201,
+        "gin-greedy-200.gameAgreement": 0.95,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.95,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.975,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.975,
+        "modelCalls": 8
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "Can laying off extend a run beyond five cards, given that melds are defined as runs of at most five?",
+     "readings": [
+      {
+       "id": "cap-five",
+       "text": "A layoff onto a run is allowed only if the run stays at five cards or fewer."
+      },
+      {
+       "id": "no-cap",
+       "text": "Layoffs may extend a run to any length, since only laid-down melds are limited to five."
+      }
+     ],
+     "search": "gin rummy lay off run longer than five cards",
+     "decision": {
+      "choice": "cap-five",
+      "by": "agent",
+      "reason": "The meld definition limits runs to five, and the reference implementation checks that the extended meld is itself a valid meld."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "After taking the first upcard (or the forced stock card), may that player knock instead of discarding?",
+     "readings": [
+      {
+       "id": "may-knock",
+       "text": "Yes: the turn finishes as a normal turn, which includes knocking."
+      },
+      {
+       "id": "discard-only",
+       "text": "No: the first turn must end with a plain discard."
+      }
+     ],
+     "search": "gin rummy knock on first turn after taking upcard",
+     "decision": {
+      "choice": "may-knock",
+      "by": "agent",
+      "reason": "Several rules sources say nothing stops a knock on the first turn, including straight after taking the first upcard. The player who takes it carries on with a normal turn, which can end in a knock. (web search, high confidence)",
+      "sources": [
+       "https://ginrummy.cards/rules/knocking-on-first-turn/",
+       "https://ginrummy.cards/rules/knocking/",
+       "https://www.catsatcards.com/Games/GinRummy.htm"
+      ]
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Knocking, step 3",
+     "question": "May the knocker pass as soon as the cards left total 10 or less, even if more melds could still be laid, and is gin judged on the cards actually left?",
+     "readings": [
+      {
+       "id": "pass-when-allowed",
+       "text": "Pass is allowed whenever the cards left total 10 or less. Deadwood and gin come from the cards actually left in hand."
+      },
+      {
+       "id": "must-minimise",
+       "text": "The knocker must reach the best arrangement. Deadwood is always the minimum, and gin applies whenever the hand could reach 0."
+      }
+     ],
+     "search": "gin rummy knocker must lay all melds deadwood",
+     "decision": {
+      "choice": "pass-when-allowed",
+      "by": "agent",
+      "reason": "The text makes passing the end of laying once the total is 10 or less and calls the cards left the deadwood. This matches the reference choices."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Laying off ¶2",
+     "question": "Must the defending player lay down every meld they can, or is their deadwood whatever they leave in hand?",
+     "readings": [
+      {
+       "id": "cards-left",
+       "text": "The defender chooses melds and may pass at any time. Deadwood is the cards left."
+      },
+      {
+       "id": "auto-best",
+       "text": "The defender's deadwood is always their best possible count."
+      }
+     ],
+     "search": "gin rummy defender lay melds after knock deadwood count",
+     "decision": {
+      "choice": "cards-left",
+      "by": "agent",
+      "reason": "The text says the defender passes when done and the cards left are their deadwood. Every decision is a player choice."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "When does the hand end under the 50-takes limit: immediately after the 50th upcard take, or only when a 51st draw would be needed?",
+     "readings": [
+      {
+       "id": "at-fiftieth",
+       "text": "The hand ends as soon as the 50th normal upcard take happens, before the discard."
+      },
+      {
+       "id": "after-turn",
+       "text": "The 50th take's turn finishes (discard or knock), then the hand ends."
+      }
+     ],
+     "search": "gin rummy maximum upcard draws hand ends no score",
+     "decision": {
+      "choice": "at-fiftieth",
+      "by": "agent",
+      "reason": "This follows the reference implementation's limit on draw-upcard actions. Either way the score is 0, but the move sequence must match."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "For the throw-back ending, must the two take-and-return turns be consecutive and involve the same card?",
+     "readings": [
+      {
+       "id": "consecutive-same",
+       "text": "Seat A takes the upcard and discards it back, then seat B on the very next turn takes that same card and discards it back: the hand ends."
+      },
+      {
+       "id": "any-two",
+       "text": "Any two such take-and-return turns, one by each player, end the hand."
+      }
+     ],
+     "search": "gin rummy both players take upcard and discard it back hand ends",
+     "decision": {
+      "choice": "consecutive-same",
+      "by": "agent",
+      "reason": "The text says both players in turn do it with that same card, which reads as back-to-back turns."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "The wall",
+     "question": "At the wall, may the knocker discard the upcard itself as the face-down knock card, and does the 50-take counter apply?",
+     "readings": [
+      {
+       "id": "full-knock",
+       "text": "The upcard joins the hand and the knock is exactly as normal: any card that keeps deadwood at 10 or less may be discarded, the upcard included. The take is not counted."
+      },
+      {
+       "id": "upcard-kept",
+       "text": "The upcard must be kept and some other card discarded."
+      }
+     ],
+     "search": "gin rummy wall last two cards stock knock with upcard",
+     "decision": {
+      "choice": "full-knock",
+      "by": "agent",
+      "reason": "The text says the upcard joins the hand and the knock goes on as above, with no special restriction."
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "The wall",
+     "question": "Is the wall checked only at the start of a normal draw, when exactly two stock cards remain after a discard?",
+     "readings": [
+      {
+       "id": "draw-start",
+       "text": "Checked at the start of each normal turn. Draws never take the stock below two."
+      },
+      {
+       "id": "any-time",
+       "text": "Checked whenever the stock reaches two, even mid-turn."
+      }
+     ],
+     "search": "gin rummy two cards left in stock no draw rule",
+     "decision": {
+      "choice": "draw-start",
+      "by": "agent",
+      "reason": "Sources say the check happens after a discard leaves two cards in the stock, and that the last two cards are never drawn. So it comes at the start of the next draw, never in the middle of a turn. (web search, medium confidence)",
+      "sources": [
+       "https://playcards.co/rules/gin-rummy",
+       "https://www.catsatcards.com/Games/GinRummy.htm"
+      ]
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "How is the winner reported when the hand ends with no score (0 to 0)?",
+     "readings": [
+      {
+       "id": "tie-both",
+       "text": "Both seats are winners (a tie)."
+      },
+      {
+       "id": "no-winner",
+       "text": "Nobody wins."
+      }
+     ],
+     "search": "gin rummy hand ends no knock draw scoring",
+     "decision": {
+      "choice": "tie-both",
+      "by": "agent",
+      "reason": "Equal scores in a one-hand game are a tie. The pack convention lists all tied seats as winners."
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "Knocking, step 2",
+     "question": "Must each meld the knocker lays fit an arrangement of the remaining hand with deadwood 10 or less, or only of the original hand?",
+     "readings": [
+      {
+       "id": "current-hand",
+       "text": "Each meld must belong to some arrangement of the cards still in hand that reaches 10 or less."
+      },
+      {
+       "id": "original-hand",
+       "text": "Melds are checked once against the hand at the moment of knocking."
+      }
+     ],
+     "search": "gin rummy knock laying melds order deadwood ten",
+     "decision": {
+      "choice": "current-hand",
+      "by": "agent",
+      "reason": "Melds are laid one at a time, and each choice must keep a legal finish possible. These are equivalent when every earlier meld was legal."
+     }
+    }
+   ]
+  },
+  {
    "id": "gin-rummy-opus-lib-v2-20261216-223343",
    "kind": "pipeline",
    "pack": {
@@ -15101,6 +17677,1106 @@
       "choice": "strict",
       "by": "agent",
       "reason": "The text states that the ace never follows a king."
+     }
+    }
+   ]
+  },
+  {
+   "id": "gin-rummy-opus-none-3-20261218-224035",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "e4fcf3887cc6a4bd3a46e3e1cfb470dc931574e8e7f2f6914d8acd2dfc5cbc6f"
+   },
+   "game": "gin-rummy",
+   "tier": "opus-none-3",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "context": "ctx-f5d0ad57",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 2.5388
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 15
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 115503,
+        "out": 1149
+       },
+       "costUsd": 0.600338,
+       "ms": 9870,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116651,
+        "out": 3852
+       },
+       "costUsd": 0.1283984,
+       "ms": 29352,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 0
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 14,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 118204,
+        "out": 9315
+       },
+       "costUsd": 0.2438704,
+       "ms": 84195,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 120475,
+        "out": 20445
+       },
+       "costUsd": 0.47555440000000004,
+       "ms": 176839,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 128493,
+        "out": 26048
+       },
+       "costUsd": 0.6196864,
+       "ms": 216640,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 22,
+        "testsFailed": 4,
+        "refereeFailures": 0,
+        "rulesNeverFired": 1,
+        "rulesUntagged": 0
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": true,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 26,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 1,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 135264,
+        "out": 17257
+       },
+       "costUsd": 0.47095040000000005,
+       "ms": 113091,
+       "round": 1,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": true,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 2,
+        "heldbackFailed": 0,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9963680387409201,
+        "gin-greedy-200.gameAgreement": 0.95,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.95,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.975,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.975,
+        "modelCalls": 6
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Cards and deal ¶2",
+     "question": "Are the twenty cards dealt as ten to the first player then ten to the second, or alternately one at a time?",
+     "readings": [
+      {
+       "id": "block",
+       "text": "Top ten to s1, next ten to s2."
+      },
+      {
+       "id": "alternate",
+       "text": "One card at a time, alternating."
+      }
+     ],
+     "search": "gin rummy deal ten cards each one at a time or block openspiel",
+     "decision": {
+      "choice": "block",
+      "by": "agent",
+      "reason": "The text says the first player is dealt ten cards, then the second player ten. A block deal also matches the reference shuffle card for card."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "After taking the first upcard (or drawing the stock card after both pass), may the player knock instead of discarding?",
+     "readings": [
+      {
+       "id": "knock-allowed",
+       "text": "Yes: the discard step is that of a normal turn, which includes knocking."
+      },
+      {
+       "id": "discard-only",
+       "text": "No: only a plain discard is allowed."
+      }
+     ],
+     "search": "gin rummy can you knock after taking first upcard",
+     "decision": {
+      "choice": "knock-allowed",
+      "by": "agent",
+      "reason": "The rules say the player then discards 'as in a normal turn', and a normal discard step offers knock."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "When the second player takes the first upcard and discards, who plays next?",
+     "readings": [
+      {
+       "id": "other",
+       "text": "The first player takes the next normal turn."
+      },
+      {
+       "id": "second-again",
+       "text": "The second player draws again."
+      }
+     ],
+     "search": "gin rummy non-dealer passes dealer takes upcard who plays next",
+     "decision": {
+      "choice": "other",
+      "by": "agent",
+      "reason": "The text says play continues with the other player."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Knocking 3",
+     "question": "When may the knocker pass: once the raw face-value total of the cards left is 10 or less, or only once no more melds can be laid?",
+     "readings": [
+      {
+       "id": "total-le-10",
+       "text": "Pass is offered as soon as the face-value total in hand is 10 or less. Further melds stay optional."
+      },
+      {
+       "id": "must-lay-all",
+       "text": "The knocker must lay every meld it can before passing."
+      }
+     ],
+     "search": "gin rummy knocker must lay down all melds before passing",
+     "decision": {
+      "choice": "total-le-10",
+      "by": "agent",
+      "reason": "The text says 'once the cards left in hand total 10 or less', and that is what the reference implementation does."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Knocking 3; Laying off",
+     "question": "Is a player's deadwood the face total of the cards actually left in hand, or the best possible deadwood count of those cards?",
+     "readings": [
+      {
+       "id": "as-left",
+       "text": "The face total of the cards left after the player's own melding choices."
+      },
+      {
+       "id": "optimal",
+       "text": "The minimal deadwood count of the remaining cards."
+      }
+     ],
+     "search": "gin rummy deadwood counted cards left in hand after melding",
+     "decision": {
+      "choice": "as-left",
+      "by": "agent",
+      "reason": "The text says 'those cards are the knocker's deadwood' and 'the cards left in their hand are their deadwood'."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Knocking ¶2",
+     "question": "Is gin decided by the hand being empty after the knocker's melds, or by the hand being able to reach zero deadwood?",
+     "readings": [
+      {
+       "id": "empty-hand",
+       "text": "Gin only if the knocker passes with no cards left."
+      },
+      {
+       "id": "could-reach-zero",
+       "text": "Gin whenever the 10 cards could be fully melded."
+      }
+     ],
+     "search": "gin rummy going gin must lay all cards in melds",
+     "decision": {
+      "choice": "empty-hand",
+      "by": "agent",
+      "reason": "This follows A5: deadwood is the cards actually left, and gin is a knock with no deadwood."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "May a layoff extend a run beyond five cards, or add to a four-card set?",
+     "readings": [
+      {
+       "id": "max-five",
+       "text": "No: a run stays at most five cards and a set at most four, as melds are defined."
+      },
+      {
+       "id": "unbounded-run",
+       "text": "Runs may be extended without limit."
+      }
+     ],
+     "search": "gin rummy lay off extend run more than five cards",
+     "decision": {
+      "choice": "max-five",
+      "by": "agent",
+      "reason": "Melds are defined as runs of three to five cards. The reference only allows layoffs that produce a legal meld."
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "Do the other player's layoffs come before or after laying their own melds, and can they return to layoffs afterwards?",
+     "readings": [
+      {
+       "id": "layoff-then-meld",
+       "text": "All layoffs first, ended by pass, then own melds, ended by pass. No going back."
+      },
+      {
+       "id": "interleaved",
+       "text": "Layoffs and own melds in any order."
+      }
+     ],
+     "search": "gin rummy defender lay off before or after own melds order",
+     "decision": {
+      "choice": "layoff-then-meld",
+      "by": "agent",
+      "reason": "The text describes layoffs ending with a pass, 'then' own melds."
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "After gin, does the other player still lay down melds of their own?",
+     "readings": [
+      {
+       "id": "melds-yes",
+       "text": "Yes: only laying off is skipped."
+      },
+      {
+       "id": "nothing",
+       "text": "No: their whole hand counts as deadwood."
+      }
+     ],
+     "search": "gin rummy opponent melds after gin no lay off",
+     "decision": {
+      "choice": "melds-yes",
+      "by": "agent",
+      "reason": "Only layoffs are forbidden on gin. Laying own melds follows in every case."
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "The wall",
+     "question": "Does the wall check apply only right after a discard, and does it bind only the next player?",
+     "readings": [
+      {
+       "id": "after-discard",
+       "text": "Checked after each discard. If the stock holds exactly two cards, the next player gets knock or pass instead of a draw."
+      },
+      {
+       "id": "any-time",
+       "text": "Checked whenever the stock holds two cards, including before the first upcard."
+      }
+     ],
+     "search": "gin rummy last two cards stock no draw knock or draw hand",
+     "decision": {
+      "choice": "after-discard",
+      "by": "agent",
+      "reason": "The text says 'when a discard leaves exactly two cards in the stock, the next player'."
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "When the 50th normal upcard take happens, does the hand end at once or after that player's discard?",
+     "readings": [
+      {
+       "id": "immediately",
+       "text": "It ends at once on the 50th take, with no discard or knock."
+      },
+      {
+       "id": "after-turn",
+       "text": "The player finishes the turn (may still knock), and then the hand ends."
+      }
+     ],
+     "search": "gin rummy openspiel 50 upcard draws limit hand ends",
+     "decision": {
+      "choice": "immediately",
+      "by": "agent",
+      "reason": "The limit is stated as ending the hand when the upcard has been taken 50 times. The counter's maximum is 50."
+     }
+    },
+    {
+     "id": "A12",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "Does taking the upcard to knock at the wall count towards the 50 takes?",
+     "readings": [
+      {
+       "id": "no",
+       "text": "Only [upcard] in the normal draw step counts."
+      },
+      {
+       "id": "yes",
+       "text": "Every take of the upcard counts."
+      }
+     ],
+     "search": "gin rummy wall knock with upcard counts draw",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "The text counts takes 'in normal draws'. A wall knock ends the hand anyway."
+     }
+    },
+    {
+     "id": "A13",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "For the straight-back check, must the two takes be consecutive turns of different players with the very same card?",
+     "readings": [
+      {
+       "id": "consecutive-same-card",
+       "text": "Player A takes card X and discards X. Then the next turn, player B takes X and discards X. The hand ends after B's discard."
+      },
+      {
+       "id": "any-two",
+       "text": "Any two straight-back discards in the hand, by either player."
+      }
+     ],
+     "search": "gin rummy both players take and discard same upcard hand ends",
+     "decision": {
+      "choice": "consecutive-same-card",
+      "by": "agent",
+      "reason": "The text says 'both players in turn take the upcard and discard that same card straight back', and its example describes consecutive turns."
+     }
+    },
+    {
+     "id": "A14",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "Who wins a hand that ends with no score: both players, or nobody?",
+     "readings": [
+      {
+       "id": "both",
+       "text": "A tie: both seats are winners with 0 points."
+      },
+      {
+       "id": "none",
+       "text": "No winners."
+      }
+     ],
+     "search": "gin rummy hand ends no knock dead hand draw scoring",
+     "decision": {
+      "choice": "both",
+      "by": "agent",
+      "reason": "Both seats score 0, and draws in other packs list every seat as a winner."
+     }
+    }
+   ]
+  },
+  {
+   "id": "gin-rummy-opus-none-4-20261218-224046",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "a090afa2274fb933658315f1c0523a603ff07cc98875e5cedb4c25cdf4c59c56"
+   },
+   "game": "gin-rummy",
+   "tier": "opus-none-4",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "context": "ctx-f5d0ad57",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 1.951
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 20
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 115503,
+        "out": 1314
+       },
+       "costUsd": 0.0730464,
+       "ms": 11115,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116801,
+        "out": 4151
+       },
+       "costUsd": 0.1349784,
+       "ms": 31632,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 0
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 11,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 118204,
+        "out": 9774
+       },
+       "costUsd": 0.2530504,
+       "ms": 89663,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 120564,
+        "out": 19963
+       },
+       "costUsd": 0.46627040000000003,
+       "ms": 171271,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 128197,
+        "out": 23367
+       },
+       "costUsd": 0.5648824,
+       "ms": 192405,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 19,
+        "testsFailed": 3,
+        "refereeFailures": 0,
+        "rulesNeverFired": 1,
+        "rulesUntagged": 0
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": true,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 22,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 1,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 134541,
+        "out": 16792
+       },
+       "costUsd": 0.4587584,
+       "ms": 110325,
+       "round": 1,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": true,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 2,
+        "heldbackFailed": 0,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9963680387409201,
+        "gin-greedy-200.gameAgreement": 0.95,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.95,
+        "gin-gin-200.transitionAccuracy": 0.9986908852888234,
+        "gin-gin-200.gameAgreement": 0.975,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.975,
+        "modelCalls": 6
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "First upcard ¶2",
+     "question": "After taking the first upcard, or after the forced stock draw when both passed, may the seat knock straight away, or only discard?",
+     "readings": [
+      {
+       "id": "knock-allowed",
+       "text": "The seat continues as in a normal discard step, so a knock is offered when R9 allows it."
+      },
+      {
+       "id": "discard-only",
+       "text": "Only a plain discard is allowed on that first action."
+      }
+     ],
+     "search": "gin rummy can you knock after taking first upcard",
+     "decision": {
+      "choice": "knock-allowed",
+      "by": "agent",
+      "reason": "The section says the seat discards as in a normal turn, and a normal turn's discard step includes knocking."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "Laying off ¶1",
+     "question": "Can a lay-off extend a run beyond five cards?",
+     "readings": [
+      {
+       "id": "cap-five",
+       "text": "A run, including cards laid off onto it, must stay a valid meld of at most five cards."
+      },
+      {
+       "id": "no-cap",
+       "text": "Any card next to either end extends the run, whatever its length."
+      }
+     ],
+     "search": "openspiel gin rummy layoff run longer than five cards",
+     "decision": {
+      "choice": "cap-five",
+      "by": "agent",
+      "reason": "Melds are defined as runs of three to five cards, and the reference implementation's meld table holds only runs of those sizes."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Knocking, step 3",
+     "question": "Is the knocker's pass test the plain sum of the cards left in hand, or that hand's best-arrangement deadwood count?",
+     "readings": [
+      {
+       "id": "plain-sum",
+       "text": "Pass is offered only when the summed values of the cards left in hand are 10 or less."
+      },
+      {
+       "id": "best-count",
+       "text": "Pass is offered when the remaining cards could be arranged to a deadwood count of 10 or less."
+      }
+     ],
+     "search": "gin rummy knocker must lay melds before deadwood counted",
+     "decision": {
+      "choice": "plain-sum",
+      "by": "agent",
+      "reason": "The step says the cards left in hand must total 10 or less, and those cards become the deadwood. The knocker must lay melds first to get there."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Laying off ¶3",
+     "question": "Is the defender's deadwood the sum of the cards they actually leave in hand, or their best possible arrangement?",
+     "readings": [
+      {
+       "id": "left-in-hand",
+       "text": "The deadwood is the summed value of the cards still in hand after the defender passes; any melds they do not lay count against them."
+      },
+      {
+       "id": "auto-best",
+       "text": "The defender's deadwood is always their minimum arrangement."
+      }
+     ],
+     "search": "gin rummy defender lay melds deadwood count after knock",
+     "decision": {
+      "choice": "left-in-hand",
+      "by": "agent",
+      "reason": "The section says the cards left in their hand are their deadwood, after melds are laid one at a time by choice."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Knocking, step 1",
+     "question": "The knocker's discard goes down face down. Must its identity be hidden from the other seat?",
+     "readings": [
+      {
+       "id": "public-pile",
+       "text": "It goes to the public discard pile, which is out of play; once the hand is ending, its identity no longer matters."
+      },
+      {
+       "id": "hidden",
+       "text": "It must stay hidden from the other seat, which would need a separate hidden zone."
+      }
+     ],
+     "search": "gin rummy knock discard face down why",
+     "decision": {
+      "choice": "public-pile",
+      "by": "agent",
+      "reason": "The approved component sheet has only a public discard zone, and the card has no effect on any later choice."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Hands without a knock ¶1",
+     "question": "When the 50th upcard draw happens, does the hand end at once or after that turn's discard?",
+     "readings": [
+      {
+       "id": "at-once",
+       "text": "The hand ends right after the 50th upcard is taken, with no discard."
+      },
+      {
+       "id": "after-turn",
+       "text": "The seat finishes the turn (it could even knock), then the hand ends."
+      }
+     ],
+     "search": "openspiel gin rummy max_num_draw_upcard_actions 50 terminal",
+     "decision": {
+      "choice": "at-once",
+      "by": "agent",
+      "reason": "The text says the hand ends if the upcard is taken 50 times, which happens at the moment of the take; this matches the reference stopping when its count reaches the limit."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "Scoring ¶4",
+     "question": "When the hand ends with no score, who wins?",
+     "readings": [
+      {
+       "id": "both-tie",
+       "text": "Both seats are recorded as tied winners with 0 points."
+      },
+      {
+       "id": "no-winner",
+       "text": "Nobody wins."
+      }
+     ],
+     "search": "gin rummy hand ends no knock dead hand scoring",
+     "decision": {
+      "choice": "both-tie",
+      "by": "agent",
+      "reason": "A draw is recorded as all seats tied, as in the board-game packs; the points are 0 for both either way."
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "Knocking ¶2",
+     "question": "Is there a bonus for melding all eleven cards with no discard (a so-called big gin)?",
+     "readings": [
+      {
+       "id": "no-big-gin",
+       "text": "No: every knock discards one card first, and gin is zero deadwood among the ten cards left."
+      },
+      {
+       "id": "big-gin",
+       "text": "Yes: eleven melded cards with no discard scores a larger bonus."
+      }
+     ],
+     "search": "gin rummy big gin rule standard GRA",
+     "decision": {
+      "choice": "no-big-gin",
+      "by": "agent",
+      "reason": "The rulebook gives only one gin bonus, and its knock procedure always starts with a discard."
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "The wall",
+     "question": "When is the wall test made: when the stock reaches two cards after a draw, or at the start of the next seat's draw?",
+     "readings": [
+      {
+       "id": "before-draw",
+       "text": "At the start of a seat's draw step, if the stock holds exactly two cards, that seat may only pass or knock with the upcard."
+      },
+      {
+       "id": "after-draw",
+       "text": "As soon as a stock draw leaves two cards, the drawing seat's turn changes."
+      }
+     ],
+     "search": "gin rummy last two cards stock wall rule",
+     "decision": {
+      "choice": "before-draw",
+      "by": "agent",
+      "reason": "The text ties it to the discard that leaves two cards and limits the next player, so the drawing seat finishes its turn normally."
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "Laying off ¶1-3",
+     "question": "May the defender lay off onto the knocker's melds after laying their own melds, or onto their own melds?",
+     "readings": [
+      {
+       "id": "layoff-first-only",
+       "text": "Lay-offs come first and only go onto the knocker's melds; once the defender passes, they lay their own melds and cannot lay off again."
+      },
+      {
+       "id": "interleave",
+       "text": "The defender may mix lay-offs and their own melds in any order."
+      }
+     ],
+     "search": "gin rummy defender lay off before or after own melds",
+     "decision": {
+      "choice": "layoff-first-only",
+      "by": "agent",
+      "reason": "The section gives the order: lay-offs, a pass, then own melds."
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "Hands without a knock ¶2",
+     "question": "In the repeat rule, does a first upcard taken by s2 after s1 passed count as the first take?",
+     "readings": [
+      {
+       "id": "counts",
+       "text": "Yes: any take of the first upcard counts as the first half of a repeat."
+      },
+      {
+       "id": "s1-only",
+       "text": "Only s1's take of the first upcard counts."
+      }
+     ],
+     "search": "openspiel gin rummy repeated move upcard discard both players hand ends",
+     "decision": {
+      "choice": "counts",
+      "by": "agent",
+      "reason": "The text says taking the first upcard counts for this check, without limiting it to one seat."
      }
     }
    ]
@@ -18370,6 +22046,1394 @@
    ]
   },
   {
+   "id": "gin-rummy-sonnet-cards-unaided-20261218-221627",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "9563256b833761d03060648be32da8730354de33c404d12251f88296f1ddd104"
+   },
+   "game": "gin-rummy",
+   "tier": "sonnet-cards-unaided",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-2ba2cc17",
+    "repairRounds": 4,
+    "unaided": true,
+    "settle": false,
+    "costUsd": 0.9591
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 10
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116334,
+        "out": 526
+       },
+       "costUsd": 0.2960165,
+       "ms": 4326,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116885,
+        "out": 2596
+       },
+       "costUsd": 0.0506114,
+       "ms": 12516,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 7,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119032,
+        "out": 2638
+       },
+       "costUsd": 0.055325400000000004,
+       "ms": 16873,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 120259,
+        "out": 17258
+       },
+       "costUsd": 0.2039794,
+       "ms": 121572,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 125879,
+        "out": 31053
+       },
+       "costUsd": 0.3531694,
+       "ms": 211832,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": true,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 25,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 7,
+        "heldbackPassed": 2,
+        "heldbackFailed": 0,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-greedy-200.transitionAccuracy": 1,
+        "gin-greedy-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
+        "gin-gin-200.transitionAccuracy": 1,
+        "gin-gin-200.gameAgreement": 1,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
+        "modelCalls": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "If the first player passes and the second player also passes, does the first player's forced stock draw count as a normal draw for the wall and the upcard-take counts?",
+     "readings": [
+      {
+       "id": "normal",
+       "text": "It is a stock draw like any other; the upcard is discarded and the discard leading to the wall check applies as usual."
+      },
+      {
+       "id": "special",
+       "text": "It is a special setup step and not subject to any normal-turn checks."
+      }
+     ],
+     "search": "gin rummy first upcard both pass first player must draw stock rules",
+     "decision": {
+      "choice": "normal",
+      "by": "agent",
+      "reason": "The text treats it as a stock draw followed by a normal discard."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "The wall",
+     "question": "Does the 'exactly two cards in the stock' check apply to every discard, including discards made by a knocker?",
+     "readings": [
+      {
+       "id": "normal-discards",
+       "text": "Only the face-up discard of a normal turn triggers the wall."
+      },
+      {
+       "id": "all",
+       "text": "Any discard, including the knocker's face-down discard, triggers it."
+      }
+     ],
+     "search": "gin rummy two cards left in stock wall knock upcard rule",
+     "decision": {
+      "choice": "normal-discards",
+      "by": "agent",
+      "reason": "A knock ends the turn sequence, so the wall is moot afterwards."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "Does the same-card return check require the discard of the very card the player just took, with each player taking and returning once in direct succession?",
+     "readings": [
+      {
+       "id": "consecutive",
+       "text": "Both take-and-return pairs must occur on consecutive turns and refer to the same card."
+      },
+      {
+       "id": "loose",
+       "text": "Any two such returns of the same card within the hand end it."
+      }
+     ],
+     "search": "gin rummy both players take upcard discard same card straight back hand ends",
+     "decision": {
+      "choice": "consecutive",
+      "by": "agent",
+      "reason": "The text says 'in turn' and 'straight back'."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Knocking",
+     "question": "When laying melds, can the knocker choose a meld set in which a card could fit more than one meld, and how are the leftover cards counted?",
+     "readings": [
+      {
+       "id": "any-valid",
+       "text": "Any meld consistent with some arrangement of deadwood 10 or less may be laid; the remaining hand is deadwood."
+      },
+      {
+       "id": "optimal",
+       "text": "Only the arrangement with minimum deadwood is allowed."
+      }
+     ],
+     "search": "gin rummy knocker lay down melds any arrangement deadwood 10 or less",
+     "decision": {
+      "choice": "any-valid",
+      "by": "agent",
+      "reason": "The rulebook says to choose only melds that belong to some arrangement with deadwood of 10 or less."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "After the other player lays off and lays their own melds, may they lay off onto the knocker's melds after laying their own melds?",
+     "readings": [
+      {
+       "id": "layoff-first",
+       "text": "Layoffs come first, then the player lays own melds; no layoff afterwards."
+      },
+      {
+       "id": "mixed",
+       "text": "Layoffs and own melds may be interleaved."
+      }
+     ],
+     "search": "gin rummy layoff before own melds order",
+     "decision": {
+      "choice": "layoff-first",
+      "by": "agent",
+      "reason": "The text orders the phases."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Melds and deadwood",
+     "question": "Can a run of six or more cards be laid as one meld?",
+     "readings": [
+      {
+       "id": "max5",
+       "text": "Runs are 3 to 5 cards, so longer sequences must be split into separate melds."
+      },
+      {
+       "id": "any",
+       "text": "Any run length is allowed."
+      }
+     ],
+     "search": "gin rummy run maximum length five cards OpenSpiel",
+     "decision": {
+      "choice": "max5",
+      "by": "agent",
+      "reason": "The text states 3, 4 or 5 and gives the split example."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "If both players tie in points (0-0 after no-score hand), who wins?",
+     "readings": [
+      {
+       "id": "both",
+       "text": "Both seats win."
+      },
+      {
+       "id": "none",
+       "text": "There is no winner."
+      }
+     ],
+     "search": "gin rummy hand ends no score draw result",
+     "decision": {
+      "choice": "both",
+      "by": "agent",
+      "reason": "Ties are shared in this encoding, matching the engine's best() semantics."
+     }
+    }
+   ]
+  },
+  {
+   "id": "gin-rummy-sonnet-cards-unaided-20261218-222833",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "358cf7f72dda9e83c115fc86a27608a6b0a2e4cfb5fc367036e29806e79d537b"
+   },
+   "game": "gin-rummy",
+   "tier": "sonnet-cards-unaided",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-2ba2cc17",
+    "repairRounds": 4,
+    "unaided": true,
+    "settle": false,
+    "costUsd": 1.0735
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 11
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116334,
+        "out": 754
+       },
+       "costUsd": 0.2982965,
+       "ms": 5419,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 117100,
+        "out": 2993
+       },
+       "costUsd": 0.0550114,
+       "ms": 14027,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 6,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119429,
+        "out": 2963
+       },
+       "costUsd": 0.0593694,
+       "ms": 19074,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 120902,
+        "out": 7330
+       },
+       "costUsd": 0.1059854,
+       "ms": 47756,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 124918,
+        "out": 32842
+       },
+       "costUsd": 0.3691374,
+       "ms": 230902,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 1,
+        "testsPassed": 12,
+        "testsFailed": 2,
+        "refereeFailures": 0,
+        "rulesNeverFired": 2,
+        "rulesUntagged": 2
+       },
+       "findings": [
+        "Type check: runs/gin-rummy-sonnet-cards-unaided-20261218-222833/candidate/pack.ts(330,47): error TS18048: 'c.props' is possibly 'undefined'.",
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Rules not linked to any block: R2, R16. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block."
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": true,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 14,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 1,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 130370,
+        "out": 13406
+       },
+       "costUsd": 0.1856814,
+       "ms": 68184,
+       "round": 1,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": true,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 2,
+        "heldbackFailed": 0,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-greedy-200.transitionAccuracy": 1,
+        "gin-greedy-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
+        "gin-gin-200.transitionAccuracy": 1,
+        "gin-gin-200.gameAgreement": 1,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
+        "modelCalls": 6
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Scoring / Interface",
+     "question": "Who wins the game, and what happens on a tie, since one hand is the whole game?",
+     "readings": [
+      {
+       "id": "higher-points",
+       "text": "The seat with the higher points wins; if both score 0 (no knock), both tie."
+      },
+      {
+       "id": "no-win-without-knock",
+       "text": "A no-knock hand has no winner."
+      }
+     ],
+     "search": "gin rummy single hand winner no knock draw",
+     "decision": {
+      "choice": "higher-points",
+      "by": "agent",
+      "reason": "The game needs a result; a 0-0 hand is naturally a tie."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "Is the stock draw forced after both pass, and does the first player then discard normally?",
+     "readings": [
+      {
+       "id": "forced-draw",
+       "text": "The first seat has a single choice `stock`, takes the top card, then discards normally."
+      },
+      {
+       "id": "optional",
+       "text": "The first seat may also decline."
+      }
+     ],
+     "search": "gin rummy both players pass first upcard first player must draw stock",
+     "decision": {
+      "choice": "forced-draw",
+      "by": "agent",
+      "reason": "The text says the first player must draw."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "The wall",
+     "question": "Does the wall knock by the next seat also require discarding a card, and can a take-back or upcard-limit check interact?",
+     "readings": [
+      {
+       "id": "upcard-joins-then-knock",
+       "text": "The upcard joins the hand, and the knock proceeds as usual with a face-down discard chosen to keep deadwood at 10 or less."
+      },
+      {
+       "id": "no-discard",
+       "text": "No discard is needed."
+      }
+     ],
+     "search": "gin rummy stock two cards left knock on upcard rules",
+     "decision": {
+      "choice": "upcard-joins-then-knock",
+      "by": "agent",
+      "reason": "The text says the knock goes on as above, which includes the discard step."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "How exactly is the take-back ending detected?",
+     "readings": [
+      {
+       "id": "consecutive-both",
+       "text": "A seat takes the upcard and discards that same card; the next seat then takes it and discards it too; the hand ends then."
+      },
+      {
+       "id": "any-repeat",
+       "text": "Any repeated take-and-return by both seats at any time ends the hand."
+      }
+     ],
+     "search": "gin rummy both players take upcard discard same card hand ends",
+     "decision": {
+      "choice": "consecutive-both",
+      "by": "agent",
+      "reason": "Matches the wording of two players in turn taking and returning the same card; first upcard take counts."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "May the defender lay off onto a meld to extend a run past a king or below an ace, or onto a five-card run beyond five?",
+     "readings": [
+      {
+       "id": "extend-any-length",
+       "text": "A run may be extended at either end by a card of the same suit and adjacent rank, with no wrap, with no length limit."
+      },
+      {
+       "id": "max-five",
+       "text": "Layoffs may not take a run beyond five cards."
+      }
+     ],
+     "search": "gin rummy lay off onto run longer than five cards",
+     "decision": {
+      "choice": "extend-any-length",
+      "by": "agent",
+      "reason": "The five-card limit applies to laying melds; the text allows extending at either end without limit."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Knocking ¶2",
+     "question": "How are melds that overlap in the best arrangement chosen when laying down?",
+     "readings": [
+      {
+       "id": "any-arrangement-meld",
+       "text": "Each meld laid must belong to some arrangement of the hand with deadwood of 10 or less, given the melds already laid."
+      },
+      {
+       "id": "best-only",
+       "text": "Only melds in the single lowest-deadwood arrangement may be laid."
+      }
+     ],
+     "search": "gin rummy knocker lay down melds any arrangement deadwood 10 or less",
+     "decision": {
+      "choice": "any-arrangement-meld",
+      "by": "agent",
+      "reason": "The rulebook says melds that belong to some arrangement with deadwood of 10 or less."
+     }
+    }
+   ]
+  },
+  {
+   "id": "gin-rummy-sonnet-cards-unaided-search-20261218-225221",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "c9a4ffb48022bd36feced2e9a1e356518c05cb3e05601a92579b76239d793d06"
+   },
+   "game": "gin-rummy",
+   "tier": "sonnet-cards-unaided-search",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-2ba2cc17",
+    "repairRounds": 4,
+    "unaided": true,
+    "settle": true,
+    "costUsd": 1.7248
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 10
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116334,
+        "out": 622
+       },
+       "costUsd": 0.2969765,
+       "ms": 4505,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116981,
+        "out": 2565
+       },
+       "costUsd": 0.0504934,
+       "ms": 12353,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "settled-by-search",
+       "pass": true,
+       "metrics": {
+        "ambiguities": 11,
+        "settled": 4,
+        "searches": 6
+       },
+       "findings": []
+      },
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 11,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119001,
+        "out": 3784
+       },
+       "costUsd": 0.06672339999999999,
+       "ms": 24948,
+       "round": 0,
+       "stop": "end_turn"
+      },
+      {
+       "id": "spec.settle.0",
+       "stage": "spec",
+       "role": "settle",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 506651,
+        "out": 2160
+       },
+       "costUsd": 0.4861799,
+       "ms": 18862,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 120679,
+        "out": 11982
+       },
+       "costUsd": 0.15205939999999998,
+       "ms": 83914,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 124873,
+        "out": 28886
+       },
+       "costUsd": 0.32948740000000004,
+       "ms": 199044,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 11,
+        "testsFailed": 4,
+        "refereeFailures": 0,
+        "rulesNeverFired": 2,
+        "rulesUntagged": 2
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Rules not linked to any block: R13, R15. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block."
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 13,
+        "testsFailed": 2,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": true,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 15,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 131039,
+        "out": 12432
+       },
+       "costUsd": 0.1772794,
+       "ms": 61456,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-2ba2cc17",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 130015,
+        "out": 11472
+       },
+       "costUsd": 0.16563139999999998,
+       "ms": 54314,
+       "round": 2,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": true,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 2,
+        "heldbackFailed": 0,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-greedy-200.transitionAccuracy": 1,
+        "gin-greedy-200.gameAgreement": 1,
+        "gin-greedy-200.gameAgreementWithLongRuns": 1,
+        "gin-gin-200.transitionAccuracy": 1,
+        "gin-gin-200.gameAgreement": 1,
+        "gin-gin-200.gameAgreementWithLongRuns": 1,
+        "modelCalls": 8
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "Does 'both players in turn take the upcard and discard that same card straight back' require the two takes to be consecutive turns, and does the card need to be the same one each time?",
+     "readings": [
+      {
+       "id": "consecutive",
+       "text": "Player A takes card X and discards X; the very next turn player B takes X and discards X. The hand ends then."
+      },
+      {
+       "id": "any",
+       "text": "Any two such take-and-return events by different players, not necessarily consecutive, end the hand."
+      }
+     ],
+     "search": "gin rummy both players take upcard and discard same card hand ends no score",
+     "decision": {
+      "choice": "consecutive",
+      "by": "agent",
+      "reason": "The text's example describes one player taking and returning the card, then the other immediately doing the same."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "If s1 takes the first upcard and discards it, does that count as a take-and-return for the second check?",
+     "readings": [
+      {
+       "id": "counts",
+       "text": "Yes, the first take counts; if s2 then takes and returns it as well, the hand ends."
+      },
+      {
+       "id": "no",
+       "text": "No, only normal draws count."
+      }
+     ],
+     "search": "gin rummy first upcard taken and discarded back both players hand ends",
+     "decision": {
+      "choice": "counts",
+      "by": "agent",
+      "reason": "The rulebook says explicitly that for the second check the first upcard take does count."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "The wall",
+     "question": "At the wall, may the player who is not allowed to draw also pass in a way that ends the hand even if knocking would be possible?",
+     "readings": [
+      {
+       "id": "free",
+       "text": "They choose between knock (when legal) and pass; pass ends the hand with no score."
+      },
+      {
+       "id": "forced",
+       "text": "They must knock if they can."
+      }
+     ],
+     "search": "gin rummy two cards left in stock knock or pass wall rule",
+     "decision": {
+      "choice": "free",
+      "by": "agent",
+      "reason": "Sources describe the two-cards-left situation as a hand that ends with no score unless someone knocks. Knocking is an option, not an obligation, so pass or knock is a free choice. (web search, medium confidence)",
+      "sources": [
+       "https://worldofcardgames.com/how-to-play-gin-rummy",
+       "https://en.wikipedia.org/wiki/Gin_rummy"
+      ]
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "The wall",
+     "question": "When the wall applies and the player knocks with the upcard, is the upcard in hand before choosing the knock discard?",
+     "readings": [
+      {
+       "id": "joins",
+       "text": "The upcard joins the hand (11 cards), then the knocker discards one face down and proceeds normally."
+      },
+      {
+       "id": "no-join",
+       "text": "The knock uses the upcard without it entering the hand."
+      }
+     ],
+     "search": "gin rummy knock on the upcard when stock has two cards",
+     "decision": {
+      "choice": "joins",
+      "by": "agent",
+      "reason": "The text says the upcard joins their hand and the knock goes on as above."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "May the defender lay off cards onto melds that the knocker has not yet finished laying, and may the defender lay off before laying melds?",
+     "readings": [
+      {
+       "id": "after-knocker",
+       "text": "Laying off happens after the knocker has finished (passed) and before the defender lays own melds."
+      },
+      {
+       "id": "interleaved",
+       "text": "Laying off and melding may be mixed."
+      }
+     ],
+     "search": "gin rummy order of laying off then own melds defender",
+     "decision": {
+      "choice": "after-knocker",
+      "by": "agent",
+      "reason": "Sources agree the defender lays off only onto the knocker's finished melds, not onto melds still being laid. Some sources put the defender's own melds before laying off, so the order of the defender's own melds is not settled by them. (web search, low confidence)",
+      "sources": [
+       "https://suitedgames.com/gin-rummy/rules",
+       "https://foony.com/posts/gin-rummy-rules"
+      ]
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Melds and deadwood",
+     "question": "Can a 4-card set have one card laid off onto a run, or can a card laid off to a set be ambiguous with a run it could also extend?",
+     "readings": [
+      {
+       "id": "player-picks",
+       "text": "Each layoff is a card choice; if it fits several melds, the encoding offers it once per legal target by one choice of card, resolved by the first fitting meld."
+      },
+      {
+       "id": "explicit",
+       "text": "The player names a target meld as well."
+      }
+     ],
+     "search": "gin rummy lay off card fits both set and run which meld",
+     "decision": {
+      "choice": "player-picks",
+      "by": "agent",
+      "reason": "The interface says a layoff is a card; a card extends a set at most by being the fourth card of its rank, and the choice of target rarely changes the outcome."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "Knocking",
+     "question": "Which melds may the knocker lay: how is 'belong to some arrangement with deadwood of 10 or less' checked?",
+     "readings": [
+      {
+       "id": "arrangement",
+       "text": "A meld is offered only if the hand can still reach deadwood of 10 or less when that meld is laid plus the melds already laid."
+      },
+      {
+       "id": "any",
+       "text": "Any valid meld is offered."
+      }
+     ],
+     "search": "gin rummy knocker lays melds only arrangement deadwood 10 or less",
+     "decision": {
+      "choice": "arrangement",
+      "by": "agent",
+      "reason": "The rulebook states the restriction explicitly."
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "When the defender's deadwood equals the knocker's, who scores?",
+     "readings": [
+      {
+       "id": "undercut",
+       "text": "The defender scores 0 difference plus the 25 bonus."
+      },
+      {
+       "id": "tie",
+       "text": "No one scores."
+      }
+     ],
+     "search": "gin rummy undercut equal deadwood bonus 25",
+     "decision": {
+      "choice": "undercut",
+      "by": "agent",
+      "reason": "Both sources say a defender with an equal or lower count undercuts the knocker and earns the 25-point bonus. (web search, high confidence)",
+      "sources": [
+       "https://en.wikipedia.org/wiki/Gin_rummy",
+       "https://officialgamerules.org/game-rules/gin-rummy/"
+      ]
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "A turn",
+     "question": "When the stock is empty or the upcard is missing, which draw choices exist?",
+     "readings": [
+      {
+       "id": "wall-covers",
+       "text": "The wall rule stops the hand at two stock cards, so the stock never runs out and the upcard is always present at a draw except right after a stock draw followed by a discard."
+      },
+      {
+       "id": "extra",
+       "text": "Additional empty-stock handling is needed."
+      }
+     ],
+     "search": "gin rummy stock runs out two cards left hand ends",
+     "decision": {
+      "choice": "wall-covers",
+      "by": "agent",
+      "reason": "The hand ends once two stock cards remain, with no score unless someone knocks, so the stock never runs out. (web search, medium confidence)",
+      "sources": [
+       "https://en.wikipedia.org/wiki/Gin_rummy",
+       "https://worldofcardgames.com/how-to-play-gin-rummy"
+      ]
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "After s1 passes and s2 takes the first upcard, who plays next, and does s2's discard count as a normal turn?",
+     "readings": [
+      {
+       "id": "s2-then-s1",
+       "text": "s2 discards, then s1 plays a normal turn."
+      },
+      {
+       "id": "s1-again",
+       "text": "s1 moves again."
+      }
+     ],
+     "search": "gin rummy first upcard second player takes then who plays",
+     "decision": {
+      "choice": "s2-then-s1",
+      "by": "agent",
+      "reason": "The rulebook says play continues with the other player after the discard."
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "Does the 50-take limit end the hand immediately at the fiftieth take or after that turn completes?",
+     "readings": [
+      {
+       "id": "immediate",
+       "text": "The hand ends at once when the fiftieth upcard is taken."
+      },
+      {
+       "id": "after-turn",
+       "text": "The player finishes the turn, then the hand ends."
+      }
+     ],
+     "search": "gin rummy upcard taken 50 times hand ends no score",
+     "decision": {
+      "choice": "immediate",
+      "by": "agent",
+      "reason": "The rulebook says the hand ends if the upcard is taken 50 times; no later point is given."
+     }
+    }
+   ]
+  },
+  {
    "id": "gin-rummy-sonnet-lib-v2-20261216-215633",
    "kind": "pipeline",
    "pack": {
@@ -20409,6 +25473,876 @@
    ]
   },
   {
+   "id": "gin-rummy-sonnet-none-3-20261218-224040",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "cb3f5d24855790c0d11d3011a4fc543cf7a923c14f4990af25b827f0f20695f6"
+   },
+   "game": "gin-rummy",
+   "tier": "sonnet-none-3",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-f5d0ad57",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 1.1761
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 10
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 115503,
+        "out": 577
+       },
+       "costUsd": 0.294449,
+       "ms": 4348,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116104,
+        "out": 3000
+       },
+       "costUsd": 0.0545852,
+       "ms": 14135,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 0
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 8,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 118204,
+        "out": 2768
+       },
+       "costUsd": 0.0564652,
+       "ms": 18008,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119691,
+        "out": 13121
+       },
+       "costUsd": 0.1629692,
+       "ms": 88699,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 125234,
+        "out": 37449
+       },
+       "costUsd": 0.4173352,
+       "ms": 254906,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 20,
+        "testsFailed": 1,
+        "refereeFailures": 0,
+        "rulesNeverFired": 2,
+        "rulesUntagged": 2
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Rules not linked to any block: R3, R4. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block."
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": true,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 21,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 130591,
+        "out": 13676
+       },
+       "costUsd": 0.19031920000000002,
+       "ms": 65605,
+       "round": 1,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 1,
+        "heldbackFailed": 1,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9977132095776163,
+        "gin-greedy-200.gameAgreement": 0.975,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.975,
+        "gin-gin-200.transitionAccuracy": 0.9586810669284896,
+        "gin-gin-200.gameAgreement": 0.395,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.395,
+        "modelCalls": 6
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "Melds and deadwood",
+     "question": "Can a rank-set meld of four be reduced, and how is deadwood computed when the hand has overlapping melds?",
+     "readings": [
+      {
+       "id": "min-arrangement",
+       "text": "Deadwood is the minimum over all valid arrangements, with each card in at most one meld."
+      },
+      {
+       "id": "greedy",
+       "text": "Melds are taken greedily."
+      }
+     ],
+     "search": "gin rummy deadwood count best meld arrangement rules",
+     "decision": {
+      "choice": "min-arrangement",
+      "by": "agent",
+      "reason": "The text says the lowest total reachable by arranging."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "Knocking 1",
+     "question": "On the knock, is the 10-card hand after discarding checked, and is the knock possible when the hand holds 11 cards (including drawn card)?",
+     "readings": [
+      {
+       "id": "eleven-card",
+       "text": "After drawing the hand has 11 cards; the knock requires a discard of one leaving deadwood at most 10."
+      }
+     ],
+     "search": "gin rummy knock after draw 11 cards discard deadwood 10 rules",
+     "decision": {
+      "choice": "eleven-card",
+      "by": "agent",
+      "reason": "Matches the rule text."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Knocking 2",
+     "question": "May the knocker lay down melds that are not part of a deadwood-10-or-less arrangement?",
+     "readings": [
+      {
+       "id": "restricted",
+       "text": "Only melds in some arrangement with deadwood 10 or less may be laid."
+      },
+      {
+       "id": "any",
+       "text": "Any valid meld may be laid."
+      }
+     ],
+     "search": "gin rummy OpenSpiel knocker lay melds restriction",
+     "decision": {
+      "choice": "restricted",
+      "by": "agent",
+      "reason": "The text says so explicitly."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "Does a layoff on a run with a king-high end or ace wrap around, and may a card go on a 5-card run?",
+     "readings": [
+      {
+       "id": "no-wrap",
+       "text": "No wrapping; runs may extend to any length by layoff (the 5-card cap applies only to laid melds)."
+      },
+      {
+       "id": "cap5",
+       "text": "Runs may not exceed 5 cards even by layoff."
+      }
+     ],
+     "search": "gin rummy lay off extends run beyond five cards",
+     "decision": {
+      "choice": "no-wrap",
+      "by": "agent",
+      "reason": "The text limits laid melds only; layoffs extend at either end, with aces low."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "The wall",
+     "question": "At the wall, may the player pass only, or also knock with the upcard when their deadwood would be 10 or less with a discard?",
+     "readings": [
+      {
+       "id": "knock-or-pass",
+       "text": "Choices are knock (taking the upcard into hand) or pass; a knock requires deadwood 10 or less after discarding one card."
+      }
+     ],
+     "search": "gin rummy wall two cards left stock knock upcard",
+     "decision": {
+      "choice": "knock-or-pass",
+      "by": "agent",
+      "reason": "Matches the interface words."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "Does the upcard-repeat ending count only when each player takes and discards the same card back, in order?",
+     "readings": [
+      {
+       "id": "consecutive",
+       "text": "Two consecutive turns, each taking the upcard and immediately discarding the same card."
+      },
+      {
+       "id": "any",
+       "text": "Any repeat."
+      }
+     ],
+     "search": "gin rummy OpenSpiel repeated move upcard discard draw ends hand",
+     "decision": {
+      "choice": "consecutive",
+      "by": "agent",
+      "reason": "Matches the text."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "If both deadwoods are equal, who scores?",
+     "readings": [
+      {
+       "id": "undercut-equal",
+       "text": "The other player scores 25 bonus plus difference 0."
+      },
+      {
+       "id": "nobody",
+       "text": "Nobody scores."
+      }
+     ],
+     "search": "gin rummy undercut equal deadwood bonus",
+     "decision": {
+      "choice": "undercut-equal",
+      "by": "agent",
+      "reason": "The text says equal or lower is an undercut."
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "After the first upcard is taken, does the upcard zone stay empty until a discard, and what if the first player's discard is the card taken?",
+     "readings": [
+      {
+       "id": "allowed",
+       "text": "Any card may be discarded, including the taken one."
+      }
+     ],
+     "search": "gin rummy first upcard take discard same card",
+     "decision": {
+      "choice": "allowed",
+      "by": "agent",
+      "reason": "Explicit in A turn."
+     }
+    }
+   ]
+  },
+  {
+   "id": "gin-rummy-sonnet-none-4-20261218-224051",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.gin-rummy.candidate",
+    "version": "0.0.0",
+    "hash": "116ec43b8e03a249ba20bbc6135d2c426fed91b1619d3c4dc85b59becacdeb25"
+   },
+   "game": "gin-rummy",
+   "tier": "sonnet-none-4",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-f5d0ad57",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 0.806
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 10
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 115503,
+        "out": 650
+       },
+       "costUsd": 0.029883200000000002,
+       "ms": 4880,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": true,
+       "metrics": {
+        "match": 1
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 116178,
+        "out": 2952
+       },
+       "costUsd": 0.054253199999999994,
+       "ms": 14095,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 0
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 7,
+        "inKey": 5
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 118204,
+        "out": 2802
+       },
+       "costUsd": 0.0568052,
+       "ms": 18523,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 119728,
+        "out": 10414
+       },
+       "costUsd": 0.13597320000000002,
+       "ms": 74074,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 123655,
+        "out": 29753
+       },
+       "costUsd": 0.3372172,
+       "ms": 204273,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 10,
+        "testsFailed": 3,
+        "refereeFailures": 0,
+        "rulesNeverFired": 2,
+        "rulesUntagged": 2
+       },
+       "findings": [
+        "Scenario tests: RUN  v5.1.2 C:/Development/Ludidux",
+        "Rules not linked to any block: R3, R13. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block."
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": true,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 13,
+        "testsFailed": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f5d0ad57",
+       "inputs": [
+        "gin-rummy.md"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 129991,
+        "out": 13950
+       },
+       "costUsd": 0.1918592,
+       "ms": 72395,
+       "round": 1,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 10,
+        "fidelityAgreed": 10,
+        "heldbackPassed": 1,
+        "heldbackFailed": 1,
+        "gin-random-200.transitionAccuracy": 1,
+        "gin-random-200.gameAgreement": 1,
+        "gin-random-200.gameAgreementWithLongRuns": 1,
+        "gin-knocky-200.transitionAccuracy": 1,
+        "gin-knocky-200.gameAgreement": 1,
+        "gin-knocky-200.gameAgreementWithLongRuns": 1,
+        "gin-greedy-200.transitionAccuracy": 0.9982512779122948,
+        "gin-greedy-200.gameAgreement": 0.99,
+        "gin-greedy-200.gameAgreementWithLongRuns": 0.99,
+        "gin-gin-200.transitionAccuracy": 0.9257895598101784,
+        "gin-gin-200.gameAgreement": 0.355,
+        "gin-gin-200.gameAgreementWithLongRuns": 0.355,
+        "modelCalls": 6
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "First upcard",
+     "question": "After both pass and seat 1 draws from the stock, does seat 1 have the normal draw/discard turn, or may the second seat's option reappear?",
+     "readings": [
+      {
+       "id": "normal-turn",
+       "text": "Seat 1 draws the stock card, upcard goes out of play, then seat 1 discards (or knocks) normally."
+      },
+      {
+       "id": "second-chance",
+       "text": "Seat 2 may take something afterwards before seat 1 discards."
+      }
+     ],
+     "search": "gin rummy first upcard both players pass first player must draw stock",
+     "decision": {
+      "choice": "normal-turn",
+      "by": "agent",
+      "reason": "Text says the stock-drawer discards as in a normal turn."
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "Melds and deadwood",
+     "question": "Can a run of 6+ cards be laid as a single meld, and how does layoff extend runs past five?",
+     "readings": [
+      {
+       "id": "max5",
+       "text": "Melds are at most 5 cards; longer sequences are two melds; layoffs may extend a run beyond five."
+      },
+      {
+       "id": "strict",
+       "text": "Runs cannot exceed five even by layoff."
+      }
+     ],
+     "search": "gin rummy layoff extend run longer than five cards OpenSpiel",
+     "decision": {
+      "choice": "max5",
+      "by": "agent",
+      "reason": "Text says 'a card that extends a run at either end' without limit."
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "Laying off",
+     "question": "May a layoff onto a three-card set be a fourth card of the rank when the knocker also holds melds of 4 of that rank, or onto a set split from four-of-a-kind melds?",
+     "readings": [
+      {
+       "id": "as-laid",
+       "text": "Layoffs only onto melds as actually laid; a set with four cards takes no more."
+      },
+      {
+       "id": "flexible",
+       "text": "Rearrangement of the knocker's melds is allowed."
+      }
+     ],
+     "search": "gin rummy lay off onto knocker's melds rules sets of three",
+     "decision": {
+      "choice": "as-laid",
+      "by": "agent",
+      "reason": "Melds are laid one at a time and fixed."
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "The wall",
+     "question": "At the wall, may the seat only knock with the upcard or pass; and does passing end the hand even if it could draw?",
+     "readings": [
+      {
+       "id": "knock-or-end",
+       "text": "Options are knock (with upcard added) or pass, which ends the hand with 0 score."
+      },
+      {
+       "id": "draw-allowed",
+       "text": "Player may still draw the upcard normally."
+      }
+     ],
+     "search": "gin rummy wall two cards left in stock rule knock upcard",
+     "decision": {
+      "choice": "knock-or-end",
+      "by": "agent",
+      "reason": "Text states they may not draw."
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Hands without a knock",
+     "question": "What counts as 'both players in turn take the upcard and discard that same card straight back'?",
+     "readings": [
+      {
+       "id": "same-card-pair",
+       "text": "A takes card X and discards X; B then takes X and discards X; hand ends."
+      },
+      {
+       "id": "any-two",
+       "text": "Any two consecutive take-and-return cycles end it."
+      }
+     ],
+     "search": "gin rummy OpenSpiel repeated move upcard take discard same card draw",
+     "decision": {
+      "choice": "same-card-pair",
+      "by": "agent",
+      "reason": "The text says the same card is taken and returned by both."
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "Knocking",
+     "question": "If the knocker's chosen melds would leave hand deadwood over 10 at pass time, is passing allowed?",
+     "readings": [
+      {
+       "id": "must-be-10",
+       "text": "Pass is only offered when remaining cards total 10 or less."
+      },
+      {
+       "id": "any",
+       "text": "Pass is always offered."
+      }
+     ],
+     "search": "gin rummy knocker lay down melds pass deadwood 10 or less",
+     "decision": {
+      "choice": "must-be-10",
+      "by": "agent",
+      "reason": "Text says pass once the cards left total 10 or less."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "Scoring",
+     "question": "Does the 'other player's deadwood' for scoring include cards laid off and melds they lay down?",
+     "readings": [
+      {
+       "id": "after-layoff",
+       "text": "Deadwood is the hand left after layoffs and own melds."
+      },
+      {
+       "id": "before",
+       "text": "Deadwood is counted before layoffs."
+      }
+     ],
+     "search": "gin rummy scoring undercut deadwood after layoff",
+     "decision": {
+      "choice": "after-layoff",
+      "by": "agent",
+      "reason": "Text says cards left in hand are their deadwood after laying off and melding."
+     }
+    }
+   ]
+  },
+  {
    "id": "hundred-four-haiku-5.5-20261216-183448",
    "kind": "pipeline",
    "pack": {
@@ -21843,13 +27777,13 @@
   }
  ],
  "spend": {
-  "usd": 37.8594,
-  "cap": 50,
+  "usd": 61.6403,
+  "cap": 100,
   "byModel": {
    "fake": 0,
-   "claude-haiku-5-5": 0.8589152699999998,
-   "claude-sonnet-5-5": 14.9569279,
-   "claude-opus-5-5": 22.043543200000002
+   "claude-haiku-5-5": 2.024522609999999,
+   "claude-sonnet-5-5": 24.03499350000001,
+   "claude-opus-5-5": 35.58081779999999
   }
  },
  "gaps": {

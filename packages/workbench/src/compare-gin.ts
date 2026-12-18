@@ -56,7 +56,9 @@ export interface GinComparison {
 }
 
 /** Replay OpenSpiel games (JSON lines from gin_trajectories.py) through a pack. */
-export function compareGin(pack: GamePack, jsonl: string): GinComparison {
+export function compareGin(pack: GamePack, jsonl: string, opts: { maxDiffs?: number } = {}): GinComparison {
+  const maxDiffs = opts.maxDiffs ?? 10;
+  const keep = Math.max(20, maxDiffs);
   let steps = 0, agree = 0, legacy = 0, textSteps = 0, games = 0, gamesAgree = 0, gamesLegacy = 0, gamesText = 0, endsAgree = 0, errors = 0;
   const firstDiffs: Json[] = [];
   for (const line of jsonl.split('\n').filter(Boolean)) {
@@ -86,8 +88,12 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
       let knockerDone = false;
       const laid: number[][] = [];
       const laidOff: number[] = [];
+      // Where a difference happened: decision number, the moves just before it, cards left in stock.
+      const seen: string[] = [];
+      let step = -1;
       for (const st of g.steps) {
         if ('chance' in st) continue;
+        step++;
         const seat = `s${st.p + 1}`;
         const p = s.state.prompts.find((x) => x.seat === seat);
         const name = (o: Json): string => {
@@ -122,17 +128,20 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
             textSteps++;
             textOnly = true;
           } else {
-            if (ok && firstDiffs.length < 20) firstDiffs.push({ game: g.game, seat, prompt: p?.label ?? null, ours, theirs } as Json);
+            if (ok && firstDiffs.length < keep) firstDiffs.push({ game: g.game, step, seat, prompt: p?.label ?? null, ours, theirs, before: seen.slice(-4), stock: s.state.zones.stock.items.length } as Json);
             ok = false;
           }
         }
         const pick = p?.options.find((o) => name(o) === canonOS(st.a));
         if (!p || pick === undefined) {
+          // The game cannot be followed: OpenSpiel took a move the pack does not offer.
+          if (ok && firstDiffs.length < keep) firstDiffs.push({ game: g.game, step, seat, stuck: canonOS(st.a), ours, theirs, before: seen.slice(-4), stock: s.state.zones.stock.items.length } as Json);
           ok = false;
           break;
         }
         s.answer({ seat, prompt: p.id, choice: pick });
         const act = canonOS(st.a);
+        seen.push(`${seat} ${act}`);
         if (act === 'Knock') knocker = st.p;
         else if (knocker === st.p && act === 'Pass') knockerDone = true;
         else if (knocker === st.p && act.length > 2) laid.push(tokens(act).map(indexOf));
@@ -147,13 +156,13 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
         legacyOnly = true;
       }
       if (endOk) endsAgree++;
-      else if (ok && firstDiffs.length < 20) firstDiffs.push({ game: g.game, end: true, ours: pts, theirs: g.returns, over: !!s.state.result } as Json);
+      else if (ok && firstDiffs.length < keep) firstDiffs.push({ game: g.game, end: true, ours: pts, theirs: g.returns, over: !!s.state.result, knocker: knocker === null ? null : `s${knocker + 1}`, before: seen.slice(-4), stock: s.state.zones.stock.items.length } as Json);
       if (ok && endOk && textOnly) gamesText++;
       else if (ok && endOk && !legacyOnly) gamesAgree++;
       else if (ok && endOk && legacyOnly) gamesLegacy++;
     } catch (e) {
       errors++;
-      if (firstDiffs.length < 20) firstDiffs.push({ game: g.game, error: String((e as Error).message ?? e).slice(0, 300) });
+      if (firstDiffs.length < keep) firstDiffs.push({ game: g.game, error: String((e as Error).message ?? e).slice(0, 300) });
     }
   }
   return {
@@ -171,6 +180,6 @@ export function compareGin(pack: GamePack, jsonl: string): GinComparison {
     gamesWithLongRunsOnly: gamesText,
     gameAgreementWithLongRuns: games ? (gamesAgree + gamesLegacy + gamesText) / games : 0,
     errors,
-    firstDiffs: firstDiffs.slice(0, 10),
+    firstDiffs: firstDiffs.slice(0, maxDiffs),
   };
 }
