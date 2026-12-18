@@ -4,6 +4,7 @@
 // assets of published games stay private on the person's own device.
 
 import { chess, chessSix } from './chess/index.js';
+import { cardGames } from './cards/index.js';
 import type { BundledGame } from './types.js';
 
 export type { BoardSpec, BundledGame, Learn, Lesson, Placed, Strategy } from './types.js';
@@ -13,6 +14,7 @@ export { pieceSvg, boardSvg } from './chess/art.js';
 export const library: Record<string, BundledGame> = {
   'ldx.chess': chess,
   'ldx.chess-six': chessSix,
+  ...cardGames,
 };
 
 /** The bundled game for a rule pack, if any. */
@@ -21,6 +23,6 @@ export const bundled = (packId: string): BundledGame | undefined => library[pack
 /** SVG markup for a component of a bundled game, or undefined to fall back to the generic drawing. */
 export function faceSvg(packId: string, props: Record<string, unknown>): string | undefined {
   const g = library[packId];
-  const k = g?.face(props);
+  const k = g?.face?.(props);
   return k ? g.art[k] : undefined;
 }

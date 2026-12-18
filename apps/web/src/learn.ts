@@ -6,6 +6,7 @@
 import { library, type BundledGame, type Lesson } from '@ludidux/library';
 import { packs } from '../../../packs/registry.js';
 import { h } from './ui/render.js';
+import { cardFaceSvg, cardName } from './ui/cards.js';
 
 const app = document.getElementById('app')!;
 const M = 36, SQ = 100;
@@ -13,19 +14,31 @@ const M = 36, SQ = 100;
 /** Registry short name for a rule pack id, if the pack is in this build. */
 const shortName = (id: string) => Object.keys(packs).find((k) => packs[k].id === id);
 
+/** Card games: labelled rows of cards, the ones the lesson is about lit up. */
+function cardRows(lesson: Lesson): HTMLElement {
+  const lit = new Set(lesson.lit ?? []);
+  return h('div', { class: 'learn-cards' }, ...(lesson.cards ?? []).map((row) =>
+    h('div', { class: 'learn-card-row' }, h('span', { class: 'learn-card-label' }, row.label), ...row.slots.map((slot) => {
+      const c = h('div', { class: `pcard learn-card${lit.has(slot) ? ' lit' : ''}`, role: 'img', 'aria-label': `${cardName(slot)}${lit.has(slot) ? ' (can be played)' : ''}` });
+      c.innerHTML = cardFaceSvg(slot);
+      return c;
+    }))));
+}
+
 function diagram(g: BundledGame, lesson: Lesson): HTMLElement {
-  const b = g.board!;
+  if (!lesson.position || !g.board) return cardRows(lesson);
+  const b = g.board;
   const W = b.w * SQ + 2 * M, H = b.h * SQ + 2 * M;
   const box = (sq: string) => {
     const x = sq.charCodeAt(0) - 97, y = Number(sq.slice(1)) - 1;
     return `left:${((M + x * SQ) / W) * 100}%;top:${((M + (b.h - 1 - y) * SQ) / H) * 100}%;width:${(SQ / W) * 100}%;height:${(SQ / H) * 100}%`;
   };
-  const root = h('div', { class: 'lib-board learn-board', style: `aspect-ratio:${W} / ${H}`, role: 'img', 'aria-label': `${lesson.title}: ${lesson.position.map(([k, sq]) => `${k.split('/').pop()!.replace('.svg', '').replace('-1', ' (light)').replace('-2', ' (dark)')} on ${sq}`).join(', ')}` });
+  const root = h('div', { class: 'lib-board learn-board', style: `aspect-ratio:${W} / ${H}`, role: 'img', 'aria-label': `${lesson.title}: ${lesson.position!.map(([k, sq]) => `${k.split('/').pop()!.replace('.svg', '').replace('-1', ' (light)').replace('-2', ' (dark)')} on ${sq}`).join(', ')}` });
   const pic = h('div', { class: 'lib-board-pic' });
   pic.innerHTML = g.art[b.art];
   root.append(pic);
   for (const sq of lesson.marks ?? []) root.append(h('div', { class: 'learn-mark', style: box(sq) }));
-  for (const [key, sq] of lesson.position) {
+  for (const [key, sq] of lesson.position!) {
     const p = h('div', { class: 'lib-sq', style: box(sq) });
     p.innerHTML = g.art[key] ?? '';
     root.append(p);
@@ -46,7 +59,7 @@ function gamePage(id: string, g: BundledGame) {
   const tabs = ['Rules', 'Lessons', 'Strategy'];
   const panes: HTMLElement[] = [
     h('section', { class: 'learn-pane' }, ...l.rules.flatMap((s) => [h('h3', {}, s.heading), list(s.lines)])),
-    h('section', { class: 'learn-pane' }, ...l.lessons.map((ls) => h('article', { class: 'lesson' }, diagram(g, ls), h('div', {}, h('h3', {}, ls.title), h('p', { class: 'idea' }, ls.idea), h('p', {}, ls.text))))),
+    h('section', { class: 'learn-pane' }, ...l.lessons.map((ls) => h('article', { class: `lesson${ls.position ? '' : ' card-lesson'}` }, diagram(g, ls), h('div', {}, h('h3', {}, ls.title), h('p', { class: 'idea' }, ls.idea), h('p', {}, ls.text))))),
     h(
       'section',
       { class: 'learn-pane' },

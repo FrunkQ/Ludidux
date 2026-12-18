@@ -12,3 +12,10 @@
 .learn-button { display: inline-block; padding: 0.45rem 0.9rem; border-radius: 6px; background: #4a3426; color: #fff; text-decoration: none; font-weight: 600; }
 .learn-pane .source, .learn-pane .layer { color: #666; font-size: 0.9rem; margin: 0.2rem 0; }
 .learn-index li { margin: 0.4rem 0; font-size: 1.1rem; }
+.learn-cards { display: flex; flex-direction: column; gap: 0.5rem; }
+.learn-card-row { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
+.learn-card-label { width: 4.5rem; font-size: 0.85rem; color: #555; }
+.learn-card { width: 2.9rem; border-radius: 4px; }
+.learn-card svg { width: 100%; height: auto; display: block; }
+.learn-card.lit { outline: 3px solid #2e7d50; outline-offset: 1px; }
+.lesson.card-lesson { grid-template-columns: minmax(16rem, 23rem) 1fr; }

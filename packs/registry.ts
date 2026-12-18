@@ -6,6 +6,7 @@ import hundredFour from './hundred-four/pack.js';
 import nineCells, { misere as nineCellsMisere } from './nine-cells/pack.js';
 import seventeenPiles from './seventeen-piles/pack.js';
 import seventyTwoTiles from './seventy-two-tiles/pack.js';
+import wildEights from './wild-eights/pack.js';
 import type { GamePack } from '@ludidux/core';
 
 export const packs: Record<string, GamePack> = {
@@ -18,4 +19,5 @@ export const packs: Record<string, GamePack> = {
   'nine-cells-misere': nineCellsMisere,
   'seventeen-piles': seventeenPiles,
   'seventy-two-tiles': seventyTwoTiles,
+  'wild-eights': wildEights,
 };

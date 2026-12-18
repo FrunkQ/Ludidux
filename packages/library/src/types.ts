@@ -24,8 +24,8 @@ export interface BundledGame {
   assets: AssetPack;
   /** SVG documents by art key (the asset pack's ImageRef keys). */
   art: Record<string, string>;
-  /** Art key for a component, from its rule pack props. */
-  face: (props: Record<string, unknown>) => string | undefined;
+  /** Art key for a component, from its rule pack props (none: the table's own drawing, e.g. standard cards). */
+  face?: (props: Record<string, unknown>) => string | undefined;
   /** Plain words for a component, from its props (e.g. "black knight"). */
   name?: (props: Record<string, unknown>) => string | undefined;
   board?: BoardSpec;
@@ -42,9 +42,13 @@ export interface Lesson {
   title: string;
   /** The idea in one line. */
   idea: string;
-  position: Placed[];
+  /** Board games: pieces on squares. */
+  position?: Placed[];
   /** Squares to light up (where the piece can go, a threat). */
   marks?: string[];
+  /** Card games: cards by standard slot ("8s", "Qh"), in labelled rows; `lit` lists the cards to light up. */
+  cards?: { label: string; slots: string[] }[];
+  lit?: string[];
   /** Plain words, a short paragraph. */
   text: string;
 }
