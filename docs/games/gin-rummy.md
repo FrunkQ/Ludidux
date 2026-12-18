@@ -52,7 +52,8 @@ then:
 2. lays down melds one at a time, choosing only melds that belong to some
    arrangement with deadwood of 10 or less;
 3. ends by passing, once the cards left in hand total 10 or less. Those cards are
-   the knocker's deadwood.
+   the knocker's deadwood. The knocker passes even when no cards are left (gin):
+   the pass is always a separate step.
 
 A knock with no deadwood at all is gin.
 
@@ -61,7 +62,7 @@ A knock with no deadwood at all is gin.
 After a knock that is not gin, the other player may lay off cards from their
 hand onto the knocker's melds, one at a time: the fourth card of a three-card
 set, or a card that extends a run at either end (a card laid off extends the run
-for later layoffs too). The player may stop at any time by passing. Nothing may
+for later layoffs too, and a run may grow past five cards this way). The player may stop at any time by passing. Nothing may
 be laid off on gin. Then the other player lays down any melds of their own, one
 at a time, and passes when done. The cards left in their hand are their deadwood.
 
