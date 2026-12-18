@@ -3,7 +3,7 @@
 // only the game's common name and its learn-to-play pages.
 
 import { ASSET_FORMAT } from '@ludidux/intake';
-import type { BundledGame, Learn } from '../types.js';
+import type { BundledGame, Learn, SpreadCell, SpreadSpec } from '../types.js';
 import { crazyEights } from './crazy-eights.js';
 import { hearts } from './hearts.js';
 import { goFish } from './go-fish.js';
@@ -42,10 +42,32 @@ const moveLabel = (o: unknown) => {
   return undefined;
 };
 
+const COLS = [1, 2, 3, 4, 5, 6, 7];
+/** Klondike as a spread: stock, waste, gap, four foundations; then seven columns. */
+const klondikeSpread: SpreadSpec = {
+  rows: [
+    [
+      { zone: 'stock', label: 'stock', show: 'top' },
+      { zone: 'waste', label: 'waste', show: 'top' },
+      ...['s', 'c', 'd', 'h'].map((s): SpreadCell => ({ zone: `found-${s}`, show: 'top' })),
+    ],
+    COLS.map((n): SpreadCell => ({ zone: `up${n}`, show: 'fan', under: `down${n}` })),
+  ],
+  tap: (from, to) => {
+    const dest = to.startsWith('found-') ? 'f' : /^up(\d)$/.exec(to)?.[1];
+    if (!dest) return undefined;
+    if (from.zone === 'waste') return `w>${dest}`;
+    const n = /^up(\d)$/.exec(from.zone)?.[1];
+    if (!n) return undefined;
+    return dest === 'f' ? `${n}>f` : `${n}.${from.index}>${dest}`;
+  },
+  tapOne: (zone) => (zone === 'stock' ? ['draw', 'redeal', 'stuck'] : []),
+};
+
 /** Bundled card games by rule pack id. */
 export const cardGames: Record<string, BundledGame> = {
   'ldx.wild-eights': cardGame('ldx.wild-eights', 'Crazy Eights', crazyEights),
   'ldx.hearts-trick': cardGame('ldx.hearts-trick', 'Hearts', hearts),
   'ldx.rank-books': cardGame('ldx.rank-books', 'Go Fish', goFish, { optionLabel: askLabel }),
-  'ldx.seven-columns': cardGame('ldx.seven-columns', 'Klondike', klondike, { optionLabel: moveLabel }),
+  'ldx.seven-columns': cardGame('ldx.seven-columns', 'Klondike', klondike, { optionLabel: moveLabel, spread: klondikeSpread }),
 };

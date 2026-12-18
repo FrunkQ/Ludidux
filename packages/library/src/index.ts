@@ -7,7 +7,7 @@ import { chess, chessSix } from './chess/index.js';
 import { cardGames } from './cards/index.js';
 import type { BundledGame } from './types.js';
 
-export type { BoardSpec, BundledGame, Learn, Lesson, Placed, Strategy } from './types.js';
+export type { BoardSpec, BundledGame, Learn, Lesson, Placed, SpreadCell, SpreadSpec, Strategy } from './types.js';
 export { pieceSvg, boardSvg } from './chess/art.js';
 
 /** Bundled games by rule pack id. */

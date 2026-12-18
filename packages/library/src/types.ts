@@ -17,6 +17,25 @@ export interface BoardSpec {
   extraName?: (extra: string) => string;
 }
 
+/** One place in a card spread. */
+export interface SpreadCell {
+  zone: string;
+  label?: string;
+  /** top: only the top card (a pile); fan: every card, overlapping downward (a column). */
+  show: 'top' | 'fan';
+  /** A hidden zone drawn as face-down cards under this one (a column's face-down part). */
+  under?: string;
+}
+
+/** A card table laid out as a spread (patience), with tap-to-move. */
+export interface SpreadSpec {
+  rows: SpreadCell[][];
+  /** The answer for moving the card at `index` of zone `from` (and those on it) to zone `to`, if any. */
+  tap: (from: { zone: string; index: number }, to: string) => string | undefined;
+  /** The answers a single tap on a zone may mean (e.g. the stock: draw or turn over), first legal one wins. */
+  tapOne?: (zone: string) => string[];
+}
+
 /** A public domain game that ships with Ludidux: its own drawn assets, linked to a rule pack. */
 export interface BundledGame {
   /** The game's common name (public domain games only). */
@@ -31,6 +50,8 @@ export interface BundledGame {
   /** Plain words for a component, from its props (e.g. "black knight"). */
   name?: (props: Record<string, unknown>) => string | undefined;
   board?: BoardSpec;
+  /** Card table drawn as a spread instead of zone boxes. */
+  spread?: SpreadSpec;
   /** Zones the table need not draw (spare pieces, the box), shown folded instead. */
   quietZones?: string[];
   learn?: Learn;

@@ -9,6 +9,7 @@ import type { CompView, HiddenView, Prompt, SeatView, ZoneView } from '@ludidux/
 import { arrangeable, BIN_COLOURS, enableDrag, type HandArranger } from './hand.js';
 import { cardBackSvg, cardFaceSvg, cardName, deckIndex, isStandardCardSlot, isStandardCardType } from './cards.js';
 import { boardEl } from './board.js';
+import { spreadEl, spreadZones } from './spread.js';
 import { bundled, faceSvg } from '@ludidux/library';
 
 /** The pack being drawn (set by renderView; rendering is synchronous). */
@@ -273,7 +274,11 @@ export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
   root.append(h('div', { class: 'status', role: 'status', 'aria-live': 'polite' }, status), counters);
   if (view.prompts.length) root.append(...view.prompts.map((p) => promptEl(p, view, o)));
   if (own.length) root.append(h('div', { class: 'area own' }, ...own.map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));
-  root.append(h('div', { class: 'area shared' }, ...shared.map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));
+  const spread = bundled(packId)?.spread;
+  if (spread) {
+    const drawn = spreadZones(spread);
+    root.append(spreadEl(view, spread, o), h('div', { class: 'area shared' }, ...shared.filter(([id]) => !drawn.has(id)).map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));
+  } else root.append(h('div', { class: 'area shared' }, ...shared.map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));
   const seatAreas = others.map((seat) => {
     const zs = entries.filter(([, z]) => z.owner === seat);
     const st = view.status[seat];
