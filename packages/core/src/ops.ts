@@ -61,12 +61,14 @@ export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneI
   s.where[comp] = to;
   if (pos) s.pos[comp] = [...pos];
   else delete s.pos[comp];
-  // Leaving its zone, a component is straightened and its tokens come off
-  // (a used card is discarded upright; damage goes when a unit dies). It keeps
-  // the side it shows, and whatever sits in its own zones stays with it.
+  // Moving to another zone, a component is straightened and its tokens come
+  // off (a used card is discarded upright; damage goes when a unit dies),
+  // unless the zone it enters keeps them. It keeps the side it shows, and
+  // whatever sits in its own zones stays with it.
   if (from !== to) {
-    delete c.turn;
-    delete c.marks;
+    const keep = rt.zoneDefs.get(toZone.name)?.keep ?? [];
+    if (!keep.includes('turn')) delete c.turn;
+    if (!keep.includes('marks')) delete c.marks;
   }
   c.known = [];
   const after = seatsSeeing(s, comp);

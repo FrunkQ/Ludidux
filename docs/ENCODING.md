@@ -79,8 +79,10 @@ Every component also carries, during play, how it lies:
   below zero); `marksOf(c, 'egg')` counts them. Use marks for plain counts on a
   card (damage, eggs, doom). Use real components when the tokens come from a
   limited supply that must be counted.
-- Leaving its zone, a component is straightened and its marks come off (a used
-  card is discarded upright). It keeps its side.
+- Moving to another zone, a component is straightened and its marks come off (a
+  used card is discarded upright). It keeps its side. A zone where the rules say
+  otherwise keeps them: `{ name: 'tableau', ..., keep: ['turn'] }` for cards laid
+  crosswise, `keep: ['marks']` for units that carry their damage with them.
 - Zones that belong to components: declare `{ name: 'under', shape: 'stack',
   visibility: 'public', on: ['card'] }` and every card gets its own `under`
   zone. `zone('under', { of: c })` reaches it, `tuck(c2, 'under', c)` puts a card
@@ -91,8 +93,9 @@ Every component also carries, during play, how it lies:
 Edge matching (`import { tiles } from '@ludidux/kit'`) reads all of this from the
 components: `tiles.board(api, 'board')` gives what is placed with its turn and
 the edges of the side showing, `tiles.placements(api, b, comp)` every legal
-`[x, y, turn]` (cards only upright or upside down; squares any quarter; hexes
-any sixth), `tiles.regions(b)` the connected roads, walls and fields. See
+`[x, y, turn]` (cards and squares any quarter turn, a card may lie crosswise;
+hexes any sixth; pass `{ turns: [0, 2] }` when the rules keep cards upright or
+upside down), `tiles.regions(b)` the connected roads, walls and fields. See
 `packs/seventy-two-tiles`. Triangles and polyominoes are shapes only for now (no
 matching or placing helper yet).
 

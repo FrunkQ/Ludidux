@@ -14,8 +14,8 @@
 // Placed components sit in a grid zone at position [x, y] (squares and cards:
 // y grows southwards; hexes: axial [q, r], as the board helper's hex spaces)
 // and their rotation is their turn (`place(c, z, [x, y], { turn })`): quarter
-// turns clockwise for squares, half turns only for cards on a grid (a card
-// lying sideways does not fit the grid), sixths for hexes. Two components fit
+// turns clockwise for squares and cards (a card may lie crosswise; a cell is a
+// spot, not a size), sixths for hexes. Two components fit
 // when every point on the shared side meets a point of the same kind. This
 // module gives the geometry and the feature graph; scoring stays in the pack,
 // because it is game specific.
@@ -69,9 +69,8 @@ export const facingPort = (port: number, shape: ComponentShape = 'square') => {
   return ((side + n / 2) % n) * 3 + (2 - i);
 };
 
-/** Turns a shape may take when laid on a grid: cards only upright or upside down. */
+/** Every turn a shape can take on a grid: four for cards and squares (a card may lie crosswise), six for hexes. */
 export function turnsOnGrid(shape: ComponentShape): number[] {
-  if (shape === 'card') return [0, 2];
   return Array.from({ length: sideCount(shape) }, (_, i) => i);
 }
 
@@ -115,9 +114,11 @@ function portKinds(edges: EdgeDef[], shape: ComponentShape, r: number): string[]
 
 /**
  * Every legal [x, y, turn] for a component: next to at least one placed
- * component, and every shared side matches. Uses the side it shows now.
+ * component, and every shared side matches. Uses the side it shows now. Every
+ * turn is tried unless the rules allow fewer: `{ turns: [0, 2] }` keeps cards
+ * upright or upside down.
  */
-export function placements(src: Source, b: Map<string, Placed>, comp: string): number[][] {
+export function placements(src: Source, b: Map<string, Placed>, comp: string, opts: { turns?: number[] } = {}): number[][] {
   const shape = shapeOf(defOf(src, comp));
   const edges = edgesOf(src, comp);
   const sides = sidesOf(shape);
@@ -130,7 +131,7 @@ export function placements(src: Source, b: Map<string, Placed>, comp: string): n
   const out: number[][] = [];
   const cells = [...empty].map((k) => k.split(',').map(Number)).sort((a, c) => a[1] - c[1] || a[0] - c[0]);
   for (const [x, y] of cells)
-    for (const r of turnsOnGrid(shape)) {
+    for (const r of opts.turns ?? turnsOnGrid(shape)) {
       const mine = portKinds(edges, shape, r);
       let ok = true;
       for (let side = 0; side < sides.length && ok; side++) {

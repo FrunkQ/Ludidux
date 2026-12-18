@@ -137,6 +137,7 @@ export function lintPack(pack: GamePack): LintIssue[] {
   }
   const types = new Set(pack.components.map((c) => c.type));
   for (const z of pack.zones) {
+    for (const k of z.keep ?? []) if (k !== 'turn' && k !== 'marks') err('zone-keep', `zone "${z.name}" keeps "${k}"; only "turn" and "marks" can be kept`);
     if (!z.on) continue;
     if (z.perSeat) err('zone-on-and-per-seat', `zone "${z.name}" cannot be both per seat and on components`);
     for (const t of z.on) if (!types.has(t)) err('unknown-type', `zone "${z.name}" is on type "${t}", which no component has`);

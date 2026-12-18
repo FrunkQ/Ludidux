@@ -39,6 +39,13 @@ export interface ZoneDef {
    * What is in it stays with its component wherever that component goes.
    */
   on?: string[];
+  /**
+   * What a component keeps when it moves into this zone from another. By
+   * default it is straightened and its tokens come off (a used card is
+   * discarded upright). List 'turn' and/or 'marks' to keep them here, e.g. a
+   * tableau where cards are laid crosswise, or units that keep their damage.
+   */
+  keep?: ('turn' | 'marks')[];
   rule?: string;
 }
 

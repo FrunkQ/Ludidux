@@ -27,7 +27,7 @@ function table(components: ComponentDef[]) {
 }
 
 describe('edge matching on any component', () => {
-  it('cards lie upright or upside down on a grid, never sideways', () => {
+  it('cards may lie crosswise on a grid, unless the rules allow fewer turns', () => {
     // A card with a path from its north centre to its south centre, the rest blank.
     const path = { kind: 'path', ports: [1, 7] };
     const { src, id, lay } = table([
@@ -35,10 +35,16 @@ describe('edge matching on any component', () => {
       { slot: 'next', type: 'card', count: 1, edges: [{ kind: 'path', ports: [1] }] },
     ]);
     lay('start', 0, 0);
-    const spots = T.placements(src, T.board(src, 'board'), id('next'));
-    expect(new Set(spots.map((p) => p[2]))).toEqual(new Set([0, 2]));
-    // Below the start card the path must meet its south end: only upright fits there.
+    const b = T.board(src, 'board');
+    const spots = T.placements(src, b, id('next'));
+    expect(new Set(spots.map((p) => p[2]))).toEqual(new Set([0, 1, 2, 3]));
+    // Beside the start card (east), its blank side must meet blank: the path may point anywhere but west.
+    expect(spots.filter(([x, y]) => x === 1 && y === 0).map((p) => p[2])).toEqual([0, 1, 2]);
+    // Below it the path must meet the start card's south end: only upright fits there.
     expect(spots.filter(([x, y]) => x === 0 && y === 1)).toEqual([[0, 1, 0]]);
+    // Rules that keep cards upright or upside down.
+    const upright = T.placements(src, b, id('next'), { turns: [0, 2] });
+    expect(new Set(upright.map((p) => p[2]))).toEqual(new Set([0, 2]));
   });
 
   it('hexes match on all six sides and turn in sixths', () => {

@@ -30,9 +30,9 @@ between a card, a tile, a hex or a token is data on its definition: `shape`,
 each component also has a side (`flip`), a turn (`turn`, also a placed tile's
 rotation) and marks (tokens as counts, `mark`), and a zone declared with
 `on: [types]` gives every component of those types a zone of its own
-(`name@<component>`) for cards tucked under it or pieces riding on it. Leaving
-its zone straightens a component and clears its marks; its own zones go with
-it. How a component lies (turn, marks) is public even when its face is hidden;
+(`name@<component>`) for cards tucked under it or pieces riding on it. Moving to
+another zone straightens a component and clears its marks unless that zone
+`keep`s them; its own zones go with it. How a component lies (turn, marks) is public even when its face is hidden;
 its side is part of its face. A zone belonging to a component the viewer cannot
 see is named by place in views and sealed copies (`under@x3`), and as `under@?`
 in the log, so no hidden id leaks; determinization keeps such zones, turns and

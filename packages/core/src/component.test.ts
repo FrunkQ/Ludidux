@@ -109,6 +109,26 @@ describe('one component kind', () => {
     expect(u.components[c].side).toBe(1);
   });
 
+  it('a zone can keep the turn and tokens of what enters it', () => {
+    const keeping = {
+      ...pack,
+      zones: pack.zones.map((z) => (z.name === 'deck' ? { ...z, keep: ['turn', 'marks'] as ('turn' | 'marks')[] } : z)),
+    };
+    const rt = new Runtime(keeping);
+    const s = newGame(rt, 'two', 2);
+    const p = s.prompts[0];
+    const c = p.options[0] as string;
+    applyAnswer(rt, s, { seat: p.seat, prompt: p.id, choice: c });
+    const rt2 = new Runtime({ ...keeping, flow: seq(move(lit(c) as never, zone('deck')), endGame(seats())) });
+    const u = structuredClone(s);
+    u.stack = [{ node: 'flow', pc: 0, env: {} }];
+    u.prompts = [];
+    run(rt2, u);
+    expect(u.where[c]).toBe('deck');
+    expect(u.components[c].turn).toBe(1);
+    expect(u.components[c].marks).toEqual({ egg: 1 });
+  });
+
   it('reads side, turn and tokens in expressions', () => {
     const rt = new Runtime({ ...pack, flow: endGame(seats()) });
     const s = newGame(rt, 'x', 2);
