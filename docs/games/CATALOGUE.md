@@ -12,7 +12,7 @@ a learn page. Order: one game per family first, then fill in.
 | Crazy Eights | shedding | 2-7 | ldx.wild-eights | live |
 | Hearts | trick-taking | 4 | ldx.hearts-trick | live |
 | Go Fish | collecting | 2-6 | ldx.rank-books | live |
-| Klondike | patience | 1 | | next |
+| Klondike | patience | 1 | ldx.seven-columns | live (generic layout; a proper patience layout is to do) |
 | Whist, Oh Hell, Spades, Euchre, Five Hundred | trick-taking | 3-7 | | planned |
 | Rummy, Rummy 500, Kalooki, Canasta | rummy | 2-6 | | planned |
 | President, Durak, Cheat, Old Maid | shedding | 3-10 | | planned |

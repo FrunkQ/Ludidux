@@ -65,7 +65,8 @@ export function checkEnding(s: GameState): Violation[] {
   if (!s.result) return [];
   const out: Violation[] = [];
   const { winners, scores } = s.result;
-  if (!winners.length) out.push({ invariant: 'ending', message: 'the game ended with no winner and no declared tie' });
+  // A one-player game (patience) may simply be lost; with more players someone wins or all tie.
+  if (!winners.length && s.seats.length > 1) out.push({ invariant: 'ending', message: 'the game ended with no winner and no declared tie' });
   for (const w of winners) if (!s.seats.includes(w)) out.push({ invariant: 'ending', message: `winner ${w} is not a seat` });
   for (const seat of s.seats) if (typeof scores[seat] !== 'number') out.push({ invariant: 'ending', message: `no final score for ${seat}` });
   return out;

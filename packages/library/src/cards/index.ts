@@ -7,6 +7,7 @@ import type { BundledGame, Learn } from '../types.js';
 import { crazyEights } from './crazy-eights.js';
 import { hearts } from './hearts.js';
 import { goFish } from './go-fish.js';
+import { klondike } from './klondike.js';
 
 function cardGame(rulePack: string, title: string, learn: Learn, extra: Partial<BundledGame> = {}): BundledGame {
   return {
@@ -25,9 +26,26 @@ const askLabel = (o: unknown, name: (s: string) => string) => {
   return m ? `Ask ${name(m[1])} for ${RANK_PLURAL[Number(m[2])]}` : undefined;
 };
 
+/** Patience move codes: "draw", "w>f", "w>3", "2>f", "4.1>6". */
+const moveLabel = (o: unknown) => {
+  if (typeof o !== 'string') return undefined;
+  if (o === 'draw') return 'Draw from the stock';
+  if (o === 'redeal') return 'Turn the waste over';
+  if (o === 'stuck') return 'No moves left: end';
+  if (o === 'w>f') return 'Waste card home';
+  let m = /^w>(\d)$/.exec(o);
+  if (m) return `Waste card to column ${m[1]}`;
+  m = /^(\d)>f$/.exec(o);
+  if (m) return `Column ${m[1]} card home`;
+  m = /^(\d)\.(\d+)>(\d)$/.exec(o);
+  if (m) return `Column ${m[1]}${m[2] === '0' ? '' : ` (from card ${Number(m[2]) + 1})`} to column ${m[3]}`;
+  return undefined;
+};
+
 /** Bundled card games by rule pack id. */
 export const cardGames: Record<string, BundledGame> = {
   'ldx.wild-eights': cardGame('ldx.wild-eights', 'Crazy Eights', crazyEights),
   'ldx.hearts-trick': cardGame('ldx.hearts-trick', 'Hearts', hearts),
   'ldx.rank-books': cardGame('ldx.rank-books', 'Go Fish', goFish, { optionLabel: askLabel }),
+  'ldx.seven-columns': cardGame('ldx.seven-columns', 'Klondike', klondike, { optionLabel: moveLabel }),
 };

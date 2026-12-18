@@ -6,6 +6,7 @@ import heartsTrick from './hearts-trick/pack.js';
 import hundredFour from './hundred-four/pack.js';
 import nineCells, { misere as nineCellsMisere } from './nine-cells/pack.js';
 import rankBooks from './rank-books/pack.js';
+import sevenColumns from './seven-columns/pack.js';
 import seventeenPiles from './seventeen-piles/pack.js';
 import seventyTwoTiles from './seventy-two-tiles/pack.js';
 import wildEights from './wild-eights/pack.js';
@@ -21,6 +22,7 @@ export const packs: Record<string, GamePack> = {
   'nine-cells': nineCells,
   'nine-cells-misere': nineCellsMisere,
   'rank-books': rankBooks,
+  'seven-columns': sevenColumns,
   'seventeen-piles': seventeenPiles,
   'seventy-two-tiles': seventyTwoTiles,
   'wild-eights': wildEights,
