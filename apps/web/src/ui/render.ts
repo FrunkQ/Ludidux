@@ -211,6 +211,8 @@ function handEl(id: string, z: ZoneView, title: string, legal: Map<string, Pick>
 
 function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
   const label = (v: Json): string => {
+    const named = bundled(packId)?.optionLabel?.(v, (s) => seatName(s, o));
+    if (named) return named;
     if (typeof v === 'string' && view.seats.includes(v)) return seatName(v, o);
     if (typeof v === 'string') {
       for (const z of Object.values(view.zones)) {

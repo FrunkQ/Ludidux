@@ -26,6 +26,8 @@ export interface BundledGame {
   art: Record<string, string>;
   /** Art key for a component, from its rule pack props (none: the table's own drawing, e.g. standard cards). */
   face?: (props: Record<string, unknown>) => string | undefined;
+  /** Plain words for a prompt answer the table would otherwise show raw (e.g. "s2:7" is "Ask Ben for sevens"). */
+  optionLabel?: (option: unknown, seatName: (seat: string) => string) => string | undefined;
   /** Plain words for a component, from its props (e.g. "black knight"). */
   name?: (props: Record<string, unknown>) => string | undefined;
   board?: BoardSpec;

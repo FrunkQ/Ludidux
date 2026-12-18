@@ -11,7 +11,7 @@ a learn page. Order: one game per family first, then fill in.
 | Gin Rummy | rummy | 2 | ldx.gin-rummy | live (no learn page yet) |
 | Crazy Eights | shedding | 2-7 | ldx.wild-eights | live |
 | Hearts | trick-taking | 4 | ldx.hearts-trick | live |
-| Go Fish | collecting | 2-6 | | next |
+| Go Fish | collecting | 2-6 | ldx.rank-books | live |
 | Klondike | patience | 1 | | next |
 | Whist, Oh Hell, Spades, Euchre, Five Hundred | trick-taking | 3-7 | | planned |
 | Rummy, Rummy 500, Kalooki, Canasta | rummy | 2-6 | | planned |
