@@ -5,6 +5,7 @@
 import { ASSET_FORMAT } from '@ludidux/intake';
 import type { BundledGame, Learn } from '../types.js';
 import { crazyEights } from './crazy-eights.js';
+import { hearts } from './hearts.js';
 
 function cardGame(rulePack: string, title: string, learn: Learn): BundledGame {
   return {
@@ -18,4 +19,5 @@ function cardGame(rulePack: string, title: string, learn: Learn): BundledGame {
 /** Bundled card games by rule pack id. */
 export const cardGames: Record<string, BundledGame> = {
   'ldx.wild-eights': cardGame('ldx.wild-eights', 'Crazy Eights', crazyEights),
+  'ldx.hearts-trick': cardGame('ldx.hearts-trick', 'Hearts', hearts),
 };

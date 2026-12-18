@@ -2,6 +2,7 @@
 import chess, { chessSix } from './chess/pack.js';
 import eightRanks from './eight-ranks/pack.js';
 import ginRummy from './gin-rummy/pack.js';
+import heartsTrick from './hearts-trick/pack.js';
 import hundredFour from './hundred-four/pack.js';
 import nineCells, { misere as nineCellsMisere } from './nine-cells/pack.js';
 import seventeenPiles from './seventeen-piles/pack.js';
@@ -14,6 +15,7 @@ export const packs: Record<string, GamePack> = {
   'chess-six': chessSix,
   'eight-ranks': eightRanks,
   'gin-rummy': ginRummy,
+  'hearts-trick': heartsTrick,
   'hundred-four': hundredFour,
   'nine-cells': nineCells,
   'nine-cells-misere': nineCellsMisere,

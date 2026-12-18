@@ -10,7 +10,7 @@ a learn page. Order: one game per family first, then fill in.
 | Chess | board | 2 | ldx.chess, ldx.chess-six | live, drawn pieces and board |
 | Gin Rummy | rummy | 2 | ldx.gin-rummy | live (no learn page yet) |
 | Crazy Eights | shedding | 2-7 | ldx.wild-eights | live |
-| Hearts | trick-taking | 3-6 | | next |
+| Hearts | trick-taking | 4 | ldx.hearts-trick | live |
 | Go Fish | collecting | 2-6 | | next |
 | Klondike | patience | 1 | | next |
 | Whist, Oh Hell, Spades, Euchre, Five Hundred | trick-taking | 3-7 | | planned |
