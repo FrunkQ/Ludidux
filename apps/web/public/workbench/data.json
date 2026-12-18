@@ -21851,5 +21851,669 @@
    "claude-sonnet-5-5": 14.9569279,
    "claude-opus-5-5": 22.043543200000002
   }
+ },
+ "gaps": {
+  "generated": "2026-12-18T22:38:10.681Z",
+  "totals": {
+   "scripts": 67,
+   "gameLogic": 37,
+   "componentHandling": 30,
+   "gaps": 30,
+   "sentBack": 0
+  },
+  "groups": [
+   {
+    "helper": "none",
+    "count": 10,
+    "games": [
+     "hearts-trick",
+     "odd-queen",
+     "open-melds",
+     "rank-books",
+     "seven-columns",
+     "wild-eights"
+    ],
+    "entries": [
+     {
+      "source": "pack:hearts-trick",
+      "game": "hearts-trick",
+      "tier": "hand",
+      "block": "opener",
+      "note": {
+       "rule": "R3",
+       "kind": "component handling",
+       "does": "who holds the two of clubs",
+       "closest": "none",
+       "whyNot": "no helper finds who holds a card with given props"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:hearts-trick",
+      "game": "hearts-trick",
+      "tier": "hand",
+      "block": "twoOfClubs",
+      "note": {
+       "rule": "R3",
+       "kind": "component handling",
+       "does": "the two of clubs among all cards",
+       "closest": "none",
+       "whyNot": "no helper finds a component by its props"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:hearts-trick",
+      "game": "hearts-trick",
+      "tier": "hand",
+      "block": "points",
+      "note": {
+       "rule": "R7",
+       "kind": "component handling",
+       "does": "penalty points taken, with shooting the moon",
+       "closest": "none",
+       "whyNot": "scoring formula of this game"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:odd-queen",
+      "game": "odd-queen",
+      "tier": "hand",
+      "block": "holder",
+      "note": {
+       "rule": "R4",
+       "kind": "component handling",
+       "does": "finds which hand holds the odd queen",
+       "closest": "none",
+       "whyNot": "no helper finds who holds a card with given props"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:open-melds",
+      "game": "open-melds",
+      "tier": "hand",
+      "block": "drawFrom",
+      "note": {
+       "rule": "R3",
+       "kind": "component handling",
+       "does": "piles that can be drawn from (stock or discard, if not empty)",
+       "closest": "none",
+       "whyNot": "choosing among non-empty piles is not a helper"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:rank-books",
+      "game": "rank-books",
+      "tier": "hand",
+      "block": "asks",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "every ask open to a seat: another seat with cards, and a rank held",
+       "closest": "none",
+       "whyNot": "a two-part choice (a seat and a rank in hand) is not a helper"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:seven-columns",
+      "game": "seven-columns",
+      "tier": "hand",
+      "block": "moves",
+      "note": {
+       "rule": "R3",
+       "kind": "component handling",
+       "does": "every legal patience move: stock, waste, foundations up by suit, columns down in alternating colours",
+       "closest": "none",
+       "whyNot": "no helper for building columns or foundations by a sequence rule"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:wild-eights",
+      "game": "wild-eights",
+      "tier": "hand",
+      "block": "playable",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "cards in a hand that match the top of the pile by rank, the current suit, or an eight",
+       "closest": "none",
+       "whyNot": "no helper filters a hand by a match rule against the top of a pile"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:wild-eights",
+      "game": "wild-eights",
+      "tier": "hand",
+      "block": "turnOptions",
+      "note": {
+       "rule": "glue",
+       "kind": "component handling",
+       "does": "a matching card, or draw, or pass when the stock is empty",
+       "closest": "none",
+       "whyNot": "glue"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:wild-eights",
+      "game": "wild-eights",
+      "tier": "hand",
+      "block": "afterDraw",
+      "note": {
+       "rule": "glue",
+       "kind": "component handling",
+       "does": "a matching card, or pass",
+       "closest": "none",
+       "whyNot": "glue"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "cards.move",
+    "menu": {
+     "group": "Cards and decks",
+     "name": "Draw, deal, discard, take",
+     "built": true
+    },
+    "count": 6,
+    "games": [
+     "hearts-trick",
+     "open-melds",
+     "partner-tricks",
+     "seven-columns"
+    ],
+    "entries": [
+     {
+      "source": "pack:hearts-trick",
+      "game": "hearts-trick",
+      "tier": "hand",
+      "block": "handOf",
+      "note": {
+       "rule": "glue",
+       "kind": "component handling",
+       "does": "a seat's hand as a list for a choice",
+       "closest": "cards.move",
+       "whyNot": "cards(zone) gives the same as a block; kept from an earlier version"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:hearts-trick",
+      "game": "hearts-trick",
+      "tier": "hand",
+      "block": "cardsLeft",
+      "note": {
+       "rule": "R6",
+       "kind": "component handling",
+       "does": "cards left in all hands",
+       "closest": "cards.move",
+       "whyNot": "could be count(cards(z)) summed over seats"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:open-melds",
+      "game": "open-melds",
+      "tier": "hand",
+      "block": "layOff",
+      "note": {
+       "rule": "glue",
+       "kind": "component handling",
+       "does": "decodes a lay-off answer and moves the card to the top or bottom of the meld",
+       "closest": "cards.move",
+       "whyNot": "glue"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components"
+      ]
+     },
+     {
+      "source": "pack:partner-tricks",
+      "game": "partner-tricks",
+      "tier": "hand",
+      "block": "lastDealt",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "the dealer's last dealt card (turned up for trumps)",
+       "closest": "cards.move",
+       "whyNot": "no helper names the last card dealt to a seat"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:seven-columns",
+      "game": "seven-columns",
+      "tier": "hand",
+      "block": "won",
+      "note": {
+       "rule": "R6",
+       "kind": "component handling",
+       "does": "all four foundations hold 13 cards",
+       "closest": "cards.move",
+       "whyNot": "could be count(cards(z)) blocks; kept short as script"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:seven-columns",
+      "game": "seven-columns",
+      "tier": "hand",
+      "block": "home",
+      "note": {
+       "rule": "R6",
+       "kind": "component handling",
+       "does": "cards on the foundations (the score)",
+       "closest": "cards.move",
+       "whyNot": "could be count(cards(z)) blocks summed; kept short as script"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "rummy",
+    "menu": {
+     "group": "Cards and decks",
+     "name": "Rummy melds",
+     "built": true
+    },
+    "count": 4,
+    "games": [
+     "odd-queen",
+     "open-melds",
+     "rank-books"
+    ],
+    "entries": [
+     {
+      "source": "pack:odd-queen",
+      "game": "odd-queen",
+      "tier": "hand",
+      "block": "pairs",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "lays down every pair of matching rank in a hand",
+       "closest": "rummy",
+       "whyNot": "rummy finds playing-card melds for deadwood; finding and laying down pairs from a hand is missing"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components",
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:open-melds",
+      "game": "open-melds",
+      "tier": "hand",
+      "block": "meldOptions",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "melds a seat can lay, and cards it can lay off at either end of a meld on the table",
+       "closest": "rummy",
+       "whyNot": "rummy finds melds in a hand; laying off onto melds in zones at the low or high end is missing"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:open-melds",
+      "game": "open-melds",
+      "tier": "hand",
+      "block": "layMeld",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "moves a chosen meld into the first empty meld zone, in rank order",
+       "closest": "rummy",
+       "whyNot": "no helper lays a meld out on the table"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components",
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:rank-books",
+      "game": "rank-books",
+      "tier": "hand",
+      "block": "fullRanks",
+      "note": {
+       "rule": "R3",
+       "kind": "component handling",
+       "does": "ranks of which a seat holds all four",
+       "closest": "rummy",
+       "whyNot": "rummy is shaped for deadwood; collecting sets (books) from a hand is missing"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "deck-order",
+    "menu": {
+     "group": "Cards and decks",
+     "name": "Put a card anywhere in a deck",
+     "built": false
+    },
+    "count": 3,
+    "games": [
+     "odd-queen",
+     "open-melds",
+     "seven-columns"
+    ],
+    "entries": [
+     {
+      "source": "pack:odd-queen",
+      "game": "odd-queen",
+      "tier": "hand",
+      "block": "takeNth",
+      "note": {
+       "rule": "R3",
+       "kind": "component handling",
+       "does": "takes the n-th card of another hand, unseen, into own hand",
+       "closest": "deck-order",
+       "whyNot": "move takes only the top or bottom; taking a hidden card by position is missing"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components",
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:open-melds",
+      "game": "open-melds",
+      "tier": "hand",
+      "block": "restock",
+      "note": {
+       "rule": "R5",
+       "kind": "component handling",
+       "does": "turns the discard pile, all but its top card, over into the stock, not shuffled",
+       "closest": "deck-order",
+       "whyNot": "what happens when the deck runs out (turn the discards over, keep the top) is missing"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components",
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:seven-columns",
+      "game": "seven-columns",
+      "tier": "hand",
+      "block": "apply",
+      "note": {
+       "rule": "R3",
+       "kind": "component handling",
+       "does": "carries out a move code, moving a run of cards from a position in a column",
+       "closest": "deck-order",
+       "whyNot": "moving a run of cards from the middle of a pile is missing"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components",
+       "reads where components are"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "counters",
+    "menu": {
+     "group": "Counters, tokens and tracks",
+     "name": "Scores and counts",
+     "built": true
+    },
+    "count": 2,
+    "games": [
+     "open-melds",
+     "wild-eights"
+    ],
+    "entries": [
+     {
+      "source": "pack:open-melds",
+      "game": "open-melds",
+      "tier": "hand",
+      "block": "handValue",
+      "note": {
+       "rule": "R6",
+       "kind": "component handling",
+       "does": "card points left in a hand",
+       "closest": "counters",
+       "whyNot": "card values by rank need a table"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:wild-eights",
+      "game": "wild-eights",
+      "tier": "hand",
+      "block": "penalty",
+      "note": {
+       "rule": "R4",
+       "kind": "component handling",
+       "does": "penalty points in a hand",
+       "closest": "counters",
+       "whyNot": "card values by rank need a table; sum(map(cards(hand), ...)) cannot look one up"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "tricks",
+    "menu": {
+     "group": "Cards and decks",
+     "name": "Trick taking",
+     "built": true
+    },
+    "count": 2,
+    "games": [
+     "hearts-trick"
+    ],
+    "entries": [
+     {
+      "source": "pack:hearts-trick",
+      "game": "hearts-trick",
+      "tier": "hand",
+      "block": "legal",
+      "note": {
+       "rule": "R4",
+       "kind": "component handling",
+       "does": "cards a seat may play: follow suit, hearts not led until broken, no points on the first trick",
+       "closest": "tricks",
+       "whyNot": "tricks.legal knows follow suit and an unbroken suit, but not the first-trick rule"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:hearts-trick",
+      "game": "hearts-trick",
+      "tier": "hand",
+      "block": "trickWinner",
+      "note": {
+       "rule": "R6",
+       "kind": "component handling",
+       "does": "the highest card of the suit led wins",
+       "closest": "tricks",
+       "whyNot": "tricks.trickWinner with no trump does this; written before the helper existed"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "deck-setup",
+    "menu": {
+     "group": "Cards and decks",
+     "name": "Build the starting decks",
+     "built": false
+    },
+    "count": 1,
+    "games": [
+     "seventy-two-tiles"
+    ],
+    "entries": [
+     {
+      "source": "pack:seventy-two-tiles",
+      "game": "seventy-two-tiles",
+      "tier": "hand",
+      "block": "dealFollowers",
+      "note": {
+       "rule": "R1",
+       "kind": "component handling",
+       "does": "gives each seat the followers of its colour",
+       "closest": "deck-setup",
+       "whyNot": "dealing components to seats by an owner prop is missing"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components",
+       "reads where components are"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "hand",
+    "menu": {
+     "group": "Cards and decks",
+     "name": "Hand limits and passing",
+     "built": false
+    },
+    "count": 1,
+    "games": [
+     "open-melds"
+    ],
+    "entries": [
+     {
+      "source": "pack:open-melds",
+      "game": "open-melds",
+      "tier": "hand",
+      "block": "discards",
+      "note": {
+       "rule": "R3",
+       "kind": "component handling",
+       "does": "any card but the one just taken from the discard pile",
+       "closest": "hand",
+       "whyNot": "\"not the card just taken\" is a rule of this game"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "tiles",
+    "menu": {
+     "group": "Tiles",
+     "name": "Place tiles by matching edges",
+     "built": true
+    },
+    "count": 1,
+    "games": [
+     "seventy-two-tiles"
+    ],
+    "entries": [
+     {
+      "source": "pack:seventy-two-tiles",
+      "game": "seventy-two-tiles",
+      "tier": "hand",
+      "block": "scoreCompleted",
+      "note": {
+       "rule": "R4",
+       "kind": "component handling",
+       "does": "scores roads, walled areas and cloisters the new tile finished, and sends followers home",
+       "closest": "tiles",
+       "whyNot": "scoring by majority of followers in a region is missing"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components",
+       "reads where components are",
+       "calls a Kit helper"
+      ]
+     }
+    ]
+   }
+  ]
  }
 }

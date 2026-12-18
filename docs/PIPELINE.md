@@ -46,3 +46,21 @@ Low-confidence or unsettled questions stay open for a person. Rules (Alex, 16 De
 
 The workbench's Ambiguity board also offers the person route: "Search the web" and
 "Search the BGG rules forums" open an ordinary results page in the browser.
+
+## Script notes, the helper check and gap reports
+
+Every script block in a candidate pack needs a note (rule, kind, what it does, the
+closest helper on the menu, why it did not fit); the Kit lint refuses one without.
+After the referee passes, the checker audits each script block from its code and a
+few playouts and writes `runs/<id>/scripts.json`.
+
+`--helper-check jev|<claude model>|fake|fake-yes` adds the double check: for each
+component-handling block, the judge sees only the helper menu and that block and
+answers yes (which helper), no, or I don't know. A yes sends the pack back for one
+round to use the helper (if that round fails, the last passing pack is kept); no and
+I don't know go on the gap list. Jev answers through OpenRouter's Choice endpoint
+(`OPENROUTER_API_KEY`) and its reported cost goes in the ledger. Off by default.
+
+`npx tsx packages/workbench/src/gaps.ts --packs` prints the gap report (our own packs'
+notes plus every run's `scripts.json`), grouped and counted per helper; `--json file`
+saves it. `publish.ts` puts it on the workbench's Helper gaps view.

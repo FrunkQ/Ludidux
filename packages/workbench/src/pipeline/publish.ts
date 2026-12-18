@@ -9,10 +9,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Run } from '../formats.js';
 import { Ledger } from './model.js';
+import { packs } from '../../../../packs/registry.js';
+import { gapReport, type GapReport } from '../gaps.js';
+import { auditScripts } from '../scripts.js';
+import type { CheckedScript } from './helper-check.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const dataFile = join(root, 'apps/web/public/workbench/data.json');
-const data = JSON.parse(readFileSync(dataFile, 'utf8')) as { runs: Run[]; spend?: unknown };
+const data = JSON.parse(readFileSync(dataFile, 'utf8')) as { runs: Run[]; spend?: unknown; gaps?: GapReport };
 const dry = process.argv.includes('--include-dry-runs');
 const failedToo = process.argv.includes('--include-failed');
 const dir = join(root, 'runs');
@@ -32,8 +36,17 @@ const ledger = new Ledger(join(dir, 'ledger.jsonl'), 100);
 const byModel: Record<string, number> = {};
 for (const e of ledger.entries()) byModel[e.model] = (byModel[e.model] ?? 0) + e.usd;
 data.spend = { usd: Number(ledger.spent().toFixed(4)), cap: 100, byModel };
+// Helper gaps: our own packs' script notes as the baseline, plus every published run's script blocks.
+const gapSources: { source: string; game: string; tier: string; scripts: CheckedScript[] }[] = Object.entries(packs).map(([name, pack]) => ({ source: `pack:${name}`, game: name, tier: 'hand', scripts: auditScripts(pack, { games: 5 }) }));
+for (const r of found) {
+  const f = join(dir, r.id, 'scripts.json');
+  if (!existsSync(f)) continue;
+  const s = JSON.parse(readFileSync(f, 'utf8')) as { scripts: CheckedScript[] };
+  gapSources.push({ source: r.id, game: r.game ?? '?', tier: r.tier, scripts: s.scripts });
+}
+data.gaps = hideFileNames(gapReport(gapSources)) as GapReport;
 writeFileSync(dataFile, JSON.stringify(data, null, 1));
-console.log(`${found.length} pipeline runs added; spend $${ledger.spent().toFixed(4)}`);
+console.log(`${found.length} pipeline runs added; ${data.gaps.totals.gaps} helper gaps listed; spend $${ledger.spent().toFixed(4)}`);
 
 // Rulebook file names become a placeholder; web links are left as they are.
 function hideFileNames(v: unknown): unknown {

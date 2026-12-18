@@ -23,6 +23,9 @@ import type { GamePack } from '@ludidux/core';
 import type { AnswerKey, GateResult, JobRecord, Run, Stage, StageName } from '../formats.js';
 import type { ContextPack } from './context.js';
 import { fenced, namedBlocks, type Attachment, type Ledger, type ModelClient, type ModelRequest } from './model.js';
+import type { ScriptAudit } from '../scripts.js';
+import { doubleCheck, helperRepairPrompt, type CheckedScript, type HelperJudge } from './helper-check.js';
+import { isGap } from '../gaps.js';
 
 export interface PipelineOptions {
   root: string;
@@ -56,13 +59,20 @@ export interface PipelineOptions {
    * of the approved sheet and the answer key's rulings. Measures stay the same.
    */
   unaided?: boolean;
+  /**
+   * Double check for component-handling script (helper menu + that block only): a yes sends the
+   * pack back once to use the helper; no or "I don't know" goes on the gap list. Left out: the
+   * blocks are still audited and listed, with no model asked.
+   */
+  helperJudge?: HelperJudge;
   log?: (line: string) => void;
 }
 
 const SYSTEM = `You turn board game rulebooks into Ludidux rule packs.
 Ludidux is a TypeScript engine; a rule pack is one definePack({...}) call built with the Kit.
 Rule packs hold raw rules only: neutral ids (slots such as card-7 or a-c3), integer props, and references to rulebook sections such as "Setup ¶2". Never copy the game's title, card names, printed text, flavour or art, and never quote the rulebook; describe rules in your own words.
-Below is the reference material: the encoding guide, the Kit's source and example packs with their tests. Follow their patterns exactly.`;
+Below is the reference material: first the helper menu (choose helpers from it before reading any code), then the encoding guide, the Kit's source and example packs with their tests. Follow their patterns exactly.
+Prefer a helper. If you write a script block, give it a note in scriptNotes saying which rule it serves, whether it is game logic or component handling, the closest helper and why it did not fit. "none" (no helper fits) and "unknown" (I don't know which helper fits) are always acceptable answers; never invent a helper.`;
 
 function sh(cmd: string, args: string[], cwd: string, timeoutMs: number): Promise<{ code: number; out: string }> {
   return new Promise((res) => {
@@ -264,7 +274,7 @@ ${rulings}Approved component sheet: ${JSON.stringify(sheet)}`, 64000);
 
     // 5 encode
     const s5 = stage('encode');
-    const r5 = await ask('encode', 'builder', `Stage 5, encode. Write pack.ts: one \`export default definePack({...})\` built with '@ludidux/kit', like the example packs. Tag every block with R('Rn', ...) for the spec rule it implements, and give every rule a ref. Use the approved component sheet exactly (zone names, slots, counts, props, counters).
+    const r5 = await ask('encode', 'builder', `Stage 5, encode. Write pack.ts: one \`export default definePack({...})\` built with '@ludidux/kit', like the example packs. Tag every block with R('Rn', ...) for the spec rule it implements, and give every rule a ref. Prefer helpers from the menu; give every script block you write a scriptNotes entry (see the helper menu's last section). Use the approved component sheet exactly (zone names, slots, counts, props, counters).
 The pack must pass these scenario tests:
 \`\`\`ts rules.test.ts
 ${tests}
@@ -282,6 +292,9 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
     // 6 referee + repair
     const s6 = stage('referee');
     const rounds = o.repairRounds ?? 4;
+    let scripts: ScriptAudit[] = [];
+    let checked: CheckedScript[] | undefined;
+    let passing: string | undefined; // the last pack that passed every gate (kept if a helper rewrite fails)
     writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../tsconfig.json', include: ['candidate/**/*.ts'] }));
     writeFileSync(join(dir, 'vitest.config.mjs'), `export default { test: { root: ${JSON.stringify(o.root)}, testTimeout: 120000, include: [${JSON.stringify(cand.replace(/\\/g, '/') + '/tests/**/*.test.ts')}] } };\n`);
     const tsc = join(o.root, 'node_modules', 'typescript', 'bin', 'tsc');
@@ -300,7 +313,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
       metrics.testsFailed = failed;
       if (v.code !== 0) failures.push(`Scenario tests:\n${clip(v.out.replace(/\x1b\[[0-9;]*m/g, '').trim(), 6000)}`);
       const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), String(o.refereeGames ?? 200)], o.root, 600_000);
-      let check: { loaded?: boolean; error?: string; lint?: string[]; referee?: { seats: number; failures: number; first: unknown; rulesNeverFired: string[] }[] } = {};
+      let check: { loaded?: boolean; error?: string; lint?: string[]; scripts?: ScriptAudit[]; referee?: { seats: number; failures: number; first: unknown; rulesNeverFired: string[] }[] } = {};
       try {
         check = JSON.parse(c.out.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '{}');
       } catch {
@@ -319,13 +332,48 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
       metrics.rulesUntagged = untagged.length;
       if (untagged.length) failures.push(`Rules not linked to any block: ${untagged.join(', ')}. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block.`);
       const pass = failures.length === 0;
+      scripts = check.scripts ?? [];
+      metrics.scripts = scripts.length;
+      metrics.componentScripts = scripts.filter((x) => x.kind === 'component handling').length;
       // A finding's first line is often a header ("Scenario tests:"): show it with the first real line.
       const headline = (f: string) => { const l = f.split('\n').map((x) => x.trim()).filter(Boolean); return l[0]?.endsWith(':') && l[1] ? `${l[0]} ${l[1]}` : (l[0] ?? ''); };
       s6.gates.push({ gate: `round-${round}`, pass, metrics, findings: failures.map(headline) } as GateResult);
       log(`referee round ${round}: ${pass ? 'PASS' : failures.map(headline).join('; ')}`);
       save();
+      if (pass) passing = packTs;
+      // Once the pack passes: ask about its component-handling script (once per run). A yes sends it back to use the helper.
+      if (pass && o.helperJudge && !checked && scripts.some((x) => x.kind === 'component handling')) {
+        checked = await doubleCheck(scripts, o.helperJudge);
+        const yes = checked.filter((c) => c.verdict?.answer === 'yes');
+        log(`helper check (${o.helperJudge.model}): ${checked.filter((c) => c.verdict).map((c) => `${c.name} ${c.verdict!.answer}${c.verdict!.helper ? ` ${c.verdict!.helper}` : ''}`).join(', ')}`);
+        if (yes.length && round < rounds) {
+          const rh = await ask('referee', 'helper', `${helperRepairPrompt(yes)}
+
+Current pack.ts:
+\`\`\`ts pack.ts
+${packTs}
+\`\`\`
+Spec:
+${spec}
+${rulings}
+Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, 96000, round + 1);
+          s6.jobs.push(rh.job);
+          const nb = namedBlocks(rh.text);
+          if (nb['pack.ts']) {
+            packTs = nb['pack.ts'];
+            writeFileSync(join(cand, 'pack.ts'), packTs);
+            continue;
+          }
+        }
+      }
       if (pass || round >= rounds) {
-        s6.status = pass ? 'pass' : 'fail';
+        // A helper rewrite that never passed again: go back to the last pack that did.
+        if (!pass && passing) {
+          packTs = passing;
+          writeFileSync(join(cand, 'pack.ts'), packTs);
+          log('helper rewrite did not pass; kept the last passing pack');
+        }
+        s6.status = pass || passing ? 'pass' : 'fail';
         break;
       }
       const rr = await ask('referee', 'repair', `Repair round ${round + 1}. The pack failed these checks:
@@ -351,6 +399,12 @@ Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts p
       writeFileSync(join(cand, 'pack.ts'), packTs);
       writeFileSync(join(cand, 'tests', 'rules.test.ts'), tests);
     }
+
+    // Script blocks and the gap list for this run (packages/workbench/src/gaps.ts collects them across runs).
+    const final = (checked ?? scripts).map((c) => ({ ...c, verdict: (checked ?? []).find((x) => x.name === c.name && x.code === c.code)?.verdict }));
+    writeFileSync(join(dir, 'scripts.json'), JSON.stringify({ game: o.gold?.name, tier: o.tier, scripts: final }, null, 1));
+    s6.gates.push({ gate: 'script-notes', pass: true, metrics: { scripts: final.length, componentHandling: final.filter((c) => c.kind === 'component handling').length, labelDisagrees: final.filter((c) => !c.labelAgrees).length, sentBack: (checked ?? []).filter((c) => c.verdict?.answer === 'yes').length, gaps: final.filter(isGap).length }, findings: final.filter(isGap).map((c) => `gap: ${c.name} (${c.note?.closest ?? 'no note'}): ${c.note?.does ?? ''}`) } as GateResult);
+    save();
 
     // Measures (never shown to the model): fidelity against the gold pack, held-back scenarios.
     if (o.gold) {

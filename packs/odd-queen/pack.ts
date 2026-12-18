@@ -90,4 +90,9 @@ export default definePack({
   counters: [{ name: 'turns', min: 0, max: MAX_TURNS }],
   flow,
   hooks,
+  scriptNotes: {
+    pairs: { rule: 'R2', kind: 'component handling', does: 'lays down every pair of matching rank in a hand', closest: 'rummy', whyNot: 'rummy finds playing-card melds for deadwood; finding and laying down pairs from a hand is missing' },
+    takeNth: { rule: 'R3', kind: 'component handling', does: 'takes the n-th card of another hand, unseen, into own hand', closest: 'deck-order', whyNot: 'move takes only the top or bottom; taking a hidden card by position is missing' },
+    holder: { rule: 'R4', kind: 'component handling', does: 'finds which hand holds the odd queen', closest: 'none', whyNot: 'no helper finds who holds a card with given props' },
+  },
 });

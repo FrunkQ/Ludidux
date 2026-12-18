@@ -281,5 +281,12 @@ export default definePack({
   flow,
   scoreCounter: 'score',
   hooks,
+  scriptNotes: {
+    placements: { rule: 'glue', kind: 'game logic', does: 'one-line call to tiles.placements', closest: 'tiles', whyNot: 'glue' },
+    claimable: { rule: 'R3', kind: 'game logic', does: 'features of the new tile a follower may stand on: areas nobody holds yet', closest: 'tiles', whyNot: 'tiles finds regions but not who holds them (regions and claims are missing)' },
+    scoreCompleted: { rule: 'R4', kind: 'component handling', does: 'scores roads, walled areas and cloisters the new tile finished, and sends followers home', closest: 'tiles', whyNot: 'scoring by majority of followers in a region is missing' },
+    finalScoring: { rule: 'R8', kind: 'game logic', does: 'end of game scoring for unfinished areas and fields', closest: 'tiles', whyNot: 'scoring by majority of followers in a region is missing' },
+    dealFollowers: { rule: 'R1', kind: 'component handling', does: 'gives each seat the followers of its colour', closest: 'deck-setup', whyNot: 'dealing components to seats by an owner prop is missing' },
+  },
 });
 

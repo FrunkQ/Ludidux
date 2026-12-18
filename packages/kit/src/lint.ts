@@ -3,6 +3,7 @@
 
 import { walkBlocks, type Block } from '@ludidux/graph';
 import { portCount, shapeOf, type ComponentDef, type GamePack } from '@ludidux/core';
+import { helperOf, noteProblems } from './scripts.js';
 
 export interface LintIssue {
   level: 'error' | 'warn';
@@ -126,6 +127,14 @@ export function lintPack(pack: GamePack): LintIssue[] {
   if (endGames === 0) err('no-end', 'the flow has no endGame block: the game can never finish');
   for (const id of ruleIds) if (!usedRules.has(id)) warn('rule-not-encoded', `rule ${id} is listed but no block implements it`);
   for (const h of hooks) if (!usedHooks.has(h)) warn('script-unused', `script block "${h}" is never used`);
+  // Every script block the pack writes itself carries a note: which rule, what kind of code, the
+  // closest helper on the menu and why it did not fit (docs/ENCODING.md, "Script blocks need a reason").
+  const notes = pack.scriptNotes ?? {};
+  for (const [h, fn] of Object.entries(pack.hooks ?? {})) {
+    if (helperOf(fn)) continue;
+    for (const p of noteProblems(notes[h], ruleIds)) err('script-note', `script block "${h}" ${p.startsWith('has no') ? p : `: ${p}`}`);
+  }
+  for (const h of Object.keys(notes)) if (!hooks.has(h)) warn('script-note-unused', `scriptNotes has "${h}", which is not a script block`);
 
   for (const c of pack.components) {
     const z = zones.get(c.zone ?? 'box');

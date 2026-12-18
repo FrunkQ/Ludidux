@@ -280,6 +280,20 @@ export default definePack({
   // Greedy-bot estimate: lower best deadwood is better.
   evaluate: neg(scriptValue<number>('bestDeadwood', $<Seat>('seat'))),
   hooks: { ...hooks, firstOptions },
+  scriptNotes: {
+    discardOptions: { rule: 'glue', kind: 'game logic', does: 'discards, or knock when rummy.minDeadwood allows', closest: 'rummy', whyNot: 'glue' },
+    wallOptions: { rule: 'glue', kind: 'game logic', does: 'pass, or knock with the upcard when rummy.minDeadwood allows', closest: 'rummy', whyNot: 'glue' },
+    knockDiscards: { rule: 'glue', kind: 'game logic', does: 'discards that keep the hand at the knock limit (rummy.knockDiscards)', closest: 'rummy', whyNot: 'glue' },
+    knockMelds: { rule: 'glue', kind: 'game logic', does: 'melds the knocker may lay (rummy.legalMelds)', closest: 'rummy', whyNot: 'glue' },
+    layoffOptions: { rule: 'glue', kind: 'game logic', does: 'cards the other player may lay off (rummy.layoffs)', closest: 'rummy', whyNot: 'glue' },
+    ownMelds: { rule: 'glue', kind: 'game logic', does: 'melds the other player may lay (rummy.legalMelds)', closest: 'rummy', whyNot: 'glue' },
+    deadwood: { rule: 'glue', kind: 'game logic', does: 'card points left in a hand (rummy.total)', closest: 'rummy', whyNot: 'glue' },
+    bestDeadwood: { rule: 'glue', kind: 'game logic', does: 'best deadwood now, for the greedy bot (rummy.minDeadwood)', closest: 'rummy', whyNot: 'glue' },
+    slot: { rule: 'glue', kind: 'game logic', does: 'a card\'s slot, so the previous upcard can be kept in a var without leaking (pitfall 9)', closest: 'none', whyNot: 'glue' },
+    append: { rule: 'glue', kind: 'game logic', does: 'appends an item to a list var', closest: 'flow', whyNot: 'no block appends to a list var (tricks.appendHook does the same)' },
+    knockerPoints: { rule: 'R10', kind: 'game logic', does: 'points to the knocker: difference, gin bonus, undercut', closest: 'rummy', whyNot: 'scoring formula of this game' },
+    firstOptions: { rule: 'R3', kind: 'game logic', does: 'first upcard: take or pass, or the stock once both passed', closest: 'none', whyNot: 'an option list that depends on a counter is a rule of this game' },
+  },
 });
 
 export { KNOCK, GIN_BONUS, UNDERCUT_BONUS };

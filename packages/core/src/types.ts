@@ -180,9 +180,30 @@ export interface HookApi {
 export type StmtHook = (api: HookApi, ...args: Json[]) => Stmt | Stmt[] | null;
 export type ExprHook = (api: HookApi, ...args: Json[]) => Json;
 
+/**
+ * Why a script block exists: the rule it serves, what kind of code it is, the
+ * closest helper on the helper menu and why that did not fit. Every script
+ * block a pack writes itself needs one (helpers' own script blocks do not).
+ * The engine ignores notes; the pack checker reads them for the gap report.
+ */
+export interface ScriptNote {
+  /** The rule id it implements, or 'glue' for a few lines that only join helpers. */
+  rule: string;
+  /** Game logic is always fine. Component handling (moving, shuffling, dealing, placing, finding or counting components) should have been a helper. */
+  kind: 'game logic' | 'component handling';
+  /** What it does, in plain words. */
+  does: string;
+  /** The closest helper-menu row id, 'none' (no helper fits) or 'unknown' (not sure which fits). */
+  closest: string;
+  /** Why that helper did not fit: missing, too narrow, would need a change. 'glue' for glue. */
+  whyNot: string;
+}
+
 export interface GamePack extends PackGraph {
   /** Script blocks (tier-3 hooks), by name. The only free code in a pack. */
   hooks?: Record<string, StmtHook | ExprHook>;
+  /** A note per script block the pack writes itself, keyed by hook name. */
+  scriptNotes?: Record<string, ScriptNote>;
 }
 
 // ---------------------------------------------------------------- blocks

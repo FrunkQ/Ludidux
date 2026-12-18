@@ -6,6 +6,7 @@
 // A pack keeps the trick in a public row zone and the seats in play order in a
 // var, then asks `winner` once the trick is full.
 
+import { helperHooks } from '../scripts.js';
 import type { Json } from '@ludidux/graph';
 import type { HookApi, Stmt } from '@ludidux/core';
 import { $, adjust, chooseOption, clockwise, eachSeat, let_, lit, move, moveAll, prompt, scriptValue, seq, setVar, v, zone, type Comp, type E, type List, type Seat } from '../builders.js';
@@ -104,5 +105,5 @@ export namespace tricks {
     );
   }
   /** Script block for `playTrick`: append an item to a list. */
-  export const appendHook = (_api: HookApi, l: Json, item: Json): Json => [...((l as Json[]) ?? []), item];
+  export const appendHook = helperHooks('tricks', { appendHook: (_api: HookApi, l: Json, item: Json): Json => [...((l as Json[]) ?? []), item] }).appendHook;
 }

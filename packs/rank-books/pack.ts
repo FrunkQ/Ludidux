@@ -112,4 +112,10 @@ export default definePack({
   scoreCounter: 'books',
   evaluate: counter('books', $<Seat>('seat')),
   hooks,
+  scriptNotes: {
+    asks: { rule: 'R2', kind: 'component handling', does: 'every ask open to a seat: another seat with cards, and a rank held', closest: 'none', whyNot: 'a two-part choice (a seat and a rank in hand) is not a helper' },
+    targetOf: { rule: 'glue', kind: 'game logic', does: 'splits the asked seat from an ask code', closest: 'flow', whyNot: 'a prompt offers one option list, so a two-part choice is packed into a code' },
+    askedRank: { rule: 'glue', kind: 'game logic', does: 'splits the asked rank from an ask code', closest: 'flow', whyNot: 'a prompt offers one option list, so a two-part choice is packed into a code' },
+    fullRanks: { rule: 'R3', kind: 'component handling', does: 'ranks of which a seat holds all four', closest: 'rummy', whyNot: 'rummy is shaped for deadwood; collecting sets (books) from a hand is missing' },
+  },
 });

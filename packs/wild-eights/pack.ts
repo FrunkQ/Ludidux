@@ -122,4 +122,12 @@ export default definePack({
   // Greedy-bot estimate: fewer penalty points in hand is better.
   evaluate: neg(scriptValue<number>('penalty', $<Seat>('seat'))),
   hooks,
+  scriptNotes: {
+    playable: { rule: 'R2', kind: 'component handling', does: 'cards in a hand that match the top of the pile by rank, the current suit, or an eight', closest: 'none', whyNot: 'no helper filters a hand by a match rule against the top of a pile' },
+    turnOptions: { rule: 'glue', kind: 'component handling', does: 'a matching card, or draw, or pass when the stock is empty', closest: 'none', whyNot: 'glue' },
+    afterDraw: { rule: 'glue', kind: 'component handling', does: 'a matching card, or pass', closest: 'none', whyNot: 'glue' },
+    suitOf: { rule: 'glue', kind: 'game logic', does: 'a card\'s suit letter', closest: 'none', whyNot: 'glue' },
+    isEight: { rule: 'glue', kind: 'game logic', does: 'is this card an eight (1 or 0)', closest: 'none', whyNot: 'glue' },
+    penalty: { rule: 'R4', kind: 'component handling', does: 'penalty points in a hand', closest: 'counters', whyNot: 'card values by rank need a table; sum(map(cards(hand), ...)) cannot look one up' },
+  },
 });

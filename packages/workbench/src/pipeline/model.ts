@@ -108,6 +108,14 @@ export class Ledger {
     }
   }
 
+  /** A call priced by its provider (Jev on OpenRouter reports its own cost): written as it is. */
+  charge(run: string, job: string, model: string, usd: number, inTokens = 0): LedgerEntry {
+    const e: LedgerEntry = { at: new Date().toISOString(), run, job, model, tokens: { in: inTokens, out: 0, cacheRead: 0, cacheWrite: 0 }, usd };
+    mkdirSync(dirname(this.path), { recursive: true });
+    appendFileSync(this.path, JSON.stringify(e) + '\n');
+    return e;
+  }
+
   record(run: string, req: ModelRequest, reply: ModelReply): LedgerEntry {
     const e: LedgerEntry = { at: new Date().toISOString(), run, job: req.job, model: reply.model, tokens: reply.tokens, usd: costOf(reply.model, reply.tokens) };
     mkdirSync(dirname(this.path), { recursive: true });

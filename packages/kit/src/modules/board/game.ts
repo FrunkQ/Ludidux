@@ -12,6 +12,7 @@ import type { Json } from '@ludidux/graph';
 import type { ExprHook, HookApi, Stmt, StmtHook, VarDef } from '@ludidux/core';
 import { $, chooseOption, endGame, list, prompt, scriptValue, script, seats, seq, v, when, type E, type List, type Num, type Bool, type Seat } from '../../builders.js';
 import { FILES } from './spaces.js';
+import { helperHooks } from '../../scripts.js';
 import { rules, type Def, type Piece, type Position, type Rules } from './pieces.js';
 
 // ------------------------------------------------------------------ in a game
@@ -144,7 +145,7 @@ export function define(def: Def): Bound {
       { name: V.quiet, initial: 0 },
       { name: V.history, initial: [] },
     ],
-    hooks,
+    hooks: helperHooks('board.game', hooks),
     read,
     setup: () => seq(script(`${P}Setup`), script(`${P}Note`)),
     turn: (seat, opts = {}) => {

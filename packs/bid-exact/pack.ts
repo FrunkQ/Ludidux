@@ -92,4 +92,10 @@ export default definePack({
   scoreCounter: 'score',
   evaluate: counter('score', $<Seat>('seat')),
   hooks,
+  scriptNotes: {
+    legal: { rule: 'glue', kind: 'game logic', does: 'one-line call to tricks.legal for playTrick', closest: 'tricks', whyNot: 'glue' },
+    trickWinner: { rule: 'glue', kind: 'game logic', does: 'one-line call to tricks.trickWinner for playTrick', closest: 'tricks', whyNot: 'glue' },
+    suitOf: { rule: 'glue', kind: 'game logic', does: 'reads a card\'s suit by id', closest: 'none', whyNot: 'glue' },
+    bids: { rule: 'R3', kind: 'game logic', does: 'bids open to a seat; the dealer may not make the total equal the hand size', closest: 'none', whyNot: 'a bidding rule of this game' },
+  },
 });

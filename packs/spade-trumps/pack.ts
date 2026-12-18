@@ -82,4 +82,10 @@ export default definePack({
   scoreCounter: 'score',
   evaluate: counter('tricks', $<Seat>('seat')),
   hooks,
+  scriptNotes: {
+    legal: { rule: 'glue', kind: 'game logic', does: 'one-line call to tricks.legal for playTrick', closest: 'tricks', whyNot: 'glue' },
+    trickWinner: { rule: 'glue', kind: 'game logic', does: 'one-line call to tricks.trickWinner for playTrick', closest: 'tricks', whyNot: 'glue' },
+    isSpade: { rule: 'glue', kind: 'game logic', does: 'is this card a spade (1 or 0)', closest: 'none', whyNot: 'glue' },
+    side: { rule: 'R4', kind: 'game logic', does: 'a partnership\'s score from its two bids and tricks', closest: 'none', whyNot: 'scoring formula of this game' },
+  },
 });

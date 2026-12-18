@@ -48,7 +48,8 @@ export class Runtime {
   readonly options: Required<Omit<RuntimeOptions, 'ruling'>> & { ruling?: Ruling };
 
   constructor(pack: GamePack, options: RuntimeOptions = {}) {
-    const { hooks, ...graph } = pack;
+    // Script notes explain code for the pack checker; they are not part of the game, so not of its hash.
+    const { hooks, scriptNotes: _notes, ...graph } = pack;
     this.graph = JSON.parse(JSON.stringify(graph)) as PackGraph;
     this.hooks = hooks ?? {};
     this.options = {

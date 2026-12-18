@@ -8,6 +8,10 @@
 // --games N (referee games per seat count, default 200), --cap USD (default 100, Alex 18 Dec),
 // --ledger path (default runs/ledger.jsonl), --searches N (web searches per run to settle
 // ambiguities, default 10, $0.01 each plus result tokens), --no-settle. Spending is refused once the cap could be passed.
+// --helper-check jev|fake|<claude model id>: double check each component-handling script block against
+// the helper menu (jev = typesafe/jev-1.14 through OPENROUTER_API_KEY; fake = free, always "I don't know";
+// fake-yes = free, always yes, to dry-run the send-back round).
+// Off by default: the blocks are still audited and written to runs/<id>/scripts.json.
 
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -17,6 +21,7 @@ import type { AnswerKey } from '../formats.js';
 import { buildContextPack } from './context.js';
 import { AnthropicModel, FakeModel, Ledger, pdfPages, type Attachment, type ModelClient } from './model.js';
 import { componentSheet, runPipeline } from './pipeline.js';
+import { ClientJudge, FakeJudge, JevJudge, type HelperJudge } from './helper-check.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const argv = process.argv.slice(2);
@@ -71,6 +76,8 @@ if (fake) {
 }
 
 const ledger = new Ledger(resolve(root, opt('ledger', 'runs/ledger.jsonl')!), Number(opt('cap', '100')));
+const hc = opt('helper-check');
+const helperJudge: HelperJudge | undefined = !hc ? undefined : hc === 'fake' ? new FakeJudge() : hc === 'fake-yes' ? new FakeJudge(() => ({ answer: 'yes', helper: 'cards.move', how: 'dry run of the send-back path' })) : hc === 'jev' || hc.startsWith('typesafe/') ? new JevJudge(hc === 'jev' ? undefined : hc, { ledger, run: runId }) : new ClientJudge(new AnthropicModel(hc), ledger, runId);
 // --hide-module <name> (repeatable) leaves a Kit module out of the context pack, for runs without the mechanism library.
 // --hide-pack <name> (repeatable) leaves another worked example pack out too, to measure a helper on its own.
 const context = buildContextPack(root, [game, ...many('hide-pack')], many('hide-module'));
@@ -92,6 +99,7 @@ const run = await runPipeline({
   settle: flag('no-settle') ? undefined : { maxSearches: Number(opt('searches', '10')), blockedDomains: [] },
   // --unaided: rulebook alone (calibration still scores the sheet and ambiguities, but the run keeps the model's own).
   unaided: flag('unaided'),
+  helperJudge,
   log: (l) => console.log(`  ${l}`),
 });
 console.log(`done: ${run.stages.map((s) => `${s.name} ${s.status}`).join(', ')}; this run $${run.config.costUsd}; total $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);

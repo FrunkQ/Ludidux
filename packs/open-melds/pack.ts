@@ -174,4 +174,16 @@ export default definePack({
   scoreCounter: 'points',
   evaluate: neg(scriptValue<number>('handValue', $<Seat>('seat'))),
   hooks,
+  scriptNotes: {
+    meldOptions: { rule: 'R2', kind: 'component handling', does: 'melds a seat can lay, and cards it can lay off at either end of a meld on the table', closest: 'rummy', whyNot: 'rummy finds melds in a hand; laying off onto melds in zones at the low or high end is missing' },
+    layMeld: { rule: 'R2', kind: 'component handling', does: 'moves a chosen meld into the first empty meld zone, in rank order', closest: 'rummy', whyNot: 'no helper lays a meld out on the table' },
+    layOff: { rule: 'glue', kind: 'component handling', does: 'decodes a lay-off answer and moves the card to the top or bottom of the meld', closest: 'cards.move', whyNot: 'glue' },
+    drawFrom: { rule: 'R3', kind: 'component handling', does: 'piles that can be drawn from (stock or discard, if not empty)', closest: 'none', whyNot: 'choosing among non-empty piles is not a helper' },
+    isMeld: { rule: 'glue', kind: 'game logic', does: 'is the answer a meld', closest: 'flow', whyNot: 'a prompt offers one option list, so answers of several kinds are told apart by shape' },
+    isOff: { rule: 'glue', kind: 'game logic', does: 'is the answer a lay-off', closest: 'flow', whyNot: 'a prompt offers one option list, so answers of several kinds are told apart by shape' },
+    discards: { rule: 'R3', kind: 'component handling', does: 'any card but the one just taken from the discard pile', closest: 'hand', whyNot: '"not the card just taken" is a rule of this game' },
+    slot: { rule: 'glue', kind: 'game logic', does: 'a card\'s slot, so it can be kept in a var without leaking (pitfall 9)', closest: 'none', whyNot: 'glue' },
+    handValue: { rule: 'R6', kind: 'component handling', does: 'card points left in a hand', closest: 'counters', whyNot: 'card values by rank need a table' },
+    restock: { rule: 'R5', kind: 'component handling', does: 'turns the discard pile, all but its top card, over into the stock, not shuffled', closest: 'deck-order', whyNot: 'what happens when the deck runs out (turn the discards over, keep the top) is missing' },
+  },
 });

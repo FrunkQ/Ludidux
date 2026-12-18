@@ -152,5 +152,16 @@ export default definePack({
     ...hooks,
     handOf: (api: HookApi, seat: Json) => [...api.zoneItems(`hand@${seat}`)],
     cardsLeft: (api: HookApi) => api.state.seats.reduce((t, s) => t + api.zoneItems(`hand@${s}`).length, 0),
+  },  scriptNotes: {
+    legal: { rule: 'R4', kind: 'component handling', does: 'cards a seat may play: follow suit, hearts not led until broken, no points on the first trick', closest: 'tricks', whyNot: 'tricks.legal knows follow suit and an unbroken suit, but not the first-trick rule' },
+    opener: { rule: 'R3', kind: 'component handling', does: 'who holds the two of clubs', closest: 'none', whyNot: 'no helper finds who holds a card with given props' },
+    twoOfClubs: { rule: 'R3', kind: 'component handling', does: 'the two of clubs among all cards', closest: 'none', whyNot: 'no helper finds a component by its props' },
+    isHeart: { rule: 'glue', kind: 'game logic', does: 'is this card a heart (1 or 0)', closest: 'none', whyNot: 'glue' },
+    append: { rule: 'glue', kind: 'game logic', does: 'appends an item to a list var', closest: 'flow', whyNot: 'no block appends to a list var (tricks.appendHook does the same)' },
+    trickWinner: { rule: 'R6', kind: 'component handling', does: 'the highest card of the suit led wins', closest: 'tricks', whyNot: 'tricks.trickWinner with no trump does this; written before the helper existed' },
+    points: { rule: 'R7', kind: 'component handling', does: 'penalty points taken, with shooting the moon', closest: 'none', whyNot: 'scoring formula of this game' },
+    handOf: { rule: 'glue', kind: 'component handling', does: 'a seat\'s hand as a list for a choice', closest: 'cards.move', whyNot: 'cards(zone) gives the same as a block; kept from an earlier version' },
+    cardsLeft: { rule: 'R6', kind: 'component handling', does: 'cards left in all hands', closest: 'cards.move', whyNot: 'could be count(cards(z)) summed over seats' },
   },
+
 });

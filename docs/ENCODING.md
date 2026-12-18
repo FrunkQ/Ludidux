@@ -5,6 +5,46 @@ Ludidux rule pack. It grows with every game encoded. The two reference packs are
 `packs/eight-ranks` (hidden hands, targeting, elimination, rounds) and
 `packs/hundred-four` (simultaneous choice, ordered resolution, rows, penalties).
 
+## Start with the helper menu
+
+Before writing code, pick helpers from the helper menu (`packages/kit/src/menu.ts`;
+builder models see it first, above everything else). It is grouped the way a
+rulebook talks: dice, cards and decks, bags, tiles, boards, pieces and workers,
+counters and tracks, resources, markets. Each row says "use me when", "don't use
+me when", a rule of thumb or two, and "see also" where a component is used as
+something else (a die set to a face is a counter; a tile is held in a hand like
+a card). Rows marked NOT BUILT are known gaps: write script, and name the row as
+the closest helper in its note, so we can count the demand.
+
+## Script blocks need a reason
+
+Script blocks (`hooks`) are fine for a game's own logic: a scoring formula, a
+special win condition, one card's odd effect. Script that handles components
+(moving, shuffling, dealing, stacking, placing, finding or counting cards,
+tiles, dice, pieces, boards) should have been a helper. Either way, every
+script block the pack writes itself carries a note in `scriptNotes`, keyed by
+its hook name; the Kit lint refuses a pack without one:
+
+```ts
+scriptNotes: {
+  restock: { rule: 'R5', kind: 'component handling', does: 'turns the discard pile over into the stock, keeping its top', closest: 'deck-order', whyNot: 'running out of the deck this way is missing' },
+  isMeld: { rule: 'glue', kind: 'game logic', does: 'is the answer a meld', closest: 'flow', whyNot: 'glue' },
+}
+```
+
+- `rule`: the rule id it implements, or `glue` for a few lines that only join helpers.
+- `kind`: `game logic` or `component handling`. The pack checker also works the kind out
+  for itself from the code and a few playouts; its view wins.
+- `closest`: a menu row id, `none` (no helper fits) or `unknown` (I don't know which fits).
+  Both are honest answers and never count against a pack. Never invent a helper.
+- Helpers' own script blocks (spread in from `board.define`) need no notes.
+
+Component-handling blocks can then be double-checked: a second, cheap reader sees
+only the menu and that block and answers yes (which helper), no, or I don't
+know. A yes sends the pack back once to use that helper; the rest go on the
+helper gap list (`npx tsx packages/workbench/src/gaps.ts --packs`, and the
+workbench's Helper gaps view), counted per helper across games and runs.
+
 ## The shape of a pack
 
 A pack is one `definePack({...})` call (see `packs/*/pack.ts`):
@@ -21,6 +61,7 @@ A pack is one `definePack({...})` call (see `packs/*/pack.ts`):
 | `scoreCounter`, `lowScoreWins` | Which counter is the final score. |
 | `evaluate` | Optional: how good a position is for `$seat`, for the greedy bot. |
 | `hooks` | Script blocks (tier 3). Only when nothing else fits. |
+| `scriptNotes` | One note per script block: rule, kind, what it does, closest helper, why not (see above). |
 
 Raw rules only: no names, card text, flavour or art in a rule pack. A card is its
 numbers and its effect under a neutral slot id. The `raw-rules-only` lint warns

@@ -70,4 +70,10 @@ export default definePack({
   scoreCounter: 'points',
   evaluate: counter('tricks', $<Seat>('seat')),
   hooks,
+  scriptNotes: {
+    legal: { rule: 'glue', kind: 'game logic', does: 'one-line call to tricks.legal for playTrick', closest: 'tricks', whyNot: 'glue' },
+    trickWinner: { rule: 'glue', kind: 'game logic', does: 'one-line call to tricks.trickWinner for playTrick', closest: 'tricks', whyNot: 'glue' },
+    lastDealt: { rule: 'R2', kind: 'component handling', does: 'the dealer\'s last dealt card (turned up for trumps)', closest: 'cards.move', whyNot: 'no helper names the last card dealt to a seat' },
+    suitOf: { rule: 'glue', kind: 'game logic', does: 'reads a card\'s suit by id', closest: 'none', whyNot: 'glue' },
+  },
 });

@@ -12,6 +12,7 @@ import { lintPack } from '@ludidux/kit';
 import { simulate } from '@ludidux/referee';
 import { packs } from '../../../../packs/registry.js';
 import { fidelity } from '../fidelity.js';
+import { auditScripts } from '../scripts.js';
 
 const [file, gamesArg, goldName] = process.argv.slice(2);
 // The gold game's answer key may name bookkeeping counters that fidelity should not compare.
@@ -75,6 +76,8 @@ try {
   for (const m of src.matchAll(/\b\w*[rR]ule\s*:\s*['"`]([A-Z]+\d+[a-z]?)['"`]/g)) inSource.set(m[1], (inSource.get(m[1]) ?? 0) + 1);
   const helperTagged = (id: string) => (inSource.get(id) ?? 0) > (emptyCount.get(id) ?? 0);
   out.rulesUntagged = ((pack as unknown as { rules?: { id: string }[] }).rules ?? []).map((r) => r.id).filter((id) => !tagged.has(id) && !helperTagged(id) && (neverFired.has(id) || emptyTagged.has(id)));
+  // What each script block the pack wrote itself does (component handling or game logic), checked from its code and a few playouts.
+  out.scripts = auditScripts(pack, { games: 10 });
   if (goldName) {
     const gold = packs[goldName];
     out.fidelity = counts.map((seats) => {

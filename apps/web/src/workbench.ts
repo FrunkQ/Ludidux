@@ -4,7 +4,7 @@
 // packages/workbench/src/cli.ts. Buttons that would start work are shown but
 // do nothing yet.
 
-import type { Ambiguity, Finding, Run } from '@ludidux/workbench';
+import type { Ambiguity, Finding, GapReport, Run } from '@ludidux/workbench';
 import { h } from './ui/render.js';
 
 interface Data {
@@ -13,6 +13,8 @@ interface Data {
   runs: Run[];
   /** From the spending ledger (all model calls, including failed runs). */
   spend?: { usd: number; cap: number };
+  /** Helper gaps: script blocks no helper could replace, counted per helper (packages/workbench/src/gaps.ts). */
+  gaps?: GapReport;
 }
 
 const app = document.getElementById('app')!;
@@ -30,6 +32,7 @@ const VIEWS: [string, string][] = [
   ['ambiguities', 'Ambiguity board'],
   ['components', 'Component explorer'],
   ['models', 'Model comparison'],
+  ['gaps', 'Helper gaps'],
 ];
 const TIERS = ['hand', 'Fable', 'Opus', 'Sonnet', 'Haiku', 'local (Ovid)'];
 
@@ -50,7 +53,7 @@ function nav() {
       };
       return b;
     }),
-    h('span', { class: 'spend' }, `Model spend: $${spend().toFixed(2)} of $${BUDGET}`),
+    h('span', { class: 'spend' }, `Model spend: $${spend().toFixed(2)} of $${data.spend?.cap ?? BUDGET}`),
   );
 }
 
@@ -245,9 +248,32 @@ function modelView() {
   ];
 }
 
+function gapsView() {
+  const r = data.gaps;
+  if (!r) return [h('p', { class: 'muted' }, 'No gap report yet: run packages/workbench/src/pipeline/publish.ts.')];
+  const t = r.totals;
+  return [
+    h('p', { class: 'muted' }, `Script blocks that handle components (moving, shuffling, dealing, placing, finding or counting them) and that no helper could replace, grouped by the helper the builder named as closest. A gap that shows up in many games is the next helper to build. ${t.scripts} script blocks: ${t.gameLogic} game logic (counted only), ${t.componentHandling} component handling, ${t.sentBack} sent back to use a helper, ${t.gaps} gaps.`),
+    ...r.groups.map((g) =>
+      h(
+        'section',
+        { class: 'band' },
+        h('h3', {}, `${({ none: 'No helper fits', unknown: "Don't know which helper", 'no note': 'No note' } as Record<string, string>)[g.helper] ?? g.helper}${g.menu ? ` (${g.menu.group}: ${g.menu.name}${g.menu.built ? '' : ', not built yet'})` : ''}: ${g.count} in ${g.games.length} game${g.games.length === 1 ? '' : 's'}`),
+        h(
+          'ul',
+          { class: 'findings' },
+          ...g.entries.map((e) =>
+            h('li', {}, h('strong', {}, `${e.game} · ${e.block}`), ` (${e.tier}) `, e.note ? `${e.note.does}. Why no helper: ${e.note.whyNot}.` : 'No note.', e.check ? h('span', { class: 'muted' }, ` Double check: ${e.check.answer === 'unknown' ? "don't know" : e.check.answer}.`) : ''),
+          ),
+        ),
+      ),
+    ),
+  ];
+}
+
 function render() {
   if (!game) game = games()[0];
-  const body = view === 'health' ? healthView() : view === 'ambiguities' ? ambiguityView() : view === 'components' ? componentView() : view === 'models' ? modelView() : buildView();
+  const body = view === 'health' ? healthView() : view === 'ambiguities' ? ambiguityView() : view === 'components' ? componentView() : view === 'models' ? modelView() : view === 'gaps' ? gapsView() : buildView();
   app.replaceChildren(nav(), ...body);
 }
 

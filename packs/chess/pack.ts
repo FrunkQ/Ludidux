@@ -128,6 +128,9 @@ function build(id: string, v: Variant): GamePack {
     flow,
     evaluate: B.material($<Seat>('seat')) as E<number>,
     hooks: { ...B.hooks, dead },
+    scriptNotes: {
+      dead: { rule: 'R11', kind: 'game logic', does: 'dead position: no mate possible with the material left', closest: 'board.game', whyNot: 'the board helper has no insufficient-material test' },
+    },
   });
 }
 

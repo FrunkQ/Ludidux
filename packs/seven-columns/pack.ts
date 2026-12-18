@@ -134,4 +134,10 @@ export default definePack({
   scoreCounter: 'home',
   evaluate: scriptValue<number>('home'),
   hooks,
+  scriptNotes: {
+    moves: { rule: 'R3', kind: 'component handling', does: 'every legal patience move: stock, waste, foundations up by suit, columns down in alternating colours', closest: 'none', whyNot: 'no helper for building columns or foundations by a sequence rule' },
+    apply: { rule: 'R3', kind: 'component handling', does: 'carries out a move code, moving a run of cards from a position in a column', closest: 'deck-order', whyNot: 'moving a run of cards from the middle of a pile is missing' },
+    won: { rule: 'R6', kind: 'component handling', does: 'all four foundations hold 13 cards', closest: 'cards.move', whyNot: 'could be count(cards(z)) blocks; kept short as script' },
+    home: { rule: 'R6', kind: 'component handling', does: 'cards on the foundations (the score)', closest: 'cards.move', whyNot: 'could be count(cards(z)) blocks summed; kept short as script' },
+  },
 });

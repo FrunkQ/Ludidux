@@ -1,6 +1,6 @@
 export * from './builders.js';
 export { lintPack, definePack, PackLintError, type LintIssue } from './lint.js';
-export type { GamePack, ZoneDef, ComponentDef, ComponentShape, EdgeDef, SideDef, CounterDef, VarDef, RuleRef, TriggerDef, Stmt, Expr } from '@ludidux/core';
+export type { GamePack, ScriptNote, ZoneDef, ComponentDef, ComponentShape, EdgeDef, SideDef, CounterDef, VarDef, RuleRef, TriggerDef, Stmt, Expr } from '@ludidux/core';
 export * as deckbuilding from './modules/deckbuilding.js';
 export * as market from './modules/market.js';
 export * as tiles from './modules/tiles.js';
@@ -8,3 +8,5 @@ export * as playingcards from './modules/playingcards.js';
 export { rummy } from './modules/rummy.js';
 export { tricks } from './modules/tricks.js';
 export * as board from './modules/board/index.js';
+export { HELPER_MENU, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type MenuGroup, type MenuRow } from './menu.js';
+export { helperHooks, helperOf, noteProblems, scriptSignals, checkedKind, signalWords, type ScriptSignals } from './scripts.js';
