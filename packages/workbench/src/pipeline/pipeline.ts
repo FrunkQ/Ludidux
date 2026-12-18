@@ -50,6 +50,12 @@ export interface PipelineOptions {
    * and nothing from BGG goes into any training or fine-tuning data.
    */
   settle?: { maxSearches: number; blockedDomains: string[] };
+  /**
+   * Rulebook alone: in calibration, still score the model's component sheet and
+   * ambiguity list, but carry on with its own sheet and its own readings instead
+   * of the approved sheet and the answer key's rulings. Measures stay the same.
+   */
+  unaided?: boolean;
   log?: (line: string) => void;
 }
 
@@ -125,7 +131,7 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     pack: { id: o.gold ? `${o.gold.pack.id}.candidate` : 'candidate', version: '0.0.0', hash: '' },
     game: o.gold?.name,
     tier: o.tier,
-    config: { model: o.model.model, effort: o.effort ?? 'medium', context: o.context.id, repairRounds: o.repairRounds ?? 4 },
+    config: { model: o.model.model, effort: o.effort ?? 'medium', context: o.context.id, repairRounds: o.repairRounds ?? 4, unaided: !!o.unaided, settle: !!o.settle },
     stages,
     findings: [],
     ambiguities: [],
@@ -187,9 +193,11 @@ Section outline from stage 1: ${JSON.stringify(intake)}`, 32000);
     if (o.gold) {
       const match = componentMatch(o.gold.pack, sheet);
       s2.gates.push({ gate: 'components-match-gold', pass: match === 1, metrics: { match }, findings: [] });
-      sheet = componentSheet(o.gold.pack);
-      s2.person = { minutes: 0, corrections: match === 1 ? 0 : 1 };
-      log(`components: ${(match * 100).toFixed(0)}% of the gold sheet; continuing with the approved sheet`);
+      if (!o.unaided) {
+        sheet = componentSheet(o.gold.pack);
+        s2.person = { minutes: 0, corrections: match === 1 ? 0 : 1 };
+      }
+      log(`components: ${(match * 100).toFixed(0)}% of the gold sheet; continuing with ${o.unaided ? "the model's own sheet (rulebook alone)" : 'the approved sheet'}`);
     }
     writeFileSync(join(dir, 'components.json'), JSON.stringify(sheet, null, 1));
     s2.status = 'pass';
@@ -226,12 +234,14 @@ Ambiguities: ${JSON.stringify(amb)}`, 32000, 0, { maxUses: Math.min(o.settle.max
         a.decision = { choice: x.chosen, by: 'agent', reason: `${x.reason} (web search, ${x.confidence} confidence)`, sources: x.sources };
       }
       s3.gates.push({ gate: 'settled-by-search', pass: true, metrics: { ambiguities: amb.length, settled: n, searches: rs.searches }, findings: [] });
-      if (!o.gold) {
+      if (!o.gold || o.unaided) {
         const lines = settled.filter((x) => x.chosen && x.confidence !== 'low').map((x) => `- ${x.id}: use reading ${x.chosen} (${x.reason})`);
         if (lines.length) rulings = `\nRulings settled from published sources:\n${lines.join('\n')}\n`;
       }
     }
-    if (o.gold) {
+    if (o.gold && o.unaided) {
+      s3.gates.push({ gate: 'ambiguities-listed', pass: true, metrics: { found: amb.length, inKey: o.gold.key.ambiguities?.length ?? 0 }, findings: [] });
+    } else if (o.gold) {
       rulings = `\nRulings already made by the person (these override your own readings):\n${o.gold.key.rulings.map((r) => `- ${r.ref}: ${r.reason}`).join('\n')}\n`;
       s3.gates.push({ gate: 'ambiguities-listed', pass: true, metrics: { found: amb.length, inKey: o.gold.key.ambiguities?.length ?? 0 }, findings: [] });
     }

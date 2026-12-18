@@ -28,10 +28,10 @@ for (const d of existsSync(dir) ? readdirSync(dir).sort() : []) {
 }
 const ids = new Set(found.map((r) => r.id));
 data.runs = [...data.runs.filter((r) => !ids.has(r.id)), ...found];
-const ledger = new Ledger(join(dir, 'ledger.jsonl'), 50);
+const ledger = new Ledger(join(dir, 'ledger.jsonl'), 100);
 const byModel: Record<string, number> = {};
 for (const e of ledger.entries()) byModel[e.model] = (byModel[e.model] ?? 0) + e.usd;
-data.spend = { usd: Number(ledger.spent().toFixed(4)), cap: 50, byModel };
+data.spend = { usd: Number(ledger.spent().toFixed(4)), cap: 100, byModel };
 writeFileSync(dataFile, JSON.stringify(data, null, 1));
 console.log(`${found.length} pipeline runs added; spend $${ledger.spent().toFixed(4)}`);
 
