@@ -5,7 +5,7 @@
 //   npx tsx packages/workbench/src/pipeline/cli.ts --game hundred-four --fake --fault  (dry run through a repair round)
 //
 // Options: --tier label, --effort low|medium|high|xhigh|max (default medium; thinking counts against each reply's token limit), --rounds N (repair rounds, default 4),
-// --games N (referee games per seat count, default 200), --cap USD (default 25),
+// --games N (referee games per seat count, default 200), --cap USD (default 100, Alex 18 Dec),
 // --ledger path (default runs/ledger.jsonl), --searches N (web searches per run to settle
 // ambiguities, default 10, $0.01 each plus result tokens), --no-settle. Spending is refused once the cap could be passed.
 
@@ -70,7 +70,7 @@ if (fake) {
   model = new AnthropicModel(modelId);
 }
 
-const ledger = new Ledger(resolve(root, opt('ledger', 'runs/ledger.jsonl')!), Number(opt('cap', '25')));
+const ledger = new Ledger(resolve(root, opt('ledger', 'runs/ledger.jsonl')!), Number(opt('cap', '100')));
 // --hide-module <name> (repeatable) leaves a Kit module out of the context pack, for runs without the mechanism library.
 // --hide-pack <name> (repeatable) leaves another worked example pack out too, to measure a helper on its own.
 const context = buildContextPack(root, [game, ...many('hide-pack')], many('hide-module'));
