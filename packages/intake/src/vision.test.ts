@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { assignByText, colourStats, findGrid, findItems, makeRaster, matchColour, normalise, readingOrder, scoreItems, sharpness, sharpen, tidyFace, type AssetItem, type Point, type Raster } from './index.js';
+
+/** Deterministic noise so tests do not depend on Math.random. */
+function noise(i: number) { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); }
+
+function table(w: number, h: number): Raster {
+  const r = makeRaster(w, h);
+  for (let i = 0; i < w * h; i++) { const n = noise(i) * 14; r.data[i * 4] = 70 + n; r.data[i * 4 + 1] = 110 + n; r.data[i * 4 + 2] = 70 + n; }
+  return r;
+}
+
+function inside(poly: Point[], x: number, y: number) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]!, [xj, yj] = poly[j]!;
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+/** Paint a polygon: light body with a table-coloured patch in the middle (art) to test hole filling. */
+function paint(r: Raster, poly: Point[], body: [number, number, number]) {
+  const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+  for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) {
+    if (!inside(poly, x + 0.5, y + 0.5)) continue;
+    const o = (y * r.width + x) * 4;
+    const art = Math.abs(x - cx) < 8 && Math.abs(y - cy) < 8;
+    const c = art ? [75, 115, 75] : body;
+    r.data[o] = c[0]!; r.data[o + 1] = c[1]!; r.data[o + 2] = c[2]!;
+  }
+}
+
+const rectAt = (cx: number, cy: number, w: number, h: number, deg: number): Point[] => {
+  const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return ([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]] as Point[]).map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]);
+};
+const hexAt = (cx: number, cy: number, R: number): Point[] => Array.from({ length: 6 }, (_, i) => [cx + R * Math.cos((Math.PI / 3) * i), cy + R * Math.sin((Math.PI / 3) * i)] as Point);
+
+describe('finding items with no layout given', () => {
+  it('finds loose cards (one tilted) and a hex tile, with their shapes', () => {
+    const r = table(420, 300);
+    paint(r, rectAt(80, 90, 63, 88, 0), [235, 230, 220]);
+    paint(r, rectAt(200, 95, 63, 88, 12), [230, 220, 200]);
+    paint(r, hexAt(330, 200, 45), [200, 160, 90]);
+    paint(r, rectAt(90, 225, 63, 88, 90), [240, 240, 240]);
+    const found = findItems(r);
+    expect(found).toHaveLength(4);
+    const hex = found.filter((f) => f.shape === 'hex');
+    expect(hex).toHaveLength(1);
+    const rects = found.filter((f) => f.shape === 'rect');
+    expect(rects).toHaveLength(3);
+    for (const f of rects) { expect(f.size[0]).toBeGreaterThan(80); expect(f.size[0]).toBeLessThan(96); expect(f.size[1]).toBeGreaterThan(56); expect(f.size[1]).toBeLessThan(70); }
+    const tilted = rects.find((f) => Math.abs(Math.abs(f.angle) - 12) < 4);
+    expect(tilted).toBeDefined();
+    expect(found.some((f) => f.cutOff)).toBe(false);
+    const order = readingOrder(found);
+    expect(order[0]!.corners[0]![1]).toBeLessThan(order[order.length - 1]!.corners[0]![1]);
+  });
+
+  it('flags two touching cards as maybe several', () => {
+    const r = table(500, 200);
+    paint(r, rectAt(60, 100, 63, 88, 0), [235, 230, 220]);
+    paint(r, rectAt(160, 100, 63, 88, 0), [235, 230, 220]);
+    paint(r, rectAt(300, 100, 63, 88, 0), [235, 230, 220]);
+    paint(r, rectAt(363, 100, 63, 88, 0), [230, 225, 215]); // touching its neighbour
+    const found = findItems(r);
+    expect(found).toHaveLength(3);
+    expect(found[0]!.maybeSeveral).toBe(true);
+  });
+
+  it('works out rows and columns of an edge-to-edge sheet', () => {
+    const W = 3 * 120, H = 2 * 150;
+    const r = makeRaster(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const o = (y * W + x) * 4;
+      const cx = x % 120, cy = y % 150;
+      const line = cx < 3 || cy < 3;
+      const cell = Math.floor(x / 120) + 3 * Math.floor(y / 150);
+      const v = line ? 20 : 120 + ((cell * 37) % 100) + noise(cx * 7 + cy) * 30;
+      r.data[o] = v; r.data[o + 1] = 255 - v; r.data[o + 2] = (v * 3) % 255;
+    }
+    const g = findGrid(r)!;
+    expect(g).not.toBeNull();
+    expect([g.cols, g.rows]).toEqual([3, 2]);
+    expect(Math.abs(g.cellW - 120)).toBeLessThan(3);
+  });
+});
+
+describe('tidy-up', () => {
+  it('flattens a tilted card to portrait and keeps its size', () => {
+    const r = table(300, 300);
+    const q = rectAt(150, 150, 120, 168, 20);
+    paint(r, q, [220, 200, 180]);
+    const f = findItems(r)[0]!;
+    const face = tidyFace(r, f.corners, f.shape, { normalise: false, sharpen: 0 });
+    expect(face.height).toBeGreaterThan(face.width);
+    expect(Math.abs(face.height - 168)).toBeLessThan(10);
+    // Middle of the face is the body colour, not table.
+    const o = (Math.floor(face.height * 0.25) * face.width + Math.floor(face.width / 2)) * 4;
+    expect(face.data[o]).toBeGreaterThan(200);
+  });
+
+  it('evens out colour, matches a reference and sharpens', () => {
+    const dull = makeRaster(20, 20);
+    for (let i = 0; i < 400; i++) { const v = 100 + (i % 20) * 3; dull.data[i * 4] = v; dull.data[i * 4 + 1] = v - 10; dull.data[i * 4 + 2] = v - 20; }
+    normalise(dull);
+    expect(Math.max(...Array.from({ length: 400 }, (_, i) => dull.data[i * 4]!))).toBe(255);
+    const ref = colourStats(makeRaster(4, 4, [10, 20, 30]));
+    const m = matchColour(makeRaster(4, 4, [200, 200, 200]), ref);
+    expect(Array.from(m.data.slice(0, 3))).toEqual([10, 20, 30]);
+    const soft = makeRaster(20, 20);
+    for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) { const v = x < 10 ? 80 : 180; const o = (y * 20 + x) * 4; soft.data[o] = v; soft.data[o + 1] = v; soft.data[o + 2] = v; }
+    expect(sharpness(sharpen(soft, 1))).toBeGreaterThan(sharpness(soft));
+  });
+});
+
+describe('lining up read text with a list', () => {
+  const items: AssetItem[] = [
+    { id: 'c1', kind: 'card', count: 1, number: '047', name: 'Algae Farm' },
+    { id: 'c2', kind: 'card', count: 1, number: '048', name: 'Power Plant' },
+    { id: 'c3', kind: 'card', count: 1, number: '112', name: 'Big Asteroid' },
+  ];
+  it('scores loose readings: misread letters, run-together words, numbers', () => {
+    expect(scoreItems('ALGAF FARM\n047 Requires 5 ocean', items)[0]).toMatchObject({ itemId: 'c1' });
+    expect(scoreItems('powerplant blah', items)[0]!.itemId).toBe('c2');
+    expect(scoreItems('nothing useful here', items)).toEqual([]);
+  });
+  it('assigns one item per picture, surest first, and marks unsure ones', () => {
+    const a = assignByText(['047 Algae Farm', 'POWER PLANT 048', 'asteroid'], items);
+    expect(a.map((x) => x.itemId)).toEqual(['c1', 'c2', 'c3']);
+    expect(a.map((x) => x.sure)).toEqual([true, true, false]);
+  });
+});

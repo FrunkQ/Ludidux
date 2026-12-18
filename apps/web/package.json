@@ -11,7 +11,8 @@
     "@ludidux/workbench": "0.1.0",
     "nuntidux": "git+https://github.com/FrunkQ/Nuntidux.git#a9069bd308f1007c7001ec17beb0b9762616424b",
     "peerjs": "^1.5.5",
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "tesseract.js": "^7.0.0"
   },
   "scripts": {
     "dev": "vite",

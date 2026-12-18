@@ -2,17 +2,21 @@
 // zero: text that already exists costs nothing), then pictures from files, a
 // folder or a zip, matched to items by number, name or order. Every item shows
 // as a pocket to check. The result is an asset pack kept on this device.
-// Camera, scanner sheets and tile cutting come in later steps.
+// Step 2 adds photos and scans: every item found in one picture with no layout
+// given (loose on a table, or a sheet edge to edge), flattened, tidied and
+// sharpened, then lined up with the list by reading its text in the browser.
 
 import {
-  ITEM_KINDS, backSvg, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
+  ITEM_KINDS, assignByText, backSvg, colourStats, findGrid, findItems, gridCells, readingOrder, sharpness, tidyFace, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
   inventory, isImagePath, itemsFromPictures, listZip, matchPictures, mimeOf, parseList, readEntry, readPackFile,
   rowsToItems, suggestSlots, textFaceSvg, writePackFile,
-  type AssetItem, type AssetPack, type BackDef, type ByteSource, type ColumnMap, type ImageRef, type ItemKind, type PictureMatch, type Table, type ZipEntry,
+  type AssetItem, type AssetPack, type BackDef, type ByteSource, type ColumnMap, type ImageRef, type ItemKind, type PictureMatch, type ReadCandidate, type Table, type ZipEntry, type Found, type Grid, type Point, type Raster,
 } from '@ludidux/intake';
 import { deletePack, getImage, imageKeys, listPacks, loadPack, putImage, savePack } from '@ludidux/intake/store';
 import { packs } from '../../../packs/registry.js';
 import { h } from './ui/render.js';
+import { blobFromRaster, canvasFromRaster, rasterFromBlob } from './intake/pixels.js';
+import { readFace, warmUp } from './intake/ocr.js';
 
 const app = document.getElementById('app')!;
 let pack: AssetPack | null = null;
@@ -23,7 +27,7 @@ let known = new Set<string>();
 const urls = new Map<string, string>();
 
 /** Pictures waiting to be placed: from loose files or a zip. */
-interface Pending { path: string; bytes: () => Promise<Uint8Array>; match?: PictureMatch }
+interface Pending { path: string; bytes: () => Promise<Uint8Array>; match?: PictureMatch; blob?: Blob; candidates?: ReadCandidate[]; sure?: boolean }
 let pending: Pending[] = [];
 let pendingNote = '';
 let table: Table | null = null;
@@ -71,9 +75,12 @@ async function urlFor(ref?: ImageRef): Promise<string | undefined> {
   return urls.get(ref.key);
 }
 
+const sniff = (b: Uint8Array) => (b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : 'image/webp');
+
 /** Store a picture, shrunk to a sensible size unless the person turned that off. */
 async function storePicture(bytes: Uint8Array, path: string): Promise<ImageRef> {
-  let blob = new Blob([bytes as BlobPart], { type: mimeOf(path) });
+  const typed = mimeOf(path);
+  let blob = new Blob([bytes as BlobPart], { type: typed === 'application/octet-stream' ? sniff(bytes) : typed });
   const bmp = await createImageBitmap(blob);
   let w = bmp.width;
   let hh = bmp.height;
@@ -165,8 +172,161 @@ async function addPending(list: Pending[], note: string) {
   render();
 }
 
+/** Read the text on pictures and line them up with list items that have no face yet. */
+async function readAndAssign(list: Pending[]) {
+  const open = pack!.items.filter((i) => !i.face && (i.name || i.number));
+  if (!open.length) { status('Every list item already has a picture (or the list has no names or numbers to read for).'); return; }
+  warmUp();
+  const texts: string[] = [];
+  for (let i = 0; i < list.length; i++) {
+    status(`Reading ${i + 1} of ${list.length}… (the reader downloads once, a few MB)`);
+    const blob = list[i]!.blob ?? new Blob([(await list[i]!.bytes()) as BlobPart], { type: mimeOf(list[i]!.path) });
+    const face = canvasFromRaster(await rasterFromBlob(blob, 1400));
+    texts.push(await readFace(face, (t) => assignByText([t], open)[0]!.sure));
+  }
+  const a = assignByText(texts, open);
+  let sure = 0;
+  a.forEach((x, i) => {
+    const p = list[i]!;
+    p.candidates = x.candidates;
+    p.sure = x.sure;
+    p.match = { path: p.path, reason: x.itemId ? 'text' : 'none', back: false, ...(x.itemId ? { itemId: x.itemId } : {}) };
+    if (x.sure) sure++;
+  });
+  status(`Read ${list.length} pictures: ${sure} lined up for sure, ${a.filter((x) => x.itemId && !x.sure).length} to check, ${a.filter((x) => !x.itemId).length} not found in the list.`);
+}
+
+// ---------------------------------------------------------------- photos and scans
+
+interface Photo { name: string; raster: Raster; found: Found[]; grid: Grid | null; mode: 'loose' | 'grid' | 'one' }
+let photo: Photo | null = null;
+let tidyOn = true;
+let matchColours = false;
+let readText = true;
+let photoKind: ItemKind = 'card';
+
+function detect(raster: Raster, name: string): Photo {
+  const found = readingOrder(findItems(raster).filter((f) => !f.cutOff || findItems(raster).length === 1));
+  const big = found.length === 1 && found[0]!.area > raster.width * raster.height * 0.6;
+  const grid = found.length <= 1 || big ? findGrid(raster) : null;
+  const mode: Photo['mode'] = grid && grid.cols * grid.rows > 1 ? 'grid' : found.length ? 'loose' : 'one';
+  return { name, raster, found, grid, mode };
+}
+
+function outlines(): { corners: Point[]; shape: Found['shape']; warn?: string }[] {
+  if (!photo) return [];
+  if (photo.mode === 'grid' && photo.grid) return gridCells(photo.grid, 2).map((c) => ({ corners: c, shape: 'rect' as const }));
+  if (photo.mode === 'one') { const { width: w, height: hh } = photo.raster; return [{ corners: [[0, 0], [w, 0], [w, hh], [0, hh]], shape: 'rect' }]; }
+  return photo.found.map((f) => ({ corners: f.corners, shape: f.shape, warn: f.maybeSeveral ? 'may be two touching' : f.cutOff ? 'cut off by the edge' : undefined }));
+}
+
+function photoPreview(): HTMLCanvasElement {
+  const c = canvasFromRaster(photo!.raster);
+  const ctx = c.getContext('2d')!;
+  const lw = Math.max(2, Math.round(c.width / 300));
+  ctx.lineWidth = lw;
+  ctx.font = `${lw * 9}px sans-serif`;
+  outlines().forEach((o, i) => {
+    ctx.strokeStyle = o.warn ? '#f80' : '#3c6';
+    ctx.beginPath();
+    o.corners.forEach((p, j) => (j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = o.warn ? '#f80' : '#3c6';
+    ctx.fillText(String(i + 1), o.corners[0]![0] + lw * 2, o.corners[0]![1] + lw * 10);
+  });
+  c.className = 'photo';
+  return c;
+}
+
+function photoPanel(): HTMLElement {
+  const p = h('div', { class: 'panel' }, h('h2', {}, '2. Photos and scans'),
+    h('p', { class: 'muted' }, 'Lay items out on a plain surface with a little space between them, or scan a sheet. The tool finds every item by itself (no layout to set), flattens it, evens out the colour and sharpens it.'));
+  const take = async (camera: boolean) => {
+    const i = h('input', { type: 'file', accept: 'image/*' });
+    if (camera) i.setAttribute('capture', 'environment');
+    const f = await new Promise<File | undefined>((res) => { i.onchange = () => res(i.files?.[0]); i.click(); });
+    if (!f) return;
+    status('Looking for items…');
+    photo = detect(await rasterFromBlob(f), f.name);
+    status('');
+    render();
+  };
+  p.append(h('div', { class: 'row' }, button('Take a photo', () => take(true)), button('Photo or scan from a file…', () => take(false))));
+  if (!photo) return p;
+  const n = outlines().length;
+  const how = photo.mode === 'grid' ? `a sheet of ${photo.grid!.rows} rows by ${photo.grid!.cols} columns` : photo.mode === 'loose' ? `${n} separate item${n === 1 ? '' : 's'}` : 'one item filling the picture';
+  const warns = outlines().filter((o) => o.warn).length;
+  p.append(h('p', {}, `${photo.name}: found ${how}.${warns ? ` ${warns} marked orange need a look.` : ''}`), photoPreview());
+  const rows = h('input', { type: 'number', min: '1', max: '20', value: String(photo.grid?.rows ?? 1), style: 'width:4em' });
+  const cols = h('input', { type: 'number', min: '1', max: '20', value: String(photo.grid?.cols ?? 1), style: 'width:4em' });
+  const box = (v: boolean, set: (b: boolean) => void, label: string) => { const c = h('input', { type: 'checkbox' }); c.checked = v; c.onchange = () => set(c.checked); return h('label', {}, c, label); };
+  p.append(h('div', { class: 'row' },
+    h('span', { class: 'muted' }, 'Wrong? '),
+    photo.mode !== 'loose' && photo.found.length ? button('Treat as loose items', () => { photo!.mode = 'loose'; render(); }) : null,
+    h('label', {}, 'Sheet: rows ', rows, ' columns ', cols),
+    button('Use as a sheet', () => {
+      const { width: w, height: hh } = photo!.raster;
+      const R = Math.max(1, Number(rows.value) || 1), C = Math.max(1, Number(cols.value) || 1);
+      photo!.grid = { rows: R, cols: C, x0: 0, y0: 0, cellW: w / C, cellH: hh / R }; photo!.mode = 'grid'; render();
+    }),
+    button('One item', () => { photo!.mode = 'one'; render(); })));
+  p.append(h('div', { class: 'row' },
+    box(tidyOn, (b) => { tidyOn = b; }, 'Tidy up (even colour, sharpen)'),
+    box(matchColours, (b) => { matchColours = b; }, 'Match colours to the first item'),
+    box(readText, (b) => { readText = b; }, 'Read the text to line up with the list'),
+    h('label', {}, 'New items are ', sel(photoKind, ITEM_KINDS.map((k) => [k, `${k}s`] as [ItemKind, string]), (v) => { photoKind = v; })),
+    button(`Cut out ${n} item${n === 1 ? '' : 's'}`, async () => {
+      const outs = outlines();
+      const list: Pending[] = [];
+      let ref: ReturnType<typeof colourStats> | undefined;
+      for (let i = 0; i < outs.length; i++) {
+        status(`Cutting out ${i + 1} of ${outs.length}…`);
+        const o = outs[i]!;
+        const face = tidyFace(photo!.raster, o.corners, o.shape, tidyOn ? { reference: ref, portrait: photoKind === 'card' } : { normalise: false, sharpen: 0, reference: ref, portrait: photoKind === 'card' });
+        if (matchColours && !ref) ref = colourStats(face);
+        const blob = await blobFromRaster(face, o.shape !== 'rect');
+        const soft = sharpness(face) < 3 ? ' (looks blurred)' : '';
+        list.push({ path: `${photo!.name.replace(/\.[a-z0-9]+$/i, '')}${soft ? '-blurred' : ''}-${i + 1}.${o.shape !== 'rect' ? 'png' : 'jpg'}`, blob, bytes: async () => new Uint8Array(await blob.arrayBuffer()) });
+      }
+      photo = null;
+      const canRead = readText && pack!.items.some((i) => !i.face && (i.name || i.number));
+      if (canRead) { try { await readAndAssign(list); } catch (e) { status(`Could not read the text (${String((e as Error)?.message ?? e)}); give each picture to an item by hand.`); } }
+      pending = [...pending, ...list];
+      pendingNote = 'the photo';
+      if (!canRead) status(`Cut out ${list.length}. Give each to an item below, or make new items from them.`);
+      render();
+    }),
+    button('Discard', () => { photo = null; render(); })));
+  return p;
+}
+
+function checkPanel(): HTMLElement | null {
+  const unsure = pending.filter((x) => x.candidates && !x.sure);
+  if (!unsure.length) return null;
+  const p = h('div', { class: 'panel' }, h('h2', {}, `Check ${unsure.length} unsure match${unsure.length === 1 ? '' : 'es'}`),
+    h('p', { class: 'muted' }, 'The reader was not sure about these. Pick the right item, or leave them.'));
+  const open = pack!.items.filter((i) => !i.face);
+  const label = (it: AssetItem) => `${it.number ? `${it.number} ` : ''}${it.name ?? it.id}`;
+  for (const x of unsure.slice(0, 40)) {
+    const img = h('img', { alt: x.path, style: 'height:7rem' });
+    void (async () => { img.src = URL.createObjectURL(x.blob ?? new Blob([(await x.bytes()) as BlobPart], { type: mimeOf(x.path) })); })();
+    const guesses = (x.candidates ?? []).map((c) => [c.itemId, `${label(pack!.items.find((i) => i.id === c.itemId)!)} (${c.why.join(', ')})`] as [string, string]);
+    const rest = open.filter((i) => !guesses.some(([id]) => id === i.id)).map((i) => [i.id, label(i)] as [string, string]);
+    let choice = x.match?.itemId ?? '';
+    const s = sel(choice, [['', '(not in the list)'], ...guesses, ...rest], (v) => { choice = v; });
+    p.append(h('div', { class: 'row' }, img, s, button('Accept', async () => {
+      const it = pack!.items.find((i) => i.id === choice);
+      if (!it) return;
+      it.face = await storePicture(await x.bytes(), x.path); it.faceOk = faceGoodEnough(it.face);
+      pending = pending.filter((y) => y !== x); touch();
+    })));
+  }
+  return p;
+}
+
 function picturesPanel(): HTMLElement {
-  const p = h('div', { class: 'panel' }, h('h2', {}, '2. Pictures'),
+  const p = h('div', { class: 'panel' }, h('h2', {}, '3. Picture files'),
     h('p', { class: 'muted' }, 'Scans or downloads, one item per picture. File names with the item\'s number or name match by themselves; otherwise pictures go in order. A big zip opens without unpacking.'));
   const shrinkBox = h('input', { type: 'checkbox' }); shrinkBox.checked = shrink; shrinkBox.onchange = () => { shrink = shrinkBox.checked; };
   p.append(h('div', { class: 'row' },
@@ -189,11 +349,12 @@ function picturesPanel(): HTMLElement {
     }),
     h('label', {}, shrinkBox, 'Shrink big pictures to 1400 px')));
   if (!pending.length) return p;
-  const matched = pending.filter((x) => x.match?.itemId);
+  const matched = pending.filter((x) => x.match?.itemId && (x.match.reason !== 'text' || x.sure));
   const backs = pending.filter((x) => x.match?.back);
   const rest = pending.filter((x) => !x.match?.itemId && !x.match?.back);
+  const unsureN = pending.filter((x) => x.match?.itemId && !matched.includes(x)).length;
   const why = (r: string) => matched.filter((x) => x.match!.reason === r).length;
-  p.append(h('p', {}, `From ${pendingNote}: ${pending.length} pictures. Matched ${matched.length} (by number ${why('number')}, by name ${why('name')}, by order ${why('order')}); ${backs.length} look like backs; ${rest.length} unmatched.`));
+  p.append(h('p', {}, `From ${pendingNote}: ${pending.length} pictures. Matched ${matched.length} (by number ${why('number')}, by name ${why('name')}, by reading ${why('text')}, by order ${why('order')}); ${unsureN} to check; ${backs.length} look like backs; ${rest.length} unmatched.`));
   const kindSel = sel<ItemKind>('card', ITEM_KINDS.map((k) => [k, `${k}s`] as [ItemKind, string]), (v) => { newKind = v; });
   let newKind: ItemKind = 'card';
   p.append(h('div', { class: 'row' },
@@ -230,13 +391,14 @@ function picturesPanel(): HTMLElement {
       pending = pending.filter((x) => !rest.includes(x));
       status(`Added ${items.length} items.`); touch();
     })) : null,
+    rest.length && pack!.items.some((i) => !i.face && (i.name || i.number)) ? button(`Read the text on the ${rest.length} unmatched`, async () => { await readAndAssign(rest); render(); }) : null,
     button('Clear', () => { pending = []; render(); })));
   if (rest.length) p.append(h('p', { class: 'muted' }, `Unmatched: ${rest.slice(0, 8).map((x) => x.path).join(', ')}${rest.length > 8 ? '…' : ''}. You can also give one to an item from the item's own panel.`));
   return p;
 }
 
 function backsPanel(): HTMLElement {
-  const p = h('div', { class: 'panel' }, h('h2', {}, '3. Backs'),
+  const p = h('div', { class: 'panel' }, h('h2', {}, '4. Backs'),
     h('p', { class: 'muted' }, 'One back can serve every item, or one per group. With no good picture, draw one from a colour, a pattern and a name.'));
   const colour = h('input', { type: 'color', value: '#2c4a7a' });
   let pattern: NonNullable<BackDef['generated']>['pattern'] = 'diamonds';
@@ -316,7 +478,7 @@ function detailPanel(it: AssetItem): HTMLElement {
 }
 
 function pocketsPanel(): HTMLElement {
-  const p = h('div', { class: 'panel' }, h('h2', {}, `4. Check every item (${pack!.items.length})`),
+  const p = h('div', { class: 'panel' }, h('h2', {}, `5. Check every item (${pack!.items.length})`),
     h('p', { class: 'muted' }, 'Solid: has a picture. Amber: shown as a face drawn from its text. Dashed: nothing yet. Click an item to fix it.'));
   const addRow = h('div', { class: 'row' }, button('Add an item by hand', () => {
     const n = pack!.items.length + 1;
@@ -344,7 +506,7 @@ function pocketsPanel(): HTMLElement {
 }
 
 function summaryPanel(): HTMLElement {
-  const p = h('div', { class: 'panel' }, h('h2', {}, '5. What the pack holds'));
+  const p = h('div', { class: 'panel' }, h('h2', {}, '6. What the pack holds'));
   const t = h('table', {}, h('tr', {}, ...['Kind', 'Group', 'Items', 'Copies', 'Pictures', 'Text', 'Linked'].map((x) => h('th', {}, x))));
   for (const l of inventory(pack!)) t.append(h('tr', {}, h('td', {}, l.kind), h('td', {}, l.group), ...[l.items, l.copies, l.withFace, l.withText, l.linked].map((n) => h('td', { class: 'num' }, String(n)))));
   p.append(t);
@@ -359,7 +521,7 @@ function summaryPanel(): HTMLElement {
 async function render() {
   const all = await listPacks();
   app.replaceChildren(packPanel(all), h('p', { id: 'status', class: 'muted' }, statusMsg));
-  if (pack) app.append(listPanel(), picturesPanel(), backsPanel(), pocketsPanel(), summaryPanel());
+  if (pack) app.append(...[listPanel(), photoPanel(), checkPanel(), picturesPanel(), backsPanel(), pocketsPanel(), summaryPanel()].filter((x): x is HTMLElement => !!x));
 }
 
 window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });

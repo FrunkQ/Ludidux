@@ -11,7 +11,7 @@ export interface PictureFile {
   path: string;
 }
 
-export type MatchReason = 'number' | 'name' | 'order' | 'none';
+export type MatchReason = 'number' | 'name' | 'order' | 'text' | 'none';
 
 export interface PictureMatch {
   path: string;

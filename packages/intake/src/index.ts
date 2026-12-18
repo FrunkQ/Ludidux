@@ -10,3 +10,6 @@ export * from './match.js';
 export * from './faces.js';
 export * from './inventory.js';
 export * from './packfile.js';
+export * from './vision.js';
+export * from './tidy.js';
+export * from './readmatch.js';
