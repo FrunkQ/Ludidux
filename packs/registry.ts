@@ -1,6 +1,7 @@
 // Every rule pack in this repo, by short name (used by the referee CLI and the web demo).
 import chess, { chessSix } from './chess/pack.js';
 import bidExact from './bid-exact/pack.js';
+import draughts from './draughts/pack.js';
 import eightRanks from './eight-ranks/pack.js';
 import ginRummy from './gin-rummy/pack.js';
 import heartsTrick from './hearts-trick/pack.js';
@@ -21,6 +22,7 @@ export const packs: Record<string, GamePack> = {
   chess,
   'chess-six': chessSix,
   'bid-exact': bidExact,
+  draughts,
   'eight-ranks': eightRanks,
   'gin-rummy': ginRummy,
   'hearts-trick': heartsTrick,

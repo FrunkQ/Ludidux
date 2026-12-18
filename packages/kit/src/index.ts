@@ -7,3 +7,4 @@ export * as tiles from './modules/tiles.js';
 export * as playingcards from './modules/playingcards.js';
 export { rummy } from './modules/rummy.js';
 export { tricks } from './modules/tricks.js';
+export * as board from './modules/board/index.js';

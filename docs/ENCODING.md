@@ -56,6 +56,26 @@ model a player decision any other way.
 Kit macros are plain TypeScript functions returning blocks (see `eliminate` and
 `chooseTarget` in `eight-ranks`). Use them freely: they expand to data.
 
+## Boards and pieces that move: the `board` helpers
+
+Do not write move generation, attack tests or path finding in script blocks. The
+Kit's `board` helpers (`import { board } from '@ludidux/kit'`) are four small parts
+that combine; pick the ones the game needs:
+
+| Part | File | For |
+| --- | --- | --- |
+| Spaces | `modules/board/spaces.ts` | Every board: `board.square(w, h)`, `board.hex(r)`, `board.graph(points, links)` (named spaces, tracks, one-way links), `neighbours`, `reach` (up to n spaces). |
+| Piece moves | `modules/board/pieces.ts` | Pieces moving cell to cell, as data: step, slide, leap, jump (chains), capture may/only/never, first move, capture in passing, royal piece, must capture, castling, promotion. |
+| Lines and groups | `modules/board/lines.ts` | n in a row (`run`, `longestRun`), connected groups, liberties, captured groups. |
+| Game | `modules/board/game.ts` | `board.define({...})` gives `vars`, `hooks` and flow blocks: `setup()`, `turn(seat)`, `stuck`, `inCheck`, `endWhenStuck`, `repeats`, `quiet`, `material`. |
+
+A pack using it is mostly data: see `packs/draughts` (the whole game is the
+`board.define` call plus a five-line end check) and `packs/chess` (only the dead
+position test is a script block). Tag each pattern with its rule (`rule: 'R4'`);
+`captureRule`, `passingRule` and the promotion's `rule` tag the rest. Move names
+are cell names run together (`e2e4`, `e7e8q`, `c3e5g7`). Inside your own script
+blocks, `B.read(api).cells` gives the board for the lines and groups helpers.
+
 ## Pitfalls (each one has bitten a past attempt)
 
 1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The
