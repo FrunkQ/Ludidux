@@ -92,6 +92,11 @@ Kit macros are plain TypeScript functions returning blocks (see `eliminate` and
 12. In scenario tests, each card exists once (or as many times as its count). When
    `arrange` deals hands, give every hand, pile and the stock different cards;
    asking for the same card twice fails the test before the rules even run.
+13. `repeat(0, body)` does not mean "no times": the Kit turns it into a loop with
+   no limit. Leave the block out when a count can be zero (see the column deal in
+   `packs/seven-columns`).
+14. A new pack folder is a new npm workspace: run `npm install` and commit
+   `package-lock.json` with it, or `npm ci` (the deploy build) fails.
 
 ## Checking your work
 
