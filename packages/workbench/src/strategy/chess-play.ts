@@ -4,9 +4,10 @@
 // Opponents are small free bots built on the reference move rules (random, one-move
 // greedy, two-move search on material). Not part of any gate.
 //
-//   npx tsx packages/workbench/src/strategy/chess-play.ts --player jev --opponent greedy --games 10 [--notes] [--dry]
+//   npx tsx packages/workbench/src/strategy/chess-play.ts --player model --model typesafe/jev-1.14 --opponent greedy --games 10 [--notes] [--dry]
 //
-// Options: --player jev|haiku|random|greedy|search2, --opponent random|greedy|search2,
+// Options: --player model|random|greedy|search2 (model = --model: a typesafe/jev-* id, cheap and quick,
+// or a claude-* id, the bigger brain; --effort for Claude, default low), --opponent random|greedy|search2,
 // --games N (colours alternate), --notes (add our general strategy notes), --max-plies N
 // (default 200; unfinished games are scored by material), --model id (default
 // typesafe/jev-1.14), --stream-cap USD (default 10 a calendar month, ledger
@@ -19,6 +20,7 @@ import { applyAnswer, newGame, Runtime, type GameState } from '@ludidux/core';
 import chess from '../../../../packs/chess/pack.js';
 import { inCheck, legal, moveName, play, startPosition, STANDARD, KING, type Move, type Position } from '../../../../packs/chess/rules.js';
 import { chessLearn } from '../../../library/src/chess/learn.js';
+import { AnthropicModel, costOf } from '../pipeline/model.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const v = STANDARD;
@@ -146,9 +148,22 @@ async function jevPick(o: { model: string; state: string; ask: string; options: 
   }
 }
 
+/** A Claude model as the player ("big brain"): same view and options, answers with a move id. */
+async function claudePick(o: { model: string; rules: string; state: string; ask: string; options: Record<string, string>; ledger: StreamLedger; run: string; effort: string }): Promise<Pick> {
+  o.ledger.check();
+  const ids = Object.keys(o.options);
+  const prompt = `${o.state}\n\n${o.ask}\nLegal moves (id: meaning):\n${ids.map((id) => `${id}: ${o.options[id]}`).join('\n')}\n\nAnswer with one move id from the list on the last line, alone.`;
+  const t0 = Date.now();
+  const reply = await new AnthropicModel(o.model).call({ job: 'stream.chess.claude', system: o.rules, prompt, maxTokens: 4000, effort: o.effort as never });
+  const usd = costOf(reply.model, reply.tokens);
+  o.ledger.record({ run: o.run, job: 'stream.chess.claude', model: reply.model, tokens: reply.tokens, usd });
+  const last = reply.text.trim().split(/\s+/).reverse().find((w) => ids.includes(w.replace(/[^a-h1-8qrbn]/g, '')));
+  return { move: last ? last.replace(/[^a-h1-8qrbn]/g, '') : '', usd, ms: Date.now() - t0, inTokens: reply.tokens.in };
+}
+
 export interface GameRecord { game: number; modelSide: 1 | 2; result: 'win' | 'loss' | 'draw'; how: string; plies: number; modelMoves: number; blunders: number; invalid: number; usd: number; meanMs: number; moves: string }
 
-async function playGame(g: number, o: { player: string; opponent: string; notes: boolean; maxPlies: number; model: string; ledger: StreamLedger; run: string; dry: boolean; seed: string }): Promise<GameRecord> {
+async function playGame(g: number, o: { effort: string; player: string; opponent: string; notes: boolean; maxPlies: number; model: string; ledger: StreamLedger; run: string; dry: boolean; seed: string }): Promise<GameRecord> {
   const r = rng(`${o.seed}-${g}`);
   const modelSide: 1 | 2 = g % 2 === 0 ? 1 : 2;
   const rt = new Runtime(chess, {});
@@ -166,8 +181,10 @@ async function playGame(g: number, o: { player: string; opponent: string; notes:
       // Options in a fresh random order each time: Jev leans toward the first option.
       const order = [...ms_].sort(() => r() - 0.5);
       const options = Object.fromEntries(order.map((x) => [moveName(v, x), meaning(p, x)]));
-      const state = [rules, describe(s, modelSide, history), o.notes ? notesText() : ''].filter(Boolean).join('\n\n');
-      const pick = await jevPick({ model: o.model, state, ask: `Choose the best move for ${modelSide === 1 ? 'White' : 'Black'} in this position. The aim is to win the game.`, options, ledger: o.ledger, run: o.run, dry: o.dry, r });
+      const ask = `Choose the best move for ${modelSide === 1 ? 'White' : 'Black'} in this position. The aim is to win the game.`;
+      const pick = o.model.startsWith('claude-') && !o.dry
+        ? await claudePick({ model: o.model, rules: [rules, o.notes ? notesText() : ''].filter(Boolean).join('\n\n'), state: describe(s, modelSide, history), ask, options, ledger: o.ledger, run: o.run, effort: o.effort })
+        : await jevPick({ model: o.model, state: [rules, describe(s, modelSide, history), o.notes ? notesText() : ''].filter(Boolean).join('\n\n'), ask, options, ledger: o.ledger, run: o.run, dry: o.dry, r });
       usd += pick.usd;
       ms += pick.ms;
       modelMoves++;
@@ -220,7 +237,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const recs: GameRecord[] = [];
   for (let g = 0; g < games; g++) {
     try {
-      const rec = await playGame(g, { player, opponent, notes, maxPlies: Number(opt('max-plies', '200')), model, ledger, run, dry, seed: opt('seed', 'stream')! });
+      const rec = await playGame(g, { effort: opt('effort', 'low')!, player, opponent, notes, maxPlies: Number(opt('max-plies', '200')), model, ledger, run, dry, seed: opt('seed', 'stream')! });
       recs.push(rec);
       appendFileSync(join(out, 'games.jsonl'), JSON.stringify(rec) + '\n');
       console.log(`  game ${g} as ${rec.modelSide === 1 ? 'White' : 'Black'}: ${rec.result} (${rec.how}), ${rec.plies} plies, blunders ${rec.blunders}/${rec.modelMoves}, invalid ${rec.invalid}, $${rec.usd}, ${rec.meanMs} ms/move`);
