@@ -6,6 +6,7 @@
 import { Session, type SaveFile } from '@ludidux/core';
 import { SeatClient, TableHost, memoryLinkPair } from '@ludidux/shell';
 import { packs } from './packs.js';
+import { shelfName } from './shelf.js';
 import { ChoiceNavigator, gamepadPlugin, keyboardPlugin } from './ui/input.js';
 import { forgetGame, keepAwake, loadGame, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
@@ -24,7 +25,7 @@ let clients: SeatClient[] = [];
 let scrub: number | null = null; // history index being viewed, or null for live
 let focusSeat = 's1';
 
-const packSel = h('select', {}, ...Object.keys(packs).map((n) => h('option', { value: n }, n)));
+const packSel = h('select', { 'aria-label': 'game' }, ...Object.keys(packs).map((n) => h('option', { value: n }, shelfName(packs[n], n))));
 const seatsSel = h('select');
 const timeline = h('input', { type: 'range', min: '0', max: '0', value: '0', 'aria-label': 'timeline' }) as HTMLInputElement;
 const timeLabel = h('span', { class: 'time' });
@@ -175,6 +176,9 @@ const asked = new URLSearchParams(location.search).get('pack');
 if (asked && packs[asked]) {
   packSel.value = asked;
   fillSeats();
+  // The shelf on the front page also names the number of players (?seats=3).
+  const seats = new URLSearchParams(location.search).get('seats');
+  if (seats && [...seatsSel.options].some((o) => o.value === seats)) seatsSel.value = seats;
   start();
 } else
 // Resume the last mockup game after a reload.

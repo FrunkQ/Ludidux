@@ -9,6 +9,7 @@ import { LocalHost, PeerHost, buildJoinUrl, generateRoomCode, type HostEvents } 
 import { Runtime, Session, addGame, campaignStart, describeEntry, newCampaign, removeEntry, usesLegacy, type Campaign, type GamePack, type SaveFile } from '@ludidux/core';
 import { TableHost, type SeatOwner } from '@ludidux/shell';
 import { packs } from './packs.js';
+import { shelfName } from './shelf.js';
 import { forgetCampaign, forgetGame, keepAwake, loadCampaign, loadGame, saveCampaign, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
 import { registerStandardDecks } from './ui/cards.js';
@@ -99,7 +100,7 @@ function roomCode(): string {
 
 async function setup() {
   const saved = await loadGame(SAVE_KEY).catch(() => null);
-  const packSel = h('select', { 'aria-label': 'game' }, ...Object.keys(packs).map((n) => h('option', { value: n }, n)));
+  const packSel = h('select', { 'aria-label': 'game' }, ...Object.keys(packs).map((n) => h('option', { value: n }, shelfName(packs[n], n))));
   const seatsSel = h('select', { 'aria-label': 'players' });
   const fill = () => {
     const p = packs[packSel.value];
@@ -112,7 +113,13 @@ async function setup() {
     fill();
     showCampaign();
   };
+  // The front page's shelf names a game and players (?pack=chess&seats=2).
+  const asked = new URLSearchParams(location.search);
+  const askedPack = asked.get('pack');
+  if (askedPack && packs[askedPack]) packSel.value = askedPack;
   fill();
+  const askedSeats = asked.get('seats');
+  if (askedSeats && [...seatsSel.options].some((o) => o.value === askedSeats)) seatsSel.value = askedSeats;
   showCampaign();
   const startBtn = h('button', {}, 'Start a new game');
   startBtn.onclick = () => {
@@ -121,9 +128,15 @@ async function setup() {
     open(newSession(packs[packSel.value], Number(seatsSel.value)), {});
   };
   const kids: HTMLElement[] = [h('h2', {}, 'New game'), h('div', { class: 'controls' }, packSel, seatsSel, startBtn), campaign];
+  // Picked from the shelf with no game in progress here: start it straight away.
+  if (askedPack && packs[askedPack] && !saved) {
+    history.replaceState(null, '', location.pathname);
+    startBtn.click();
+    return;
+  }
   const key = saved && packKeyFor(saved);
   if (saved && key) {
-    const resume = h('button', {}, `Resume ${key}, move ${saved.answers.length}`);
+    const resume = h('button', {}, `Resume ${shelfName(packs[key], key)}, move ${saved.answers.length}`);
     resume.onclick = () => {
       const owners = JSON.parse(localStorage.getItem(OWNERS_KEY) ?? '{}') as Record<string, SeatOwner>;
       open(Session.load(packs[key], saved), owners);

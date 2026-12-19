@@ -5,7 +5,7 @@ engine (Core), a typed authoring kit (Kit), a referee that plays games thousands
 of times to find broken rules, and later the table and phone apps (Shell) and a
 staged pipeline that teaches a model to encode a ruleset reliably.
 
-Live page (engine demo): https://ludidux.sublime.co.uk
+Live site: https://ludidux.sublime.co.uk (front page and game shelf; the bare engine is at /engine.html)
 
 ## Working on it
 
