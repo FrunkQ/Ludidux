@@ -25,6 +25,7 @@ import type { ContextPack } from './context.js';
 import { fenced, namedBlocks, type Attachment, type Ledger, type ModelClient, type ModelRequest } from './model.js';
 import type { ScriptAudit } from '../scripts.js';
 import { doubleCheck, helperRepairPrompt, type CheckedScript, type HelperJudge } from './helper-check.js';
+import { brokenFiles, unchanged } from './repair.js';
 import { isGap } from '../gaps.js';
 
 export interface PipelineOptions {
@@ -304,6 +305,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
     // 6 referee + repair
     const s6 = stage('referee');
     const rounds = o.repairRounds ?? 4;
+    let lastFailures: string[] = [];
     let scripts: ScriptAudit[] = [];
     let checked: CheckedScript[] | undefined;
     let passing: string | undefined; // the last pack that passed every gate (kept if a helper rewrite fails)
@@ -329,14 +331,17 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
       const minTests = Math.max(5, Math.ceil(specRules / 2));
       metrics.testsMinimum = minTests;
       if (v.code === 0 && passed < minTests) failures.push(`Scenario tests: only ${passed} tests, at least ${minTests} needed (one or more per spec rule, half the ${specRules} rules at the very least). Add tests for the rules that have none, including the rulebook's worked examples and how the game ends and is scored.`);
-      const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), String(o.refereeGames ?? 200)], o.root, 600_000);
-      let check: { loaded?: boolean; error?: string; lint?: string[]; scripts?: ScriptAudit[]; referee?: { seats: number; failures: number; first: unknown; rulesNeverFired: string[] }[] } = {};
+      const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), String(o.refereeGames ?? 200), '--sheet', join(dir, 'components.json')], o.root, 600_000);
+      let check: { loaded?: boolean; error?: string; sheetDiff?: string[]; lint?: string[]; scripts?: ScriptAudit[]; referee?: { seats: number; failures: number; first: unknown; rulesNeverFired: string[] }[] } = {};
       try {
         check = JSON.parse(c.out.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '{}');
       } catch {
         check = { loaded: false, error: clip(c.out, 2000) };
       }
       if (!check.loaded || check.error) failures.push(`Loading or checking the pack failed:\n${check.error ?? clip(c.out, 2000)}`);
+      // Checked first and listed first: a pack that renames the sheet's zones or slots cannot be tested or compared at all.
+      metrics.sheetDifferences = check.sheetDiff?.length ?? 0;
+      if (check.sheetDiff?.length) failures.unshift(`The pack does not match the approved component sheet:\n${check.sheetDiff.map((d) => `- ${d}`).join('\n')}\nUse the sheet's zone names, component slots and counts, and counter names exactly.`);
       const lintErr = (check.lint ?? []).filter((l) => l.startsWith('error'));
       if (lintErr.length) failures.push(`Lint:\n${lintErr.join('\n')}`);
       metrics.refereeFailures = (check.referee ?? []).reduce((a, r) => a + r.failures, 0);
@@ -393,8 +398,13 @@ Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, CODE_MAX, round 
         s6.status = pass || passing ? 'pass' : 'fail';
         break;
       }
-      const rr = await ask('referee', 'repair', `Repair round ${round + 1}. The pack failed these checks:
-
+      // A failure that came back unchanged is pointed out; a file whose own check failed must come back whole.
+      const again = unchanged(lastFailures, failures, headline);
+      lastFailures = failures;
+      const must = brokenFiles(failures);
+      const mustText = must.length ? `\nThese files fail their own checks, so your reply must include each of them whole, corrected: ${must.join(', ')}.${must.includes('rules.test.ts') ? ' The tests file is broken as written: fix it, do not only change pack.ts.' : ''}\n` : '';
+      const rr0 = await ask('referee', 'repair', `Repair round ${round + 1}. The pack failed these checks:
+${again.length ? `\n${again.join('\n')}\n` : ''}${mustText}
 ${failures.join('\n\n')}
 ${never.length ? `\nFor information, not a failure: rules that did not fire in the random playouts: ${never.join(', ')}. Rare events often do not happen with random players; change nothing for this unless a fault stops the rule.\n` : ''}
 Current pack.ts:
@@ -409,7 +419,15 @@ Spec:
 ${spec}
 ${rulings}
 Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts pack.ts . Only if a test itself contradicts the spec, also return the whole corrected test file in a block starting \`\`\`ts rules.test.ts and say in one line why.`, CODE_MAX, round + 1, undefined, codeEffort(o.effort));
-      s6.jobs.push(rr.job);
+      s6.jobs.push(rr0.job);
+      let rr = rr0;
+      // A reply that leaves out a file named as broken is not accepted: ask once more for that file.
+      const left = must.filter((f) => !namedBlocks(rr.text)[f]);
+      if (left.length) {
+        rr = await ask('referee', 'repair-files', `Your repair reply left out ${left.join(' and ')}, which failed its own checks:\n\n${failures.filter((f) => brokenFiles([f]).some((x) => left.includes(x))).join('\n\n')}\n\nCurrent ${left.map((f) => `${f}:\n\`\`\`ts ${f}\n${f === 'pack.ts' ? packTs : tests}\n\`\`\``).join('\n')}\n\nReturn each of them whole, corrected, in blocks starting \`\`\`ts ${left[0]} .`, CODE_MAX, round + 1, undefined, codeEffort(o.effort));
+        s6.jobs.push(rr.job);
+        rr = { ...rr, text: `${rr0.text}\n${rr.text}` };
+      }
       const nb = namedBlocks(rr.text);
       if (nb['pack.ts']) packTs = nb['pack.ts'];
       if (nb['rules.test.ts']) tests = nb['rules.test.ts'];

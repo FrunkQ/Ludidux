@@ -13,8 +13,13 @@ import { simulate } from '@ludidux/referee';
 import { allPacks } from '../../../../packs/local.js';
 import { fidelity } from '../fidelity.js';
 import { auditScripts } from '../scripts.js';
+import { sheetDiff } from './repair.js';
 
-const [file, gamesArg, goldName] = process.argv.slice(2);
+// Optional: --sheet <components.json> compares the pack with the approved component sheet.
+const argv = process.argv.slice(2);
+const si = argv.indexOf('--sheet');
+const sheetFile = si >= 0 ? argv.splice(si, 2)[1] : undefined;
+const [file, gamesArg, goldName] = argv;
 // The gold game's answer key may name bookkeeping counters that fidelity should not compare.
 const keyFile = goldName ? join(dirname(fileURLToPath(import.meta.url)), '../../../../packs', goldName, 'key', 'answer-key.json') : '';
 const ignoreCounters = keyFile && existsSync(keyFile) ? ((JSON.parse(readFileSync(keyFile, 'utf8')) as { fidelityIgnoreCounters?: string[] }).fidelityIgnoreCounters ?? []) : [];
@@ -26,6 +31,7 @@ try {
   const pack = mod.default as GamePack;
   if (!pack || typeof pack !== 'object' || !Array.isArray(pack.components)) throw new Error('pack.ts has no definePack default export');
   out.loaded = true;
+  if (sheetFile) out.sheetDiff = sheetDiff(JSON.parse(readFileSync(sheetFile, 'utf8')), pack);
   out.lint = lintPack(pack).map((i) => `${i.level}: ${i.message}`);
   // Static link check: every declared rule must be tagged on at least one block.
   const tagged = new Set<string>();
