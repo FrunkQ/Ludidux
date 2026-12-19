@@ -9,7 +9,7 @@ import type { HookApi } from '@ludidux/core';
 import {
   $, R, allSeats, and, best, cards, chooseOption, clockwise, counter, definePack, eachSeat, endGame, eq, forEach, let_, lit, loop,
   move, moveAll, neg, nextSeat, not, prompt, repeat, scriptValue, seats, seq, setCounter, setVar, shuffle, top, v, when, zone,
-  type Comp, type List, type Seat, type Stmt,
+  type Comp, type E, type List, type Seat, type Stmt, count, hands, map, prop, sum,
 } from '@ludidux/kit';
 import { playingcards } from '@ludidux/kit';
 
@@ -39,12 +39,6 @@ const hooks = {
     }
     return out.length ? out : hand;
   },
-  /** Who holds the two of clubs (it is led at once, so nothing hidden stays waiting on it). */
-  opener: (api: HookApi): Json => {
-    for (const s of api.state.seats) if (api.zoneItems(`hand@${s}`).some((id) => p(api, id).suit === CLUBS && p(api, id).rank === 2)) return s;
-    return api.state.seats[0];
-  },
-  twoOfClubs: (api: HookApi): Json => Object.keys(api.state.components).find((id) => p(api, id).suit === CLUBS && p(api, id).rank === 2)!,
   isHeart: (api: HookApi, id: Json) => (p(api, id as string).suit === HEARTS ? 1 : 0),
   append: (_api: HookApi, l: Json, item: Json) => [...((l as Json[]) ?? []), item],
   /** The seat that played the highest card of the suit led. */
@@ -97,22 +91,25 @@ const trick: Stmt = seq(
   setVar('firstTrick', null, lit(0)),
 );
 
+/** The card that opens the first trick. */
+const twoOfClubs = (c: E<Comp>) => and(eq(prop(c, 'suit'), CLUBS), eq(prop(c, 'rank'), 2));
+
 const flow: Stmt = seq(
   R('R1', shuffle(zone('stock'))),
   R('R1', forEach(seats(), (s) => repeat(13, move(top(zone('stock')), zone('hand', s))))),
   // Passing: everyone picks three at once, then they all move left.
-  R('R2', allSeats((s) => repeat(3, seq(prompt(s, chooseOption(scriptValue<List<Json>>('handOf', s)), 'c', { label: 'pass' }), move(card, zone('passing', s)))))),
+  R('R2', allSeats((s) => repeat(3, seq(prompt(s, chooseOption(cards(zone('hand', s))), 'c', { label: 'pass' }), move(card, zone('passing', s)))))),
   R('R2', forEach(seats(), (s) => moveAll(zone('passing', s), zone('hand', nextSeat(s))))),
   // The two of clubs is led straight away by whoever holds it.
-  R('R3', setVar('leader', null, scriptValue<Seat>('opener'))),
-  R('R3', toTrick(scriptValue<Comp>('twoOfClubs') as never, leader as never)),
+  R('R3', setVar('leader', null, hands.holder(twoOfClubs))),
+  R('R3', seq(let_('c', hands.findHeld(twoOfClubs)), toTrick(card, leader as never))),
   loop(trick, { label: 'tricks', until: eq(cardsLeft(), lit(0)) }),
   R('R7', forEach(seats(), (s) => setCounter('points', s, scriptValue<number>('points', s)))),
   R('R7', endGame(best(seats(), (s) => counter('points', s), { lowest: true }))),
 );
 
 function cardsLeft() {
-  return scriptValue<number>('cardsLeft');
+  return sum(map(seats(), (s) => count(cards(zone('hand', s)))));
 }
 
 export default definePack({
@@ -150,18 +147,12 @@ export default definePack({
   evaluate: neg(scriptValue<number>('points', $<Seat>('seat'))),
   hooks: {
     ...hooks,
-    handOf: (api: HookApi, seat: Json) => [...api.zoneItems(`hand@${seat}`)],
-    cardsLeft: (api: HookApi) => api.state.seats.reduce((t, s) => t + api.zoneItems(`hand@${s}`).length, 0),
   },  scriptNotes: {
     legal: { rule: 'R4', kind: 'component handling', does: 'cards a seat may play: follow suit, hearts not led until broken, no points on the first trick', closest: 'tricks', whyNot: 'tricks.legal knows follow suit and an unbroken suit, but not the first-trick rule' },
-    opener: { rule: 'R3', kind: 'component handling', does: 'who holds the two of clubs', closest: 'none', whyNot: 'no helper finds who holds a card with given props' },
-    twoOfClubs: { rule: 'R3', kind: 'component handling', does: 'the two of clubs among all cards', closest: 'none', whyNot: 'no helper finds a component by its props' },
-    isHeart: { rule: 'glue', kind: 'game logic', does: 'is this card a heart (1 or 0)', closest: 'none', whyNot: 'glue' },
+      isHeart: { rule: 'glue', kind: 'game logic', does: 'is this card a heart (1 or 0)', closest: 'none', whyNot: 'glue' },
     append: { rule: 'glue', kind: 'game logic', does: 'appends an item to a list var', closest: 'flow', whyNot: 'no block appends to a list var (tricks.appendHook does the same)' },
     trickWinner: { rule: 'R6', kind: 'component handling', does: 'the highest card of the suit led wins', closest: 'tricks', whyNot: 'tricks.trickWinner with no trump does this; written before the helper existed' },
     points: { rule: 'R7', kind: 'component handling', does: 'penalty points taken, with shooting the moon', closest: 'none', whyNot: 'scoring formula of this game' },
-    handOf: { rule: 'glue', kind: 'component handling', does: 'a seat\'s hand as a list for a choice', closest: 'cards.move', whyNot: 'cards(zone) gives the same as a block; kept from an earlier version' },
-    cardsLeft: { rule: 'R6', kind: 'component handling', does: 'cards left in all hands', closest: 'cards.move', whyNot: 'could be count(cards(z)) summed over seats' },
   },
 
 });

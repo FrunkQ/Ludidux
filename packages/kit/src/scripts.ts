@@ -40,7 +40,7 @@ export function noteProblems(note: ScriptNote | undefined, ruleIds: Set<string>)
 const MOVES = /\b(move|moveAll|place|shuffle|draw|gather|tuck|flip|turnTo|turnBy|mark|rollFace|setFace|reveal|peek)\s*\)?\s*\(|\bk\s*:\s*['"`](move|moveAll|place|shuffle|gather|tuck|flip|turn|mark|rollFace|setFace|reveal|peek)['"`]/;
 const READS = /\bzoneItems\s*\(|\.zone\b|\.pos\b|\bstate\.zones\b|\bposOf\s*\(|\bObject\.(keys|values|entries)\(\s*\w+\.state\.components\s*\)/;
 /** Calls into Kit helpers: a block that leans on one is glue around it. */
-const USES_HELPER = /\b(tricks|rummy|tiles|board|market|deckbuilding|playingcards|B)\s*\.\s*\w+\s*\(|\b(handIds|trickWinner|legal|minDeadwood|placements|regions)\s*\(/;
+const USES_HELPER = /\b(tricks|rummy|tiles|board|market|deckbuilding|playingcards|deckSetup|deckOrder|shuffling|hands|gaining|bag|B)\s*\.\s*\w+\s*\(|\b(handIds|trickWinner|legal|minDeadwood|placements|regions)\s*\(/;
 
 export interface ScriptSignals {
   /** Returns or builds blocks that move, shuffle, place, flip or mark components. */

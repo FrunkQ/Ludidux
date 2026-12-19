@@ -154,6 +154,35 @@ upside down), `tiles.regions(b)` the connected roads, walls and fields. See
 `packs/seventy-two-tiles`. Triangles and polyominoes are shapes only for now (no
 matching or placing helper yet).
 
+## Cards and decks: six small helpers
+
+Do not write deck handling in script blocks. Six small helpers cover it; pick the
+ones the game needs and combine them. None of them asks what a component is, so
+a stack of tiles, a pile of player boards, a hand of tiles or a bag of dice works
+the same as a deck of cards.
+
+| Helper | Import | For |
+| --- | --- | --- |
+| Deck setup | `deckSetup` | Cards only in at some player counts (`removeForPlayers`, prop `players`), `trimTo`, `deal` round the table, `dealByOwner` (a prop names the seat number), `takeMatching`, `pickRandom`, `stacked` (split into piles, one seed card in each, each pile shuffled, stacked), `tiers` (stage I over II over III), `stackPiles`. |
+| Deck order | `deckOrder` | Positions from the top, 1 = the top card: `putAt`, `putRandom` (anywhere or between two positions), `intoTop`, `intoBottomHalf`, `takeAt` (also from the bottom), `drawBottom`, `moveTop` (a run, order kept), `topN`, `nthFromTop`, `lookAndArrange` (look at the top N, put them back in any order, some to the bottom), `search`, `revealUntil`, `draw` with what happens when the deck runs out, `turnOver`, `shuffleOnTop`. |
+| Shuffle types | `shuffling` | `all`, `topPart`, `bottomPart`, `slice`, `shuffleIn` (a card shuffled back in), `pileInto`, `pileOnTop`. The block itself: `shuffle(z, { top, skip })`. |
+| Hands | `hands` | `holders` / `holder` (who holds a card with given props), `findHeld`, `withProp`, `sets` (values held at least n times), `collectSets` (pairs, books), `limit` (discard down), `drawUpTo`, `passZone` + `passHands` (left, right, alternating), `draftPick`. |
+| Cards getting in mid-game | `gaining` | `gain(c, to, 'top' \| 'bottom' \| 'random' \| 'shuffle')`, `gainFrom(supply, where, to)` (a wound into someone's discard pile), `upgrade` (swap for the upgraded version), `banish`. |
+| Bags | `bag` | `bagZone`, `draw` (each pull a fresh keyed shuffle), `putBack`, `pushYourLuck` (pull until you stop or go bust). A bag is the deck code in bag words. |
+
+Running out of cards is part of the draw, not a separate check:
+`deckOrder.draw(zone('deck', s), zone('hand', s), 2, { refill: zone('discard', s) })`
+reshuffles the discards; `{ refill, shuffle: false, keepTop: 1 }` turns them over
+leaving the top card; `'stop'` stops drawing; `{ run: endGame(...) }` ends the game.
+
+Two zone options go with these: `visibility: 'others'` for a hand held facing
+away (everyone sees it but its owner), and `keep: ['marks']` on a hand so clue
+marks on hidden cards stay with them.
+
+Pin a component before moving others round it: "the top card of the hand" is a
+different card once something else lands there. Use `let_('c', ...)` first, then
+`$<Comp>('c')` (pitfall 15).
+
 ## Boards and pieces that move: the `board` helpers
 
 Do not write move generation, attack tests or path finding in script blocks. The
@@ -215,6 +244,11 @@ blocks, `B.read(api).cells` gives the board for the lines and groups helpers.
    `packs/seven-columns`).
 14. A new pack folder is a new npm workspace: run `npm install` and commit
    `package-lock.json` with it, or `npm ci` (the deploy build) fails.
+
+15. An expression such as `top(zone('hand', s))` or `hands.findHeld(...)` is worked
+   out again every time a block reads it. After the card moves, it names another
+   card (or none). Bind it once with `let_` and use `$<Comp>(name)` in the blocks
+   after (`gaining.upgrade` does this for you).
 
 ## Checking your work
 

@@ -10,7 +10,7 @@
 import type { Json } from '@ludidux/graph';
 import type { HookApi } from '@ludidux/core';
 import {
-  $, R, adjust, and, cards, chooseOption, counter, definePack, endGame, eq, isEmpty, lit, list, loop, move, not, playingcards, prompt,
+  $, R, add, count, adjust, and, cards, chooseOption, counter, definePack, endGame, eq, isEmpty, lit, list, loop, move, not, playingcards, prompt,
   repeat, script, scriptValue, seq, setCounter, shuffle, top, when, zone,
   type List, type Seat, type Stmt,
 } from '@ludidux/kit';
@@ -18,6 +18,8 @@ import {
 const { standardDeck } = playingcards;
 const COLS = [1, 2, 3, 4, 5, 6, 7];
 const SUITS = ['s', 'c', 'd', 'h'];
+/** Cards on the four foundations (the score; 52 is a win). */
+const onFoundations = add(...SUITS.map((x) => count(cards(zone(`found-${x}`)))));
 const MAX_MOVES = 600;
 /** Three passes through the stock: two redeals. */
 const REDEALS = 2;
@@ -76,9 +78,6 @@ const hooks = {
     if (m) return items(api, `up${m[1]}`).slice(Number(m[2])).map((id) => move(comp(id), zone(`up${m![3]}`)));
     return null;
   },
-  won: (api: HookApi) => (SUITS.every((s) => api.zoneItems(`found-${s}`).length === 13) ? 1 : 0),
-  /** Cards on foundations (the score). */
-  home: (api: HookApi) => SUITS.reduce((t, s) => t + api.zoneItems(`found-${s}`).length, 0),
 };
 
 const me = lit('s1') as unknown as ReturnType<typeof $<Seat>>;
@@ -98,8 +97,8 @@ const flow: Stmt = seq(
       R('R3', script('apply', a)),
       flipAll,
       adjust('moves', null, 1),
-      setCounter('home', null, scriptValue<number>('home')),
-      R('R6', when(eq(scriptValue<number>('won'), lit(1)), endGame(list(me)))),
+      setCounter('home', null, onFoundations),
+      R('R6', when(eq(onFoundations, lit(52)), endGame(list(me)))),
       R('R6', when(eq(counter('moves'), lit(MAX_MOVES)), endGame(list()))),
     ),
     { label: 'game' },
@@ -132,12 +131,10 @@ export default definePack({
   ],
   flow,
   scoreCounter: 'home',
-  evaluate: scriptValue<number>('home'),
+  evaluate: onFoundations,
   hooks,
   scriptNotes: {
     moves: { rule: 'R3', kind: 'component handling', does: 'every legal patience move: stock, waste, foundations up by suit, columns down in alternating colours', closest: 'none', whyNot: 'no helper for building columns or foundations by a sequence rule' },
-    apply: { rule: 'R3', kind: 'component handling', does: 'carries out a move code, moving a run of cards from a position in a column', closest: 'deck-order', whyNot: 'moving a run of cards from the middle of a pile is missing' },
-    won: { rule: 'R6', kind: 'component handling', does: 'all four foundations hold 13 cards', closest: 'cards.move', whyNot: 'could be count(cards(z)) blocks; kept short as script' },
-    home: { rule: 'R6', kind: 'component handling', does: 'cards on the foundations (the score)', closest: 'cards.move', whyNot: 'could be count(cards(z)) blocks summed; kept short as script' },
+    apply: { rule: 'R3', kind: 'component handling', does: 'carries out a move code, moving a run of cards from a position in a column', closest: 'deck-order', whyNot: 'the run move itself is deckOrder.moveTop, but which run moves comes packed in a patience move code (one option list for every kind of move), so decoding it stays script' },
   },
 });

@@ -12,7 +12,7 @@ onto the code.
 | `packages/intake` | Getting real components in as a private asset pack (names, text, pictures, backs, shapes, dice) on the person's own device: card lists (CSV, JSON, text), pictures from files, folders or zips (zip64, read on demand), matching by number, name or order, text-drawn faces and generated backs, finding every item in a photo or scan with no layout given (loose items on a plain background, or rows and columns of an edge-to-edge sheet), flattening, colour evening, reference colour matching and sharpening, lining up read text with the list (`readmatch`; the page reads text with tesseract.js, in the browser), a pack file for backup, a draft component sheet for the pipeline. The engine part takes plain data and bytes (no camera or page), so Mensadux and Mappadux can reuse it; `@ludidux/intake/store` is the browser store. Page: `apps/web/import.html`. `npm run intake -- zip <file>` looks inside a big archive. |
 | `packages/shell` | Transport-neutral table host and seat client. The host is the single writer: it validates answers and sends each device only its own view (with a hash, names, and on request its sealed state). Clients keep their seat by player id across reconnects. |
 | `packages/kit/src/menu.ts`, `scripts.ts` | The helper menu builders read first (grouped by rulebook names; every module file is on it, checked by a test), the script-note rules, and the classifier that tells component handling from game logic. `packages/workbench/src/scripts.ts` audits a pack's script blocks, `pipeline/helper-check.ts` is the swappable double check (Jev, Claude, or a free stand-in), `gaps.ts` the gap report. |
-| `packages/kit/src/modules` | Mechanism library (the soft landing): `deckbuilding` (deck, hand, discard, play; draw with reshuffle; clean-up), `market` (supply piles, affordable tops), `tiles` (edge matching for any component with edges: squares, cards, hexes; turns, legal placements, connected areas), `board` (four small parts: spaces, piece moves, lines and groups, game; see docs/ENCODING.md). Packs keep game-specific scoring. |
+| `packages/kit/src/modules` | Mechanism library (the soft landing): `deckbuilding` (deck, hand, discard, play; draw with reshuffle; clean-up), `market` (supply piles, affordable tops), `tiles` (edge matching for any component with edges: squares, cards, hexes; turns, legal placements, connected areas), `board` (four small parts: spaces, piece moves, lines and groups, game; see docs/ENCODING.md), `cards/*` (six small card and deck helpers: deck setup, deck order, shuffle types, hands, cards gained mid-game, bags; they read what a component can do, never its type). Packs keep game-specific scoring. |
 | `packs/*` | Rule packs, hand-encoded. Raw rules only. |
 | `apps/web` | Vite pages deployed to Cloudflare: `index.html` engine demo, `table.html` (table host, room code and QR), `play.html` (seat device), `mockup.html` (table and every phone on one page, with a timeline). Transport is Nuntidux (`nuntidux/transport`): PeerJS for other devices, BroadcastChannel for other windows (`play.html?local`). Generic renderers in `src/ui/render.ts`; input plug-ins (keyboard, gamepad, switch scanning) move only between legal choices. |
 
@@ -45,6 +45,16 @@ Zones can also be shared by a set of seats (`shared: 'neighbours' | 'pairs'`,
 id `name@s1+s2`, owners listed on the zone): each owner sees what an owner may.
 Code checks capability (has faces, has edges, has owners), never a component's
 type.
+
+## Deck positions and partial shuffles
+
+`move` can put a component at a depth counted from the top (`index`, 0 = on
+top) or at a random depth between two bounds (`between`, one keyed draw per
+component, stream `depth.<zone>`). `shuffle` can shuffle a part of a zone
+(`top` items starting `skip` down from the top). Visibility `others` shows a
+zone to every seat but its owner. Expressions `distinct` and `typeOf` help the
+hand helpers. Under the `content` draw mode a random depth depends only on how
+many positions there are, and a partial shuffle only on the slots shuffled.
 
 ## Sealed state (phones run the Core)
 

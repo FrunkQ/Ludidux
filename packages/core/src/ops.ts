@@ -44,7 +44,11 @@ function allowed(rt: Runtime, op: string, data: Record<string, unknown>): boolea
   return !rt.options.ruling || rt.options.ruling({ op, data }) === 'accept';
 }
 
-export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneId, at: 'top' | 'bottom', cause: Cause, pos?: number[]): void {
+/**
+ * Move a component: on top, at the bottom, or at a depth counted from the top
+ * (0 = on top; past the bottom = at the bottom).
+ */
+export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneId, at: 'top' | 'bottom' | number, cause: Cause, pos?: number[]): void {
   const c = s.components[comp];
   if (!c) throw new EngineError(`move: no component "${comp}"`, cause.block);
   const toZone = s.zones[to];
@@ -57,7 +61,11 @@ export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneI
   const idx = fromZone.items.lastIndexOf(comp);
   fromZone.items.splice(idx, 1);
   if (at === 'top') toZone.items.push(comp);
-  else toZone.items.unshift(comp);
+  else if (at === 'bottom') toZone.items.unshift(comp);
+  else {
+    if (!Number.isSafeInteger(at) || at < 0) throw new EngineError(`move: depth ${at} is not a whole number from 0`, cause.block);
+    toZone.items.splice(Math.max(0, toZone.items.length - at), 0, comp);
+  }
   s.where[comp] = to;
   if (pos) s.pos[comp] = [...pos];
   else delete s.pos[comp];
@@ -81,28 +89,54 @@ export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneI
   if (after.some((x) => !before.includes(x)) || (tableAfter && !tableBefore)) markIrreversible(s);
 }
 
-export function shuffleZone(rt: Runtime, s: GameState, zone: ZoneId, cause: Cause): void {
+/**
+ * Shuffle a zone, or part of it: `part.n` items starting `part.skip` items
+ * down from the top (a stacked deck's pile, the top five, the bottom half).
+ */
+export function shuffleZone(rt: Runtime, s: GameState, zone: ZoneId, cause: Cause, part?: { skip: number; n: number }): void {
   const z = s.zones[zone];
   if (!z) throw new EngineError(`shuffle: no zone "${zone}"`, cause.block);
   if (!allowed(rt, 'shuffle', { zone })) return;
+  const L = z.items.length;
+  let lo = 0, hi = L;
+  if (part) {
+    if (!Number.isSafeInteger(part.skip) || !Number.isSafeInteger(part.n)) throw new EngineError('shuffle: part sizes must be whole numbers', cause.block);
+    hi = Math.max(0, Math.min(L, L - part.skip));
+    lo = Math.max(0, hi - Math.max(0, part.n));
+  }
+  const slice = z.items.slice(lo, hi);
+  let shuffled: string[];
   if (rt.options.draws === 'content') {
     // Depends only on the slots being shuffled, so any encoding of the game deals alike.
-    const sorted = [...z.items].sort((a, b) => (s.components[a].slot < s.components[b].slot ? -1 : s.components[a].slot > s.components[b].slot ? 1 : 0));
+    const sorted = [...slice].sort((a, b) => (s.components[a].slot < s.components[b].slot ? -1 : s.components[a].slot > s.components[b].slot ? 1 : 0));
     const stream = `content.${hashOf(sorted.map((id) => s.components[id].slot)).slice(0, 16)}`;
     const n = s.draws[stream] ?? 0;
     s.draws[stream] = n + 1;
     const perm = keyedPermutation(s.seed, stream, n, sorted.length);
-    z.items = perm.map((i) => sorted[i]);
+    shuffled = perm.map((i) => sorted[i]);
   } else {
     const stream = `shuffle.${zone}`;
     const n = s.draws[stream] ?? 0;
     s.draws[stream] = n + 1;
-    const perm = keyedPermutation(s.seed, stream, n, z.items.length);
-    z.items = perm.map((i) => z.items[i]);
+    const perm = keyedPermutation(s.seed, stream, n, slice.length);
+    shuffled = perm.map((i) => slice[i]);
   }
-  for (const id of z.items) s.components[id].known = [];
-  log(s, 'shuffle', { zone: zoneLabel(s, zone), size: z.items.length }, 'all', cause);
+  z.items = [...z.items.slice(0, lo), ...shuffled, ...z.items.slice(hi)];
+  for (const id of shuffled) s.components[id].known = [];
+  const data: Record<string, Json> = { zone: zoneLabel(s, zone), size: shuffled.length };
+  if (part) data.from = L - hi;
+  log(s, 'shuffle', data, 'all', cause);
   markIrreversible(s);
+}
+
+/** A random depth from lo to hi inclusive (counted from the top), drawn from a keyed stream for the zone. */
+export function randomDepth(rt: Runtime, s: GameState, zone: ZoneId, lo: number, hi: number, cause: Cause): number {
+  if (!Number.isSafeInteger(lo) || !Number.isSafeInteger(hi)) throw new EngineError('move: random depths must be whole numbers', cause.block);
+  const a = Math.max(0, lo), b = Math.max(a, hi);
+  const stream = rt.options.draws === 'content' ? `content.depth.${b - a + 1}` : `depth.${zone}`;
+  const k = s.draws[stream] ?? 0;
+  s.draws[stream] = k + 1;
+  return a + keyedInt(s.seed, stream, k, b - a + 1);
 }
 
 export function reveal(rt: Runtime, s: GameState, comp: CompId, cause: Cause): void {

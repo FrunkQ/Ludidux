@@ -9,7 +9,7 @@ import type { HookApi } from '@ludidux/core';
 import {
   $, R, adjust, best, cards, chooseOption, clockwise, count, counter, definePack, eachSeat, endGame, eq, filter, forEach, gt, isEmpty,
   let_, lit, loop, move, not, playingcards, prompt, prop, repeat, reveal, scriptValue, seats, seq, setVar, shuffle, top, v, when, zone,
-  type Comp, type List, type Num, type Seat, type Stmt,
+  type Comp, type List, type Num, type Seat, type Stmt, hands,
 } from '@ludidux/kit';
 
 const { standardDeck } = playingcards;
@@ -27,12 +27,6 @@ const hooks = {
   },
   targetOf: (_api: HookApi, a: Json) => String(a).split(':')[0],
   askedRank: (_api: HookApi, a: Json) => Number(String(a).split(':')[1]),
-  /** Ranks of which a seat holds all four. */
-  fullRanks: (api: HookApi, seat: Json): number[] => {
-    const n = new Map<number, number>();
-    for (const id of api.zoneItems(`hand@${seat}`)) n.set(rankOf(api, id), (n.get(rankOf(api, id)) ?? 0) + 1);
-    return [...n].filter(([, k]) => k === 4).map(([r]) => r);
-  },
 };
 
 const me = $<Seat>('player');
@@ -42,7 +36,7 @@ const rank = $<Num>('rank');
 const ofRank = (z: ReturnType<typeof zone>, r: typeof rank) => filter(cards(z), (c) => eq(prop(c, 'rank'), r));
 
 /** Lay down every complete rank the player holds. */
-const books: Stmt = R('R3', forEach(scriptValue<List<Num>>('fullRanks', me), (r) => seq(move(ofRank(zone('hand', me), r as never), zone('books', me)), adjust('books', me, 1), adjust('booksMade', null, 1))));
+const books: Stmt = R('R3', hands.collectSets(zone('hand', me), zone('books', me), 'rank', 4, () => seq(adjust('books', me, 1), adjust('booksMade', null, 1))));
 
 const oneAsk: Stmt = seq(
   setVar('again', null, lit(0)),
@@ -116,6 +110,5 @@ export default definePack({
     asks: { rule: 'R2', kind: 'component handling', does: 'every ask open to a seat: another seat with cards, and a rank held', closest: 'none', whyNot: 'a two-part choice (a seat and a rank in hand) is not a helper' },
     targetOf: { rule: 'glue', kind: 'game logic', does: 'splits the asked seat from an ask code', closest: 'flow', whyNot: 'a prompt offers one option list, so a two-part choice is packed into a code' },
     askedRank: { rule: 'glue', kind: 'game logic', does: 'splits the asked rank from an ask code', closest: 'flow', whyNot: 'a prompt offers one option list, so a two-part choice is packed into a code' },
-    fullRanks: { rule: 'R3', kind: 'component handling', does: 'ranks of which a seat holds all four', closest: 'rummy', whyNot: 'rummy is shaped for deadwood; collecting sets (books) from a hand is missing' },
   },
 });

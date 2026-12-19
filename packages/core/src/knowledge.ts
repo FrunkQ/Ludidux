@@ -14,6 +14,8 @@ export function canSee(s: GameState, viewer: Viewer, comp: CompId): boolean {
     case 'owner':
     case 'countOnly':
       return viewer !== TABLE && (viewer === z.owner || (z.owners?.includes(viewer) ?? false));
+    case 'others':
+      return viewer !== TABLE && viewer !== z.owner && !(z.owners?.includes(viewer) ?? false);
     case 'hidden':
       return false;
     case 'topPublic':

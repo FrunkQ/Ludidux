@@ -162,6 +162,10 @@ export function best<V>(l: E<List<V>>, keyOf: (it: E<V>) => E<Num>, opts: { lowe
   const top = opts.lowest ? min(l, keyOf) : max(l, keyOf);
   return filter(l, (it) => eq(keyOf(it), top as E<Num>));
 }
+/** The list with repeats taken out (the first of each kept, in order). */
+export const distinct = <V>(l: E<List<V>>): E<List<V>> => ({ k: 'distinct', list: l }) as E<List<V>>;
+/** A component's type, as declared on its row (e.g. 'card', 'follower', 'die'). */
+export const typeOf = (c: E<Comp> | E<Maybe<Comp>>): E<Str> => ({ k: 'typeOf', comp: c }) as E<Str>;
 export const scriptValue = <V>(name: string, ...args: Expr[]): E<V> => ({ k: 'scriptValue', name, args }) as E<V>;
 
 // ---------------------------------------------------------------- choices
@@ -236,10 +240,16 @@ export const mark = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, name: stri
 /** Tuck a component under another (into the host's zone declared with `on`), at the bottom of what is already there. */
 export const tuck = (comp: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, zoneName: string, host: E<Comp> | E<Maybe<Comp>>): Stmt =>
   move(comp, zone(zoneName, { of: host }), 'bottom');
+/** Move components into a zone at a depth counted from the top: 0 = on top, 1 = under the top one, past the bottom = at the bottom. */
+export const moveAt = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, to: E<Zone>, depth: Val<Num>): Stmt => ({ k: 'move', comps, to, index: x(depth) });
+/** Move components into a zone at a random depth from lo to hi, both counted from the top (0 = on top). Each one is drawn separately. */
+export const moveBetween = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, to: E<Zone>, lo: Val<Num>, hi: Val<Num>): Stmt => ({ k: 'move', comps, to, between: [x(lo), x(hi)] });
 export const moveAll = (from: E<Zone>, to: E<Zone>, at: 'top' | 'bottom' = 'top'): Stmt => ({ k: 'moveAll', from, to, at });
 /** Move every component in every instance of the named zones to one zone (round reset). */
 export const gather = (zones: string[], to: E<Zone>): Stmt => ({ k: 'gather', zones, to });
-export const shuffle = (z: E<Zone>): Stmt => ({ k: 'shuffle', zone: z });
+/** Shuffle a whole zone; or only part of it: `top` items, starting `skip` items down from the top. */
+export const shuffle = (z: E<Zone>, part: { top?: Val<Num>; skip?: Val<Num> } = {}): Stmt =>
+  ({ k: 'shuffle', zone: z, ...(part.top !== undefined ? { top: x(part.top) } : {}), ...(part.skip !== undefined ? { skip: x(part.skip) } : {}) });
 /** Move the top n components of one zone to another, one at a time. */
 export const draw = (from: E<Zone>, to: E<Zone>, n: number = 1): Stmt => (n === 1 ? move(top(from), to) : repeat(n, move(top(from), to)));
 export const reveal = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>): Stmt => ({ k: 'reveal', comps });
