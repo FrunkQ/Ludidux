@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { packs } from '../../../../packs/registry.js';
 import { costOf, FakeModel, isConnectionError, Ledger, namedBlocks, retryOnConnection, type ModelRequest } from './model.js';
-import { CODE_MAX, codeEffort, componentMatch, componentSheet, sh } from './pipeline.js';
+import { CODE_MAX, codeEffort, componentMatch, componentSheet, sh, sheetNotes, withNotes } from './pipeline.js';
 
 const req = (maxTokens: number): ModelRequest => ({ job: 'x', system: 's', prompt: 'p', maxTokens });
 
@@ -67,5 +67,14 @@ describe('code-writing calls', () => {
     expect(codeEffort('high')).toBe('medium');
     expect(codeEffort('low')).toBe('low');
     expect(codeEffort(undefined)).toBe('low');
+  });
+});
+
+describe('private sheet notes', () => {
+  it('a note goes on each component that has one; no notes file, no change', () => {
+    const sheet = { zones: [], components: [{ slot: 'a', count: 1 }, { slot: 'b', count: 2 }] };
+    expect(withNotes(sheet as never, { a: 'Name: does a thing' })).toEqual({ zones: [], components: [{ slot: 'a', count: 1, note: 'Name: does a thing' }, { slot: 'b', count: 2 }] });
+    expect(withNotes(sheet as never, {})).toBe(sheet);
+    expect(sheetNotes(mkdtempSync(join(tmpdir(), 'ldx-notes-')), 'no-such-game')).toEqual({});
   });
 });

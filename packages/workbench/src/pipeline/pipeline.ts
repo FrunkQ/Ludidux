@@ -97,6 +97,24 @@ export function sh(cmd: string, args: string[], cwd: string, timeoutMs: number):
 const clip = (s: string, n = 4000) => (s.length > n ? `${s.slice(0, n)}\n... (${s.length - n} more characters)` : s);
 
 /** A component sheet as data: what the person approves at checkpoint 2. */
+/**
+ * Private notes for the approved sheet: packs/<game>/sheet-notes.local.json, slot -> what the
+ * component is and does (its name and effect, from the person's own card list). Without them a
+ * model must guess what each opaque code on the sheet means. Local files only: they go to the
+ * model with the sheet and never into the repo (publish strips run text for private games).
+ */
+export function sheetNotes(root: string, game: string): Record<string, string> {
+  const f = join(root, 'packs', game, 'sheet-notes.local.json');
+  return existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as Record<string, string>) : {};
+}
+
+/** The sheet with a note on each component that has one. */
+export function withNotes(sheet: Json, notes: Record<string, string>): Json {
+  if (!Object.keys(notes).length) return sheet;
+  const s = sheet as { components?: { slot: string; note?: string }[] };
+  return { ...(sheet as object), components: (s.components ?? []).map((c) => (notes[c.slot] ? { ...c, note: notes[c.slot] } : c)) } as Json;
+}
+
 export function componentSheet(p: GamePack): Json {
   return {
     players: p.players as unknown as Json,
@@ -217,7 +235,7 @@ Section outline from stage 1: ${JSON.stringify(intake)}`, 32000);
       const match = componentMatch(o.gold.pack, sheet);
       s2.gates.push({ gate: 'components-match-gold', pass: match === 1, metrics: { match }, findings: [] });
       if (!o.unaided) {
-        sheet = componentSheet(o.gold.pack);
+        sheet = withNotes(componentSheet(o.gold.pack), sheetNotes(o.root, o.gold.name));
         s2.person = { minutes: 0, corrections: match === 1 ? 0 : 1 };
       }
       log(`components: ${(match * 100).toFixed(0)}% of the gold sheet; continuing with ${o.unaided ? "the model's own sheet (rulebook alone)" : 'the approved sheet'}`);
