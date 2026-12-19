@@ -74,11 +74,13 @@ Rule packs hold raw rules only: neutral ids (slots such as card-7 or a-c3), inte
 Below is the reference material: first the helper menu (choose helpers from it before reading any code), then the encoding guide, the Kit's source and example packs with their tests. Follow their patterns exactly.
 Prefer a helper. If you write a script block, give it a note in scriptNotes saying which rule it serves, whether it is game logic or component handling, the closest helper and why it did not fit. "none" (no helper fits) and "unknown" (I don't know which helper fits) are always acceptable answers; never invent a helper.`;
 
-function sh(cmd: string, args: string[], cwd: string, timeoutMs: number): Promise<{ code: number; out: string }> {
+export function sh(cmd: string, args: string[], cwd: string, timeoutMs: number): Promise<{ code: number; out: string }> {
   return new Promise((res) => {
     execFile(cmd, args, { cwd, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
       const code = err ? ((err as { code?: number }).code ?? 1) : 0;
-      res({ code: typeof code === 'number' ? code : 1, out: `${stdout}\n${stderr}` });
+      // A check killed by its time limit says so (a blank error once cost a model a repair round chasing nothing).
+      const killed = err && (err as { killed?: boolean }).killed ? `\nStopped after ${Math.round(timeoutMs / 1000)} s (time limit). The playouts or tests took too long: a game may not end, or each game does too much work.` : '';
+      res({ code: typeof code === 'number' ? code : 1, out: `${stdout}\n${stderr}${killed}` });
     });
   });
 }

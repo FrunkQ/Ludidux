@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { packs } from '../../../../packs/registry.js';
 import { costOf, FakeModel, Ledger, namedBlocks, type ModelRequest } from './model.js';
-import { componentMatch, componentSheet } from './pipeline.js';
+import { componentMatch, componentSheet, sh } from './pipeline.js';
 
 const req = (maxTokens: number): ModelRequest => ({ job: 'x', system: 's', prompt: 'p', maxTokens });
 
@@ -35,5 +35,13 @@ describe('pipeline plumbing', () => {
     expect(componentMatch(gold, extra)).toBe(1);
     const missing = { components: sheet.components.slice(0, 52) };
     expect(componentMatch(gold, missing)).toBe(0.5);
+  });
+});
+
+describe('pipeline checks', () => {
+  it('a check stopped by its time limit says so', async () => {
+    const r = await sh(process.execPath, ['-e', 'setTimeout(() => {}, 5000)'], process.cwd(), 300);
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('time limit');
   });
 });
