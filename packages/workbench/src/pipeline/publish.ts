@@ -34,6 +34,17 @@ for (const d of existsSync(dir) ? readdirSync(dir).sort() : []) {
   if (!finished && !failedToo) continue;
   found.push(r);
 }
+// Job records keep one input total; the ledger keeps the cache split (read, written). Copy it on.
+const ledgerEntries = new Ledger(join(dir, 'ledger.jsonl'), 100).entries() as { run?: string; job?: string; tokens: { cacheRead?: number; cacheWrite?: number } }[];
+for (const r of found) {
+  const mine = ledgerEntries.filter((e) => e.run === r.id);
+  for (const s of r.stages) for (const j of s.jobs ?? []) {
+    const e = mine.find((x) => x.job === j.id);
+    if (!e || !j.tokens) continue;
+    mine.splice(mine.indexOf(e), 1);
+    Object.assign(j.tokens, { cacheRead: e.tokens.cacheRead ?? 0, cacheWrite: e.tokens.cacheWrite ?? 0 });
+  }
+}
 const ids = new Set(found.map((r) => r.id));
 data.runs = [...data.runs.filter((r) => !ids.has(r.id)), ...found];
 const ledger = new Ledger(join(dir, 'ledger.jsonl'), 100);

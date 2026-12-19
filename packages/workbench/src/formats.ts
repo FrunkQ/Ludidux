@@ -107,7 +107,8 @@ export interface JobRecord {
   prompts?: string;
   inputs: string[];
   outputs: string[];
-  tokens?: { in: number; out: number };
+  /** in counts every input token, cached or not; cacheRead and cacheWrite (from the ledger, added at publish) say how many of them were cache hits and writes. */
+  tokens?: { in: number; out: number; cacheRead?: number; cacheWrite?: number };
   costUsd?: number;
   ms?: number;
   /** Repair round this job belongs to (0 = first attempt). */
