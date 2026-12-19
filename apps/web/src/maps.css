@@ -1,0 +1,39 @@
+/* Map layout editor (maps.html). */
+main.maps-page { max-width: 80rem; width: 100%; box-sizing: border-box; }
+.maps-body { display: grid; grid-template-columns: 1fr 17rem; gap: 1rem; align-items: start; }
+@media (max-width: 52rem) { .maps-body { grid-template-columns: 1fr; } }
+.maps-stage { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.maps-toolbar { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.maps-toolbar button { padding: 0.3rem 0.65rem; }
+.maps-canvas { width: 100%; height: min(70vh, 40rem); border: 1px solid #8886; border-radius: 6px; background: #faf8f4; touch-action: none; user-select: none; }
+@media (prefers-color-scheme: dark) { .maps-canvas { background: #1e1d1b; } }
+.maps-grid polygon { fill: none; stroke: #8882; stroke-width: 1; }
+.maps-cell { stroke: #0002; stroke-width: 1; }
+.maps-cell.overlap { fill: #e66 !important; }
+.maps-tile { cursor: grab; }
+.maps-tile:focus { outline: none; }
+.maps-tile.selected .maps-cell { stroke: #2c6bd6; stroke-width: 2; stroke-dasharray: 4 3; }
+.maps-side { stroke-linecap: round; }
+.maps-side.k-wall, .maps-side.k-edge { stroke: #3b2f25; stroke-width: 4; }
+.maps-side.k-door { stroke: #a0522d; stroke-width: 6; stroke-dasharray: 9 4; }
+.maps-side.k-doorway { stroke: #6aa56a; stroke-width: 3; stroke-dasharray: 2 5; }
+.maps-side.k-window { stroke: #5a9bd4; stroke-width: 4; stroke-dasharray: 6 3; }
+.maps-side.k-other { stroke: #b07bd0; stroke-width: 4; stroke-dasharray: 3 3; }
+.maps-obstacle { fill: #3b2f25; opacity: 0.75; pointer-events: none; }
+.maps-prop { font-size: 13px; font-weight: 700; text-anchor: middle; fill: #7a4b20; pointer-events: none; }
+.maps-label { font-size: 9px; fill: #333; pointer-events: none; }
+.maps-piece { cursor: grab; }
+.maps-piece circle { fill: #fff; stroke: #2a2a2a; stroke-width: 2; }
+.maps-piece.overlay circle { fill: #e5d3a8; stroke-dasharray: 3 2; }
+.maps-piece.selected circle { stroke: #2c6bd6; stroke-width: 3; }
+.maps-piece text { font-size: 11px; font-weight: 700; text-anchor: middle; pointer-events: none; fill: #222; }
+.maps-piece .maps-tag { font-size: 9px; font-weight: 400; fill: #555; }
+.maps-side h2, .maps-output h2 { font-size: 1rem; margin: 0.8rem 0 0.3rem; }
+.maps-palette { display: flex; flex-direction: column; gap: 0.25rem; }
+.maps-palette button { text-align: left; padding: 0.25rem 0.6rem; }
+.maps-detail fieldset { margin: 0.4rem 0; }
+.maps-problems { padding-left: 1.1rem; font-size: 0.9rem; }
+.maps-problems li { color: #a33; margin: 0.2rem 0; }
+.maps-problems li.ok { color: #2e7d50; }
+.maps-out { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+.hint { color: #777; font-size: 0.9rem; }
