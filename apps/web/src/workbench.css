@@ -27,3 +27,14 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .why-notes { white-space: pre-wrap; font-size: 0.8rem; margin: 0.3rem 0; }
 .last-move .why { margin-left: 0; }
 .ambiguities li.chosen { font-weight: 600; }
+/* Model runs live */
+.run-log { max-height: 16rem; overflow: auto; font-size: 0.8rem; background: #8881; padding: 0.5rem; border-radius: 0.4rem; white-space: pre-wrap; }
+.run-file { max-height: 28rem; overflow: auto; font-size: 0.78rem; background: #8881; padding: 0.5rem; border-radius: 0.4rem; white-space: pre-wrap; }
+.ask { border: 2px solid #e0a020; border-radius: 0.5rem; padding: 0.6rem 0.8rem; margin: 0.6rem 0; background: #e0a02012; }
+.ask h4 { margin: 0 0 0.4rem; }
+.ask textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.85rem; }
+.ask .sheet-edit { font-family: ui-monospace, monospace; font-size: 0.75rem; }
+.ask pre.failure { white-space: pre-wrap; font-size: 0.75rem; margin: 0.2rem 0; max-height: 12rem; overflow: auto; }
+.ask select { max-width: 100%; }
+.estimate div { margin: 0.15rem 0; }
+.sources td { padding: 0.1rem 0.5rem; }

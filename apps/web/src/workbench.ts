@@ -8,13 +8,14 @@
 // registered there is offered here, and each move a player makes can carry its
 // reasons, shown one click away in the game viewer.
 
-import { applyAnswer, newGame, Runtime, TABLE, view as seatView, type GameState, type Viewer } from '@ludidux/core';
+import { applyAnswer, newGame, Runtime, TABLE, view as seatView, type GamePack, type GameState, type Viewer } from '@ludidux/core';
 import { playerKinds, recordFromAnswers, type GameRecord, type MoveRecord, type SimReport } from '@ludidux/referee';
 import type { Ambiguity, Finding, GapReport, Run } from '@ludidux/workbench';
 import { packs } from './packs.js';
 import { registerStandardDecks } from './ui/cards.js';
 import { h, renderView } from './ui/render.js';
 import type { Job } from './workbench.worker.js';
+import { liveView } from './workbench-live.js';
 
 registerStandardDecks(Object.values(packs));
 
@@ -57,6 +58,7 @@ const VIEWS: [string, string][] = [
   ['components', 'Component explorer'],
   ['ambiguities', 'Ambiguity board'],
   ['build', 'Model runs'],
+  ['live', 'Model runs live'],
   ['models', 'Model comparison'],
   ['gaps', 'Helper gaps'],
 ];
@@ -173,7 +175,7 @@ function runJob(job: Job, label: string, total?: number) {
     worker = null;
     render();
   };
-  worker.postMessage(job);
+  worker.postMessage({ ...job, url: packUrls[job.pack] });
   render();
 }
 
@@ -385,7 +387,7 @@ const SNAP = 25;
 
 function watch(rec: GameRecord) {
   watching = rec;
-  watchGame = Object.keys(packs).find((k) => packs[k].id === rec.pack) ?? game;
+  watchGame = packs[game]?.id === rec.pack ? game : (Object.keys(packs).find((k) => packs[k].id === rec.pack) ?? game);
   game = watchGame;
   rt = new Runtime(packs[watchGame]);
   snaps.clear();
@@ -739,6 +741,15 @@ function gapsView() {
   ];
 }
 
+/** A pack from elsewhere (a model run's own pack) put into the playouts and game viewer for this visit. */
+const packUrls: Record<string, string> = {};
+function openPack(name: string, pack: GamePack, url: string) {
+  packs[name] = pack;
+  packUrls[name] = url;
+  game = name;
+  go('playouts');
+}
+
 function render() {
   if (!game) game = packs['eight-ranks'] ? 'eight-ranks' : Object.keys(packs)[0];
   if ((view === 'playouts' || view === 'watch') && !packs[game]) game = Object.keys(packs).sort()[0];
@@ -750,6 +761,7 @@ function render() {
     : view === 'models' ? modelView()
     : view === 'gaps' ? gapsView()
     : view === 'build' ? buildView()
+    : view === 'live' ? liveView(render, openPack)
     : playoutsView();
   app.replaceChildren(nav(), ...body.filter((x): x is HTMLElement => !!x));
 }

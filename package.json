@@ -15,7 +15,8 @@
     "test": "vitest run",
     "referee": "tsx packages/referee/src/cli.ts",
     "check": "npm run typecheck && npm run test",
-    "intake": "tsx packages/intake/src/cli.ts"
+    "intake": "tsx packages/intake/src/cli.ts",
+    "workbench": "tsx packages/workbench/src/pipeline/server.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

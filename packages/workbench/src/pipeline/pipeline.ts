@@ -67,6 +67,29 @@ export interface PipelineOptions {
    */
   helperJudge?: HelperJudge;
   log?: (line: string) => void;
+  /** Live viewing (the local workbench): called whenever run.json is saved. */
+  onUpdate?: (run: Run) => void;
+  /** Stops the run before its next model call. */
+  signal?: AbortSignal;
+  /** A person steering the run at the checkpoints (the local workbench). Left out: the run goes on by itself. */
+  person?: PersonHooks;
+}
+
+/** An ambiguity as the model listed it in stage 3. */
+export interface ListedAmbiguity { id: string; ref: string; question: string; readings: { id: string; text: string }[]; chosen?: string; reason?: string; search?: string }
+
+/**
+ * Checkpoints where a person may step in. Each may answer null to let the run
+ * carry on as it would by itself. Answers are the person's own instructions:
+ * they override the rulebook and, in calibration, the answer key.
+ */
+export interface PersonHooks {
+  /** After stage 2: the model's sheet, and in calibration the approved sheet and how well they match. */
+  sheet?(c: { model: Json; approved?: Json; match?: number }): Promise<{ use: 'approved' | 'model' | 'edited'; sheet?: Json } | null>;
+  /** After stage 3: the spec and the ambiguity list with the readings chosen so far. */
+  rulings?(c: { spec: string; ambiguities: Run['ambiguities'] }): Promise<{ choices: Record<string, string>; notes: string } | null>;
+  /** Before each repair round: what failed. */
+  repair?(c: { round: number; failures: string[] }): Promise<{ action: 'continue' | 'stop'; hint?: string } | null>;
 }
 
 const SYSTEM = `You turn board game rulebooks into Ludidux rule packs.
@@ -175,13 +198,17 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     findings: [],
     ambiguities: [],
   };
-  const save = () => writeFileSync(join(dir, 'run.json'), JSON.stringify(run, null, 1));
+  const save = () => {
+    writeFileSync(join(dir, 'run.json'), JSON.stringify(run, null, 1));
+    o.onUpdate?.(run);
+  };
   const extra = o.rulebook.filter((a) => (a.role ?? 'rulebook') !== 'rulebook');
   const sourcesNote = !extra.length ? '' : `\n\nSources attached besides the rulebook: ${extra.map((a) => `${a.name} (${a.role})`).join(', ')}. The pack follows the rules this table plays by, not only the printed rulebook. Where a FAQ or errata (official or fan-compiled; the person knows its provenance) answers a question or differs from the rulebook, follow it and give it as the ref (for example "FAQ: Ambassador"). House rules from the person override everything else (ref "House: ..."). Note each such point in the ambiguity list with the source that settled it. A card list gives card values and copy counts.`;
   let total = 0;
 
   const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0, webSearch?: ModelRequest['webSearch'], effort = o.effort): Promise<{ text: string; job: JobRecord; sources: string[]; searches: number }> => {
     const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${o.context.text}`, prompt, attachments: o.rulebook, maxTokens, effort, webSearch };
+    if (o.signal?.aborted) throw new Error('stopped by the person');
     o.ledger.check(o.model.model, req);
     const reply = await o.model.call(req);
     const e = o.ledger.record(o.runId, req, reply);
@@ -240,6 +267,17 @@ Section outline from stage 1: ${JSON.stringify(intake)}`, 32000);
       }
       log(`components: ${(match * 100).toFixed(0)}% of the gold sheet; continuing with ${o.unaided ? "the model's own sheet (rulebook alone)" : 'the approved sheet'}`);
     }
+    if (o.person?.sheet) {
+      save();
+      const said = await o.person.sheet({ model: JSON.parse(readFileSync(join(dir, 'components.model.json'), 'utf8')) as Json, ...(o.gold ? { approved: componentSheet(o.gold.pack), match: componentMatch(o.gold.pack, JSON.parse(readFileSync(join(dir, 'components.model.json'), 'utf8')) as Json) } : {}) });
+      if (said) {
+        if (said.use === 'approved' && o.gold) sheet = withNotes(componentSheet(o.gold.pack), sheetNotes(o.root, o.gold.name));
+        else if (said.use === 'model') sheet = JSON.parse(readFileSync(join(dir, 'components.model.json'), 'utf8')) as Json;
+        else if (said.use === 'edited' && said.sheet) sheet = said.sheet;
+        s2.person = { minutes: 0, corrections: said.use === 'edited' ? 1 : 0 };
+        log(`components: the person chose the ${said.use} sheet`);
+      }
+    }
     writeFileSync(join(dir, 'components.json'), JSON.stringify(sheet, null, 1));
     s2.status = 'pass';
     save();
@@ -285,6 +323,23 @@ Ambiguities: ${JSON.stringify(amb)}`, 32000, 0, { maxUses: Math.min(o.settle.max
     } else if (o.gold) {
       rulings = `\nRulings already made by the person (these override your own readings):\n${o.gold.key.rulings.map((r) => `- ${r.ref}: ${r.reason}`).join('\n')}\n`;
       s3.gates.push({ gate: 'ambiguities-listed', pass: true, metrics: { found: amb.length, inKey: o.gold.key.ambiguities?.length ?? 0 }, findings: [] });
+    }
+    if (o.person?.rulings) {
+      save();
+      const said = await o.person.rulings({ spec, ambiguities: run.ambiguities });
+      if (said) {
+        const lines: string[] = [];
+        for (const [id, choice] of Object.entries(said.choices)) {
+          const a = run.ambiguities.find((x) => x.id === id);
+          if (!a || !choice) continue;
+          a.decision = { choice, by: 'person', reason: 'chosen by the person in the workbench' };
+          lines.push(`- ${id} (${a.question}): use "${a.readings.find((r) => r.id === choice)?.text ?? choice}"`);
+        }
+        if (said.notes.trim()) lines.push(`- ${said.notes.trim().split('\n').join('\n  ')}`);
+        if (lines.length) rulings += `\nRulings from the person (these override everything else, the rulebook and earlier rulings included):\n${lines.join('\n')}\n`;
+        writeFileSync(join(dir, 'person.json'), JSON.stringify({ rulings: said }, null, 1));
+        log(`spec: the person gave ${lines.length} ruling${lines.length === 1 ? '' : 's'}`);
+      }
     }
     s3.status = 'pass';
     save();
@@ -416,13 +471,26 @@ Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, CODE_MAX, round 
         s6.status = pass || passing ? 'pass' : 'fail';
         break;
       }
+      let hint = '';
+      if (o.person?.repair) {
+        const said = await o.person.repair({ round: round + 1, failures });
+        if (said?.action === 'stop') {
+          log(`referee: the person stopped before repair round ${round + 1}`);
+          s6.status = passing ? 'pass' : 'fail';
+          break;
+        }
+        if (said?.hint?.trim()) {
+          hint = `\nA note from the person watching this build (follow it):\n${said.hint.trim()}\n`;
+          log(`repair round ${round + 1}: the person added a note`);
+        }
+      }
       // A failure that came back unchanged is pointed out; a file whose own check failed must come back whole.
       const again = unchanged(lastFailures, failures, headline);
       lastFailures = failures;
       const must = brokenFiles(failures);
       const mustText = must.length ? `\nThese files fail their own checks, so your reply must include each of them whole, corrected: ${must.join(', ')}.${must.includes('rules.test.ts') ? ' The tests file is broken as written: fix it, do not only change pack.ts.' : ''}\n` : '';
       const rr0 = await ask('referee', 'repair', `Repair round ${round + 1}. The pack failed these checks:
-${again.length ? `\n${again.join('\n')}\n` : ''}${mustText}
+${again.length ? `\n${again.join('\n')}\n` : ''}${mustText}${hint}
 ${failures.join('\n\n')}
 ${never.length ? `\nFor information, not a failure: rules that did not fire in the random playouts: ${never.join(', ')}. Rare events often do not happen with random players; change nothing for this unless a fault stops the rule.\n` : ''}
 Current pack.ts:

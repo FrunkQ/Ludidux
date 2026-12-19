@@ -6,3 +6,5 @@ dist/
 /runs/
 # Packs built from private sources (fan card lists, unpublished rulebook data): stay on the PC until Alex decides
 /packs/local-*/
+# Rulebooks and other sources for model runs (never committed)
+/rulebooks/

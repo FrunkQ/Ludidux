@@ -66,3 +66,33 @@ I don't know go on the gap list. Jev answers through OpenRouter's Choice endpoin
 `npx tsx packages/workbench/src/gaps.ts --packs` prints the gap report (our own packs'
 notes plus every run's `scripts.json`), grouped and counted per helper; `--json file`
 saves it. `publish.ts` puts it on the workbench's Helper gaps view.
+
+## Local workbench: start, watch and steer runs from the page
+
+`npm run workbench` (on the machine with the API keys and the rulebooks) serves
+the workbench page at http://localhost:5199/workbench.html#live, listening on
+that machine only. Options: `--rulebooks <folder>` (default
+`C:\Development\rulebooks`, else `./rulebooks`, git-ignored), `--port`, `--cap`
+(default 125), `--ledger` (shared with the CLI).
+
+- **Start.** Pick the game (one with an answer key), the model (or a free dry
+  run), the effort, and the files from the rulebooks folder, each marked as
+  rulebook, FAQ, errata, card list or house rules. Nothing is spent until the
+  person presses Start after seeing the estimate (past runs of that model from
+  the ledger, plus a rough figure from the source sizes) and what is left under
+  the cap. Each run has its own limit: a call that could take the run past it is
+  refused before it is sent. The page sees source file names only.
+- **Watch.** Stages, every model call and its cost arrive as they happen
+  (server-sent events); Stop ends the run before its next model call.
+- **Steer** ("Pause for me at the checkpoints"): `PersonHooks` in
+  `pipeline.ts` ask the person after stage 2 (approved, model's or edited sheet),
+  after stage 3 (pick readings, add rulings or house rules in plain words; these
+  override everything else) and before each repair round (a note for the
+  builder, or stop and keep the last passing pack). Unticked, the run goes on by
+  itself exactly as from the CLI.
+- **Play.** A finished run's own pack opens in Playouts and Watch a game
+  (loaded through Vite from `runs/<id>/candidate/pack.ts`).
+
+The server is `packages/workbench/src/pipeline/server.ts`; the view is
+`apps/web/src/workbench-live.ts`. On the public site the view only says how to
+start it.
