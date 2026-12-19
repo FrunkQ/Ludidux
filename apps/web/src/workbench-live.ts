@@ -6,12 +6,14 @@
 import type { GamePack } from '@ludidux/core';
 import type { Ambiguity, Run } from '@ludidux/workbench';
 import { h } from './ui/render.js';
+import { VIA, wiringPanel, type LinkView } from './workbench-wiring.js';
 
 interface Info {
   games: { name: string; id: string; players: { min: number; max: number } }[];
   sources: { path: string; name: string; bytes: number; pages?: number }[];
   rulebooksDir: string;
   models: string[];
+  links: LinkView[];
   spent: number;
   cap: number;
   key: boolean;
@@ -145,7 +147,7 @@ export function liveView(render: () => void, open: (name: string, pack: GamePack
       ),
     ];
   }
-  return [startForm(info), error ? h('p', { class: 'rejected' }, error) : null, runList(), openId ? runPanel() : null].filter(Boolean) as HTMLElement[];
+  return [wiringPanel(rerender, () => void refresh()), startForm(info), error ? h('p', { class: 'rejected' }, error) : null, runList(), openId ? runPanel() : null].filter(Boolean) as HTMLElement[];
 }
 
 // ---------------------------------------------------------------- start a run
@@ -204,6 +206,8 @@ function startForm(i: Info): HTMLElement {
   const body = () => ({ ...form, files: chosen, effort: form.effort as never });
   const key = JSON.stringify(body());
   const fake = form.model === 'fake';
+  const link = i.links.find((l) => l.id === form.model);
+  const label = (id: string) => i.links.find((l) => l.id === id)?.title ?? MODEL_LABEL[id] ?? id;
 
   const est = h('button', {}, 'Estimate the cost');
   est.onclick = async () => {
@@ -218,7 +222,7 @@ function startForm(i: Info): HTMLElement {
   };
   const start = h('button', { class: 'primary' }, fake ? 'Start a dry run (free)' : estimate && estimateFor === key ? `Approve up to $${form.runLimit} and start` : 'Start (estimate first)');
   if (!fake && !(estimate && estimateFor === key)) start.setAttribute('disabled', '');
-  if (!fake && !i.key) start.setAttribute('disabled', '');
+  if (!fake && !link?.ready.ok) start.setAttribute('disabled', '');
   start.onclick = async () => {
     error = '';
     try {
@@ -239,8 +243,8 @@ function startForm(i: Info): HTMLElement {
       'div',
       { class: 'band estimate' },
       h('div', {}, h('strong', {}, `Spent so far $${estimate.spent.toFixed(2)} of your $${estimate.cap} cap, $${estimate.left.toFixed(2)} left.`)),
-      h('div', {}, hst.gameRuns ? `Past ${MODEL_LABEL[form.model] ?? form.model} runs on this game: ${hst.gameRuns}, average $${hst.gameMean.toFixed(2)}, highest $${hst.gameMax.toFixed(2)}.` : 'No past runs of this model on this game.'),
-      h('div', {}, hst.runs ? `All past ${MODEL_LABEL[form.model] ?? form.model} runs: ${hst.runs}, average $${hst.mean.toFixed(2)}, highest $${hst.max.toFixed(2)}.` : ''),
+      h('div', {}, hst.gameRuns ? `Past ${label(form.model)} runs on this game: ${hst.gameRuns}, average $${hst.gameMean.toFixed(2)}, highest $${hst.gameMax.toFixed(2)}.` : 'No past runs of this model on this game.'),
+      h('div', {}, hst.runs ? `All past ${label(form.model)} runs: ${hst.runs}, average $${hst.mean.toFixed(2)}, highest $${hst.max.toFixed(2)}.` : ''),
       h('div', {}, `From the source sizes alone: about $${estimate.rough.toFixed(2)} if it needs no repairs. Repairs and web searches add to it.`),
       h('div', {}, `The run stops itself before a call that could take it past $${form.runLimit}.`),
       form.runLimit > estimate.left ? h('div', { class: 'rejected' }, 'The run limit is more than is left under your cap; the cap stops it first.') : null,
@@ -250,12 +254,13 @@ function startForm(i: Info): HTMLElement {
     'section',
     { class: 'band' },
     h('h3', {}, 'Start a model build'),
-    h('p', { class: 'muted' }, `A model reads the sources and builds the rule pack: components, rules and ambiguities, tests, code, then checks and repairs, scored against the reference pack. Sources come from ${i.rulebooksDir}; only their names are shown here.${i.key ? '' : ' No API key found on this machine: dry runs only.'}`),
+    h('p', { class: 'muted' }, `A model reads the sources and builds the rule pack: components, rules and ambiguities, tests, code, then checks and repairs, scored against the reference pack. Sources come from ${i.rulebooksDir}; only their names are shown here.${i.key ? '' : ' No model is ready yet: add a key under Keys and models, or join an Ovid server. Dry runs work without one.'}`),
     h('div', { class: 'controls' },
       sel('Game', form.game, i.games.map((g) => [g.name, g.name]), (v) => (form.game = v)),
-      sel('Model', form.model, [['fake', MODEL_LABEL.fake], ...i.models.map((m) => [m, MODEL_LABEL[m] ?? m] as [string, string])], (v) => (form.model = v)),
+      sel('Model', form.model, [['fake', MODEL_LABEL.fake], ...i.links.map((l) => [l.id, `${l.title}${l.ready.ok ? '' : ' (no key)'}`] as [string, string])], (v) => (form.model = v)),
       sel('Effort', form.effort, ['low', 'medium', 'high'].map((e) => [e, e]), (v) => (form.effort = v)),
     ),
+    !fake && link ? h('p', { class: 'muted' }, link.ready.ok ? `Calls go ${VIA[link.ready.via ?? ''] ?? ''}.` : `Not ready: ${link.ready.why}`) : null,
     i.sources.length ? files : h('p', { class: 'muted' }, `No files in ${i.rulebooksDir}.`),
     h('div', { class: 'controls' },
       check('Pause for me at the checkpoints', 'pause', 'Wait after the component sheet, after the rules and ambiguities, and before each repair round'),

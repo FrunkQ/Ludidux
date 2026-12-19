@@ -96,3 +96,32 @@ that machine only. Options: `--rulebooks <folder>` (default
 The server is `packages/workbench/src/pipeline/server.ts`; the view is
 `apps/web/src/workbench-live.ts`. On the public site the view only says how to
 start it.
+
+## Keys and models (bring your own key, with or without Ovid)
+
+The public site holds no keys and makes no model calls. Model runs happen on the
+person's own computer through the local workbench, with the person's own keys.
+
+Under **Keys and models** on the "Model runs live" view:
+
+- **Your keys.** One per provider (Anthropic, OpenRouter, an OpenAI-style server) or
+  one for a single model. A key typed there is sent once to this computer's
+  workbench, kept in `~/.ludidux/keys.json` (owner-only), and never sent back or
+  logged: the page shows only "set". Environment variables (`ANTHROPIC_API_KEY`,
+  `OPENROUTER_API_KEY`, `OPENAI_API_KEY`) still work and come second.
+- **Models.** Each Claude model straight from Anthropic is built in. Add others: an
+  OpenRouter model id (e.g. `anthropic/claude-sonnet-5.5`; OpenRouter reports what
+  each call cost and the ledger records that), LM Studio, Ollama, or any
+  OpenAI-style address. Other providers need a price per million tokens (0 for a
+  free local model) so the spending cap can count them.
+- **Ovid server.** Optional. Give its address and the join code it shows; once its
+  person says yes, this computer is a joined device (token in `~/.ludidux/ovid.json`).
+  Keys the Ovid server lends are then used through it (`/hosted/<key name>/`), so
+  they never come to this computer, and local models on its computer are reached
+  through `/local/<port>/`. A key of your own here wins over a lent one. Leave
+  undoes it.
+
+The wiring is `packages/links`; the same calls will serve stand-in AI players in
+a visitor's browser later (their key in their browser, asked before spending).
+Note: Ovid's server lends OpenRouter keys today; a Claude link through Ovid needs
+either an OpenRouter model id or an Anthropic key added on the Ovid side.

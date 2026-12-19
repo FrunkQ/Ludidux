@@ -48,6 +48,8 @@ export interface ModelReply {
   sources?: string[];
   stop: string;
   ms: number;
+  /** Cost the provider reported (OpenRouter does); used as it is instead of the price table. */
+  usd?: number;
 }
 
 export interface ModelClient {
@@ -67,8 +69,19 @@ export const PRICES: Record<string, { in: number; out: number }> = {
   fake: { in: 0, out: 0 },
 };
 
+/** Prices for models named by a link (OpenRouter, a local server ...), added when the link is used. */
+const LINK_PRICES = new Map<string, { in: number; out: number }>();
+export function registerPrice(model: string, price: { in: number; out: number }): void {
+  LINK_PRICES.set(model, price);
+}
+
+/** Price of a model: the table, a link's price, or the table's Claude entry for a provider-prefixed id (anthropic/claude-sonnet-5.5). */
+export function priceOf(model: string): { in: number; out: number } | undefined {
+  return PRICES[model] ?? LINK_PRICES.get(model) ?? PRICES[model.replace(/^[\w-]+\//, '').replace(/\./g, '-')];
+}
+
 export function costOf(model: string, t: ModelReply['tokens']): number {
-  const p = PRICES[model];
+  const p = priceOf(model);
   if (!p) throw new Error(`no price for model ${model}: add it to PRICES before spending`);
   return (t.in * p.in + t.cacheWrite * p.in * 1.25 + t.cacheRead * p.in * 0.1 + t.out * p.out) / 1e6 + (t.searches ?? 0) * SEARCH_PRICE;
 }
@@ -101,7 +114,7 @@ export class Ledger {
 
   /** Throws when the call could break the cap. Input is estimated from its length. */
   check(model: string, req: ModelRequest): void {
-    const p = PRICES[model];
+    const p = priceOf(model);
     if (!p) throw new Error(`no price for model ${model}`);
     const inTokens = (req.system.length + req.prompt.length) / 3 + (req.attachments ?? []).reduce((a, x) => a + attachmentTokens(x), 0);
     // Search results come back as input tokens: allow about 20k tokens per search.
@@ -122,7 +135,7 @@ export class Ledger {
   }
 
   record(run: string, req: ModelRequest, reply: ModelReply): LedgerEntry {
-    const e: LedgerEntry = { at: new Date().toISOString(), run, job: req.job, model: reply.model, tokens: reply.tokens, usd: costOf(reply.model, reply.tokens) };
+    const e: LedgerEntry = { at: new Date().toISOString(), run, job: req.job, model: reply.model, tokens: reply.tokens, usd: reply.usd ?? costOf(reply.model, reply.tokens) };
     mkdirSync(dirname(this.path), { recursive: true });
     appendFileSync(this.path, JSON.stringify(e) + '\n');
     return e;
@@ -148,9 +161,17 @@ export async function retryOnConnection<T>(fn: () => Promise<T>, waitsMs: number
   }
 }
 
-/** The real thing. The key comes from ANTHROPIC_API_KEY (or an `ant auth login` profile). */
+/** How to reach Anthropic when not from the environment: a key, or an address and headers (a joined Ovid server). */
+export interface AnthropicAccess {
+  apiKey?: string;
+  baseURL?: string;
+  headers?: Record<string, string>;
+  fetch?: typeof fetch;
+}
+
+/** The real thing. The key comes from ANTHROPIC_API_KEY (or an `ant auth login` profile) unless access says otherwise. */
 export class AnthropicModel implements ModelClient {
-  constructor(readonly model: string) {}
+  constructor(readonly model: string, private access?: AnthropicAccess) {}
 
   call(req: ModelRequest): Promise<ModelReply> {
     return retryOnConnection(() => this.once(req), undefined, (m) => console.log(`  ${req.job}: ${m}`));
@@ -158,7 +179,8 @@ export class AnthropicModel implements ModelClient {
 
   private async once(req: ModelRequest): Promise<ModelReply> {
     const { default: Anthropic } = await import('@anthropic-ai/sdk');
-    const client = new Anthropic({ maxRetries: 4 });
+    const a = this.access;
+    const client = new Anthropic({ maxRetries: 4, ...(a?.apiKey ? { apiKey: a.apiKey } : {}), ...(a?.baseURL ? { baseURL: a.baseURL } : {}), ...(a?.headers ? { defaultHeaders: a.headers } : {}), ...(a?.fetch ? { fetch: a.fetch } : {}) } as never);
     const content: unknown[] = [];
     // One cache breakpoint after the last attachment caches them all (the API allows only 4 per request).
     const atts = req.attachments ?? [];

@@ -13,6 +13,7 @@
     "@ludidux/core": "0.1.0",
     "@ludidux/graph": "0.1.0",
     "@ludidux/kit": "0.1.0",
+    "@ludidux/links": "0.1.0",
     "@ludidux/referee": "0.1.0"
   }
 }

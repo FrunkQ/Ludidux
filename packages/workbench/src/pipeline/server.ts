@@ -20,7 +20,10 @@ import type { Json } from '@ludidux/graph';
 import { allPacks } from '../../../../packs/local.js';
 import type { AnswerKey, Run } from '../formats.js';
 import { buildContextPack } from './context.js';
-import { AnthropicModel, FakeModel, Ledger, PRICES, attachmentTokens, pdfPages, type Attachment, type ModelClient, type ModelRequest, type SourceRole } from './model.js';
+import { PROVIDERS, chainKeys, envKeys, joinOvid, linkReady, type Household, type Link } from '@ludidux/links';
+import { cleanLink, fileKeys, loadHousehold, loadLinks, saveHousehold, saveLinks } from '@ludidux/links/node';
+import { clientFor } from './link-model.js';
+import { FakeModel, Ledger, PRICES, attachmentTokens, priceOf, registerPrice, pdfPages, type Attachment, type ModelClient, type ModelRequest, type SourceRole } from './model.js';
 import { componentSheet, runPipeline, type PersonHooks } from './pipeline.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -47,6 +50,35 @@ function loadUserEnv(name: string) {
 }
 loadUserEnv('ANTHROPIC_API_KEY');
 loadUserEnv('OPENROUTER_API_KEY');
+
+// ---------------------------------------------------------------- model wiring (packages/links, same shape as Ovid's)
+// Keys: ~/.ludidux/keys.json (set from the page, never sent back to it), then the
+// environment. Joined Ovid server: ~/.ludidux/ovid.json (device token only).
+const keys = chainKeys(fileKeys(), envKeys(process.env));
+let household: Household | null = loadHousehold();
+let joining: { state: 'waiting' | 'failed'; message?: string } | null = null;
+
+const CLAUDE_NAMES: Record<string, string> = { 'claude-fable-5-2': 'Claude Fable 5.2', 'claude-opus-5-5': 'Claude Opus 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5', 'claude-haiku-5-5': 'Claude Haiku 5.5' };
+/** Built in: each Claude model straight from Anthropic. The person adds others (OpenRouter, LM Studio, Ollama ...). */
+const builtInLinks = (): Link[] => Object.keys(PRICES).filter((m) => m !== 'fake').map((m) => ({ id: m, title: `${CLAUDE_NAMES[m] ?? m} (Anthropic)`, provider: 'anthropic', model: m }));
+const allLinks = (): (Link & { builtIn?: boolean })[] => [...builtInLinks().map((l) => ({ ...l, builtIn: true })), ...loadLinks().list.filter((l) => !builtInLinks().some((b) => b.id === l.id))];
+function linkById(id: string): Link {
+  const l = allLinks().find((x) => x.id === id);
+  if (!l) throw new Error(`unknown model link ${id}`);
+  if (l.settings?.price) registerPrice(l.model, l.settings.price);
+  else if (PROVIDERS[l.provider].local) registerPrice(l.model, { in: 0, out: 0 });
+  return l;
+}
+const wiring = () => ({ keys, household });
+function linksView() {
+  return allLinks().map((l) => ({ ...l, ready: linkReady(l, keys, household), priced: !!(priceOf(l.model) || l.settings?.price || PROVIDERS[l.provider].local || l.provider === 'openrouter') }));
+}
+function keysView() {
+  const names = [...Object.values(PROVIDERS).filter((p) => p.key === 'needed').map((p) => `provider:${p.id}`), ...loadLinks().list.map((l) => `conn:${l.id}`)];
+  return names.map((name) => ({ name, set: !!keys.get(name), where: keys.whereIs(name) ?? null, lent: !!household?.lent?.some((x) => x.name === name) }));
+}
+const KEY_NAME = /^(provider:(anthropic|openrouter|openai)|conn:[\w.-]{1,64})$/;
+const fileStore = fileKeys();
 
 const packs = await allPacks();
 const games = () => Object.keys(packs).filter((g) => existsSync(join(root, 'packs', g, 'key', 'answer-key.json'))).sort();
@@ -91,7 +123,7 @@ function history(model: string, game: string) {
 
 /** A rough figure from sizes alone: about eight calls, the sources and context read once and then from cache, about 90k tokens written in all. */
 function roughEstimate(model: string, attachments: Attachment[], contextChars: number): number {
-  const p = PRICES[model];
+  const p = priceOf(model);
   if (!p) return 0;
   const input = attachments.reduce((a, x) => a + attachmentTokens(x), 0) + contextChars / 3.5;
   return (input * p.in * 1.25 + input * 7 * p.in * 0.1 + 90_000 * p.out) / 1e6;
@@ -105,7 +137,7 @@ class RunLedger extends Ledger {
   override check(model: string, req: ModelRequest): void {
     super.check(model, req);
     const spent = this.entries().filter((e) => e.run === this.runId).reduce((a, e) => a + e.usd, 0);
-    const p = PRICES[model];
+    const p = priceOf(model) ?? { in: 0, out: 0 };
     const likely = ((req.maxTokens / 4) * p.out) / 1e6; // a reply rarely uses more than a quarter of its room
     if (spent + likely > this.runLimit) throw new Error(`run limit: this run has spent $${spent.toFixed(2)} of its $${this.runLimit} limit, and the next call could take it past`);
   }
@@ -193,13 +225,17 @@ interface StartBody {
 function startRun(b: StartBody): LiveRun {
   if (!games().includes(b.game)) throw new Error(`no answer key for ${b.game}`);
   const fake = b.model === 'fake';
-  if (!fake && !PRICES[b.model]) throw new Error(`unknown model ${b.model}`);
-  if (!fake && !b.approved) throw new Error('the estimate was not approved');
-  if (!fake && !process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set on this machine');
+  const link = fake ? null : linkById(b.model);
+  if (link && !b.approved) throw new Error('the estimate was not approved');
+  if (link) {
+    const ready = linkReady(link, keys, household);
+    if (!ready.ok) throw new Error(ready.why);
+    if (!priceOf(link.model) && link.provider !== 'openrouter') throw new Error(`no price for ${link.model}: give the link a price per million tokens (0 for a free one)`);
+  }
   if (!fake && !b.files.some((f) => f.role === 'rulebook') && b.game !== 'gin-rummy' && b.game !== 'chess') throw new Error('pick at least one rulebook');
   const key = JSON.parse(readFileSync(join(root, 'packs', b.game, 'key', 'answer-key.json'), 'utf8')) as AnswerKey;
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
-  const tier = (b.tier || (fake ? 'dry-run' : b.model)).replace(/[^\w.-]/g, '');
+  const tier = (b.tier || (fake ? 'dry-run' : link!.id)).replace(/[^\w.-]/g, '');
   const id = `${b.game}-${tier}-${stamp}`;
   let rulebook: Attachment[] = b.files.map((f) => loadSource(f.path, f.role));
   if (!rulebook.length && !fake) rulebook = [{ kind: 'text', name: `${b.game}.md`, data: readFileSync(join(root, `docs/games/${b.game}.md`), 'utf8') }];
@@ -208,13 +244,13 @@ function startRun(b: StartBody): LiveRun {
   live.set(id, lr);
   const context = buildContextPack(root, [b.game], []);
   const ledger = new RunLedger(ledgerPath, cap, id, fake ? 0 : b.runLimit);
-  const model = fake ? fakeModel(b.game, key) : new AnthropicModel(b.model);
+  const model = fake ? fakeModel(b.game, key) : clientFor(link!, wiring());
   const log = (l: string) => {
     lr.log.push(l);
     send(lr, 'log', l);
     console.log(`  [${id}] ${l}`);
   };
-  log(`started: ${b.model}${b.effort ? `, effort ${b.effort}` : ''}, sources ${rulebook.map((a) => `${a.name} (${a.role ?? 'rulebook'})`).join(', ')}${fake ? '' : `, run limit $${b.runLimit}`}${b.pause ? ', pausing for the person at the checkpoints' : ''}`);
+  log(`started: ${link ? `${link.title}, ${linkReady(link, keys, household).ok ? (linkReady(link, keys, household) as { via: string }).via.replace('direct', 'direct to the provider').replace('ovid-hosted', 'through the Ovid server (its key)').replace('ovid-local', 'through the Ovid server') : ''}` : 'dry run'}${b.effort ? `, effort ${b.effort}` : ''}, sources ${rulebook.map((a) => `${a.name} (${a.role ?? 'rulebook'})`).join(', ')}${fake ? '' : `, run limit $${b.runLimit}`}${b.pause ? ', pausing for the person at the checkpoints' : ''}`);
   void runPipeline({
     root,
     runId: id,
@@ -300,14 +336,61 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
   try {
     if (parts[1] === 'info' && req.method === 'GET') {
       const ledger = new Ledger(ledgerPath, cap);
-      return json(res, 200, { games: games().map((g) => ({ name: g, id: packs[g].id, players: packs[g].players })), sources: sources(), rulebooksDir, models: Object.keys(PRICES).filter((m) => m !== 'fake'), spent: ledger.spent(), cap, key: !!process.env.ANTHROPIC_API_KEY, root }), true;
+      return json(res, 200, { games: games().map((g) => ({ name: g, id: packs[g].id, players: packs[g].players })), sources: sources(), rulebooksDir, models: allLinks().map((l) => l.id), links: linksView(), spent: ledger.spent(), cap, key: linksView().some((l) => l.ready.ok), root }), true;
+    }
+    if (parts[1] === 'wiring' && req.method === 'GET') {
+      return json(res, 200, { links: linksView(), keys: keysView(), providers: Object.values(PROVIDERS), ovid: household ? { via: household.via, device: household.device, lent: (household.lent ?? []).map((x) => x.name) } : null, joining }), true;
+    }
+    if (parts[1] === 'keys' && req.method === 'POST') {
+      // A key comes in once and goes into the keys file; it is never sent back, logged or shown.
+      const b = (await body(req)) as { name?: string; key?: string };
+      if (!b.name || !KEY_NAME.test(b.name)) throw new Error('unknown key name');
+      const k = (b.key ?? '').trim();
+      if (k && (k.length > 400 || /\s/.test(k))) throw new Error('that does not look like a key');
+      fileStore.set!(b.name, k || null);
+      return json(res, 200, { keys: keysView(), links: linksView() }), true;
+    }
+    if (parts[1] === 'links' && req.method === 'POST') {
+      const b = (await body(req)) as { link?: Partial<Link>; remove?: string };
+      const saved = loadLinks();
+      if (b.remove) {
+        saved.list = saved.list.filter((l) => l.id !== b.remove);
+        fileStore.set!(`conn:${b.remove}`, null);
+      } else {
+        const l = cleanLink(b.link ?? {});
+        if (builtInLinks().some((x) => x.id === l.id)) throw new Error('that id is a built-in link');
+        saved.list = [...saved.list.filter((x) => x.id !== l.id), l];
+      }
+      saveLinks(saved);
+      return json(res, 200, { links: linksView(), keys: keysView() }), true;
+    }
+    if (parts[1] === 'ovid' && parts[2] === 'join' && req.method === 'POST') {
+      const b = (await body(req)) as { via?: string; code?: string; device?: string };
+      if (!b.via || !/^https?:\/\/[^\s]+$/.test(b.via) || !b.code) throw new Error('give the Ovid server address and the code it shows');
+      joining = { state: 'waiting' };
+      joinOvid({ via: b.via, code: b.code, deviceName: b.device || 'Ludidux workbench' })
+        .then((h) => {
+          household = h;
+          saveHousehold(h);
+          joining = null;
+          console.log(`joined the Ovid server at ${h.via} as ${h.device}; it lends ${h.lent?.length ?? 0} key(s)`);
+        })
+        .catch((e: Error) => (joining = { state: 'failed', message: e.message }));
+      return json(res, 200, { joining }), true;
+    }
+    if (parts[1] === 'ovid' && parts[2] === 'leave' && req.method === 'POST') {
+      household = null;
+      joining = null;
+      saveHousehold(null);
+      return json(res, 200, { ok: true }), true;
     }
     if (parts[1] === 'estimate' && req.method === 'POST') {
       const b = (await body(req)) as StartBody;
       const files = (b.files ?? []).map((f) => loadSource(f.path, f.role));
       const context = buildContextPack(root, [b.game], []);
       const ledger = new Ledger(ledgerPath, cap);
-      return json(res, 200, { rough: b.model === 'fake' ? 0 : roughEstimate(b.model, files, context.text.length), history: history(b.model, b.game), spent: ledger.spent(), cap, left: cap - ledger.spent() }), true;
+      const lm = b.model === 'fake' ? 'fake' : linkById(b.model).model;
+      return json(res, 200, { rough: lm === 'fake' ? 0 : roughEstimate(lm, files, context.text.length), history: history(lm, b.game), spent: ledger.spent(), cap, left: cap - ledger.spent() }), true;
     }
     if (parts[1] === 'runs' && parts.length === 2) {
       if (req.method === 'GET') return json(res, 200, runSummaries()), true;
@@ -370,5 +453,5 @@ createServer((req, res) => {
 }).listen(port, '127.0.0.1', () => {
   const l = new Ledger(ledgerPath, cap);
   console.log(`Ludidux workbench: http://localhost:${port}/workbench.html#live`);
-  console.log(`rulebooks folder ${rulebooksDir} (${sources().length} files); spent $${l.spent().toFixed(2)} of $${cap}; API key ${process.env.ANTHROPIC_API_KEY ? 'found' : 'NOT found (dry runs only)'}`);
+  console.log(`rulebooks folder ${rulebooksDir} (${sources().length} files); spent $${l.spent().toFixed(2)} of $${cap}; models ready: ${linksView().filter((x) => x.ready.ok).map((x) => x.id).join(', ') || 'none (dry runs only; set a key on the page)'}${household ? `; joined Ovid server ${household.via}` : ''}`);
 });

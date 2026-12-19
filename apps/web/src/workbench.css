@@ -38,3 +38,8 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .ask select { max-width: 100%; }
 .estimate div { margin: 0.15rem 0; }
 .sources td { padding: 0.1rem 0.5rem; }
+
+/* Keys and models (local workbench) */
+.wiring summary { cursor: pointer; }
+.wiring h4 { margin: 0.8rem 0 0.3rem; }
+.wiring .table td { vertical-align: top; }
