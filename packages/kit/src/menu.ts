@@ -1,7 +1,7 @@
 // The helper menu: what a builder (person or model) reads first, before any
 // source code. Grouped by the names a rulebook uses (dice, cards and decks,
 // bags, tiles, boards, pieces and workers, counters and tracks, resources,
-// markets), never by the shared capabilities underneath (faces, edges, marks,
+// markets, legacy), never by the shared capabilities underneath (faces, edges, marks,
 // component zones), which are ours to maintain and stay out of view.
 //
 // The same helper can appear under two or three entry points in that
@@ -134,6 +134,12 @@ export const HELPER_MENU: MenuGroup[] = [
     rows: [
       { id: 'market', name: 'Supply piles', how: "import { market } from '@ludidux/kit': supplyZones, piles, pilesWithin (affordable tops), topsOf, gain, emptyPiles", useWhen: 'piles of identical cards to buy from', files: ['packages/kit/src/modules/market.ts'] },
       { id: 'market.row', name: 'A row that refills, tiered displays, reserve', how: 'not built', useWhen: 'a face-up row refilled from a deck or bag, three tiers of cards, holding a card to buy later', built: false },
+    ],
+  },
+  {
+    name: 'Legacy and campaigns',
+    rows: [
+      { id: 'legacy', name: 'Changes that last between games (legacy)', how: "import { legacy } from '@ludidux/kit': zones: [...legacy.zones()] (destroyed, retired, sealed); legacy.destroy(c), legacy.retire(c), legacy.unlock(cs, to), legacy.keepIn(cs, to), legacy.edit(c, 'power', 4), legacy.tally(c, 'xp', 1), legacy.addCounter('prosperity', 1), legacy.setCounter, legacy.setVar", useWhen: 'the rules change the game for every later game: a card torn up or destroyed for good, a sealed box or envelope opened, a sticker or writing on a card, board or character, boxes ticked, a character keeping items or retiring, campaign tracks such as prosperity or reputation, achievements', dontUseWhen: 'the change lasts only for this game (move, mark, adjust); or a card simply leaves the game until the next one (banish)', tips: ['It is a helper over the others, not a mode: decks, boards and markets see the changed components without knowing.', 'Never delete a component: destroyed, retired and unopened ones sit in zones, so legacy.zones() has all three.', 'Unopened boxes start in the hidden sealed zone; give their cards a prop (box: 3) and unlock filter(cards(zone("sealed")), c => eq(prop(c, "box"), 3)).', 'A sticker is legacy.edit: every helper reading that prop sees the new value, whatever side shows.', 'Change campaign counters only with legacy entries; a plain adjust is not kept.'], seeAlso: ['Cards and decks: a destroyed card is like a banished one, but for every later game', 'Counters: a campaign track is a counter changed by legacy.addCounter'], files: ['packages/kit/src/modules/legacy.ts'] },
     ],
   },
   {

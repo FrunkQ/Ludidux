@@ -25,7 +25,7 @@ export interface ScriptAudit {
   code: string;
 }
 
-const MOVING = new Set(['move', 'moveAll', 'place', 'shuffle', 'gather', 'tuck', 'flip', 'turn', 'mark', 'rollFace', 'setFace', 'reveal', 'peek']);
+const MOVING = new Set(['move', 'moveAll', 'place', 'shuffle', 'gather', 'tuck', 'flip', 'turn', 'mark', 'rollFace', 'setFace', 'reveal', 'peek', 'legacy']);
 
 /** Audit every script block the pack wrote itself (helpers' own are skipped). */
 export function auditScripts(pack: GamePack, opts: { games?: number; seed?: string } = {}): ScriptAudit[] {

@@ -6,6 +6,7 @@ import eightRanks from './eight-ranks/pack.js';
 import ginRummy from './gin-rummy/pack.js';
 import heartsTrick from './hearts-trick/pack.js';
 import hundredFour from './hundred-four/pack.js';
+import lastingRanks from './lasting-ranks/pack.js';
 import nineCells, { misere as nineCellsMisere } from './nine-cells/pack.js';
 import oddQueen from './odd-queen/pack.js';
 import openMelds from './open-melds/pack.js';
@@ -28,6 +29,7 @@ export const packs: Record<string, GamePack> = {
   'gin-rummy': ginRummy,
   'hearts-trick': heartsTrick,
   'hundred-four': hundredFour,
+  'lasting-ranks': lastingRanks,
   'nine-cells': nineCells,
   'nine-cells-misere': nineCellsMisere,
   'odd-queen': oddQueen,

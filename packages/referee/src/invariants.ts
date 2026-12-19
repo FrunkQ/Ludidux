@@ -7,7 +7,7 @@ import { canonical, type Json } from '@ludidux/graph';
 import { TABLE, determinize, hiddenInOrder, hostOfZone, seal, unseal, view, type GameState, type Runtime, type SeatId, type Viewer } from '@ludidux/core';
 
 export type InvariantName =
-  | 'conservation' | 'bounds' | 'progress' | 'termination' | 'secrecy' | 'determinism' | 'legality' | 'ending' | 'engine' | 'phone-copy';
+  | 'conservation' | 'bounds' | 'progress' | 'termination' | 'secrecy' | 'determinism' | 'legality' | 'ending' | 'engine' | 'phone-copy' | 'campaign';
 
 export interface Violation {
   invariant: InvariantName;

@@ -72,6 +72,38 @@ seat inside that branch shows the branch in its stack position, and a `let`
 holding a hidden prop would carry the value. Encode hidden-dependent effects
 so they resolve in one step (both current packs do).
 
+## Legacy: changes kept between games
+
+Legacy is a helper over every other helper, not a mode (Alex, 18 Dec 2026): a
+legacy game is an ordinary pack whose rules record entries with the `legacy`
+block (`packages/core/src/legacy.ts`; Kit words in `@ludidux/kit` `legacy`).
+
+- **Live.** An entry takes effect at once (a card moves to `destroyed`, a prop
+  gets a sticker) and is logged as op `legacy` with the visibility of what it
+  touched, so a card torn up from a hidden hand is seen only by its holder.
+- **Kept.** At the end of a game its entries are read back from the log into the
+  campaign file (`packages/core/src/campaign.ts`), a place of its own outside
+  any one game's save. Components are named there by slot (`card-7`, or
+  `card-7#2` for copies), so the log survives a pack update; a campaign kept
+  with another pack version is refused unless `allowOtherVersion`.
+- **Overlay.** `newGame(rt, seed, seats, { start })` (and `Session`'s `start`)
+  replays the entries over the pack before the flow runs: components start
+  where the log put them, with saved `edits` laid over their printed props
+  (whatever face shows), and campaign counters and vars start at their values.
+  Every other helper reads the changed components without knowing legacy
+  exists. Nothing is ever deleted, so ids stay stable and conservation holds.
+- **Undo.** Removing an entry (`removeEntry`) is how a mistake is undone; the
+  next game replays the rest. `describeEntry` reads an entry in plain words.
+- **Referee.** Packs that record entries are played in chained campaigns (3
+  games each by default, `--campaign n`): each game starts from what the earlier
+  ones recorded, replays deterministically with its start, and the campaign
+  file must read back exactly what the game recorded (invariant `campaign`).
+- **Table.** The table app keeps one campaign per legacy pack in the browser,
+  lists its changes with a "Take out" button each, shows this game's lasting
+  changes, and lays the campaign over every new game.
+- Saved edits on a hidden card are part of its face: a phone's sealed copy
+  does not carry them (as with the side a hidden card shows).
+
 ## Decisions applied (Alex agreed to all nine on 15 Dec 2026)
 
 1. Rules encoded with a TypeScript Kit: manifest, effect vocabulary as data, script blocks as the escape hatch.

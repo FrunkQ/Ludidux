@@ -6,18 +6,20 @@
 // (pipeline stage 4); here they are written by hand for the first two games.
 
 import type { Json } from '@ludidux/graph';
-import { Session, type GamePack, type GameState, type Prompt, type SeatId, type SeatView, type Viewer } from '@ludidux/core';
+import { Session, type GamePack, type LegacyEntry, type GameState, type Prompt, type SeatId, type SeatView, type Viewer } from '@ludidux/core';
 
 export interface ScenarioOptions {
   seats: number;
   seed?: string;
+  /** A legacy campaign's permanent log to lay over the game (campaignStart's result). */
+  start?: readonly LegacyEntry[];
 }
 
 export class Scenario {
   readonly session: Session;
 
   private constructor(pack: GamePack, opts: ScenarioOptions) {
-    this.session = new Session(pack, opts.seed ?? 'scenario', opts.seats, { checkHookPurity: true });
+    this.session = new Session(pack, opts.seed ?? 'scenario', opts.seats, { checkHookPurity: true }, opts.start ?? []);
   }
 
   static given(pack: GamePack, opts: ScenarioOptions): Scenario {

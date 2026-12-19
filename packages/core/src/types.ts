@@ -358,7 +358,44 @@ export type Stmt =
   | (BlockBase & { k: 'roll'; dice: string; bind: string; stream?: string })
   | (BlockBase & { k: 'endGame'; winners: Expr })
   | (BlockBase & { k: 'runEffect'; comp: Expr })
-  | (BlockBase & { k: 'script'; name: string; args?: Expr[] });
+  | (BlockBase & { k: 'script'; name: string; args?: Expr[] })
+  /**
+   * A legacy change: it takes effect now and goes into the permanent log kept
+   * between games, so every later game starts with it (see LegacyEntry).
+   * destroy, retire, unlock, move: components go to zone `to` and start there
+   * from now on. edit: a saved change to a prop (a sticker): `value` (null
+   * takes it off) or `by` (a tally). set: a counter or var starts at `value`;
+   * add: a counter starts `by` higher.
+   */
+  | (BlockBase & {
+      k: 'legacy';
+      op: LegacyOp;
+      comps?: Expr;
+      to?: Expr;
+      name?: string;
+      value?: Expr;
+      by?: Expr;
+      counter?: string;
+      var?: string;
+      seat?: Expr;
+    });
+
+export type LegacyOp = 'destroy' | 'retire' | 'unlock' | 'move' | 'edit' | 'set' | 'add';
+
+/**
+ * One entry of the permanent log a legacy game keeps between games, as the
+ * engine applies it (component and zone ids of this pack version). A campaign
+ * file stores the same entries with components named by slot (see campaign.ts).
+ */
+export type LegacyEntry =
+  /** The component starts in this zone from now on (destroyed, retired, unlocked into play, kept by a character). */
+  | { op: 'destroy' | 'retire' | 'unlock' | 'move'; comp: CompId; to: ZoneId; rule?: string }
+  /** A saved prop over the printed one, whatever face shows (null takes the change off). */
+  | { op: 'edit'; comp: CompId; name: string; value: number | string | null; rule?: string }
+  /** A counter or var starts at this value. */
+  | { op: 'set'; counter?: string; var?: string; seat?: SeatId; value: Json; rule?: string }
+  /** A counter starts this much higher. */
+  | { op: 'add'; counter: string; seat?: SeatId; by: number; rule?: string };
 
 export type SeatStatus = 'active' | 'passed' | 'out';
 
@@ -377,6 +414,12 @@ export interface Component {
   turn?: number;
   /** Tokens sitting on it, by kind. Absent when none. */
   marks?: Record<string, number>;
+  /**
+   * Saved changes to its props that outlast a game (stickers, writing on it),
+   * laid over the printed props of whatever face shows. Only the legacy block
+   * and a legacy start set them. Absent when none.
+   */
+  edits?: Record<string, number | string>;
 }
 
 export interface Zone {

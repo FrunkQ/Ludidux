@@ -86,6 +86,16 @@ export function lintPack(pack: GamePack): LintIssue[] {
         case 'setVar':
           if (!vars.has(b.name as string)) err('unknown-var', `var "${b.name}" is not declared`, where);
           break;
+        case 'legacy': {
+          if (b.counter && !counters.has(b.counter as string)) err('unknown-counter', `counter "${b.counter}" is not declared`, where);
+          if (b.var && !vars.has(b.var as string)) err('unknown-var', `var "${b.var}" is not declared`, where);
+          const moves = ['destroy', 'retire', 'unlock', 'move'].includes(b.op as string);
+          if (moves && (!b.comps || !b.to)) err('legacy-shape', `legacy ${b.op} needs components and a zone`, where);
+          if (b.op === 'edit' && (!b.comps || !b.name || (!b.value && !b.by))) err('legacy-shape', 'legacy edit needs components, a prop name and a value (or by)', where);
+          if (b.op === 'set' && (!b.value || !b.counter === !b.var)) err('legacy-shape', 'legacy set needs one counter or var, and a value', where);
+          if (b.op === 'add' && (!b.counter || !b.by)) err('legacy-shape', 'legacy add needs a counter and by', where);
+          break;
+        }
         case 'script':
         case 'scriptValue':
           usedHooks.add(b.name as string);
@@ -223,7 +233,7 @@ export function definePack(pack: GamePack): GamePack {
   return pack;
 }
 
-const STMT_KINDS = new Set(['seq', 'loop', 'break', 'phase', 'eachSeat', 'allSeats', 'prompt', 'race', 'if', 'let', 'forEach', 'move', 'moveAll', 'place', 'flip', 'rollFace', 'turn', 'mark', 'gather', 'shuffle', 'reveal', 'peek', 'adjust', 'setCounter', 'setVar', 'setStatus', 'emit', 'roll', 'endGame', 'runEffect', 'script']);
+const STMT_KINDS = new Set(['seq', 'loop', 'break', 'phase', 'eachSeat', 'allSeats', 'prompt', 'race', 'if', 'let', 'forEach', 'move', 'moveAll', 'place', 'flip', 'rollFace', 'turn', 'mark', 'gather', 'shuffle', 'reveal', 'peek', 'adjust', 'setCounter', 'setVar', 'setStatus', 'emit', 'roll', 'endGame', 'runEffect', 'script', 'legacy']);
 const STMT_BINDS: Record<string, string[]> = { prompt: ['bind'], race: ['bind', 'winner'], let: ['name'], roll: ['bind'] };
 const FRAME_NAMES: Record<string, string[]> = { forEach: ['as'], eachSeat: ['as'], allSeats: ['as'] };
 

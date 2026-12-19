@@ -44,9 +44,9 @@ function face(def: ComponentDef, side: number | undefined): SideDef | undefined 
   return side ? def.back : undefined;
 }
 
-/** Props on the face showing: the base props, with that face's laid over them. */
-export function sideProps(def: ComponentDef, side: number | undefined): Record<string, number | string> {
-  return { ...(def.props ?? {}), ...(face(def, side)?.props ?? {}) };
+/** Props on the face showing: the base props, with that face's laid over them, and saved legacy edits over both. */
+export function sideProps(def: ComponentDef, side: number | undefined, edits?: Record<string, number | string>): Record<string, number | string> {
+  return { ...(def.props ?? {}), ...(face(def, side)?.props ?? {}), ...(edits ?? {}) };
 }
 
 /** Edges on the face showing. */

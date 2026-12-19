@@ -51,3 +51,5 @@ th { font-weight: 600; white-space: nowrap; }
 .sp-empty { width: 100%; aspect-ratio: 5 / 7; border: 2px dashed #bbb; border-radius: 6px; }
 .sp-count { position: absolute; right: 4px; bottom: 4px; background: #222; color: #fff; border-radius: 8px; padding: 0 6px; font-size: 0.75rem; }
 .sp-card.held, .sp-cell.held .sp-card { outline: 3px solid #f3c64a; outline-offset: -1px; }
+.campaign-log li { margin: 0.25rem 0; }
+.campaign-log button { font-size: 0.8em; padding: 0.1rem 0.4rem; }

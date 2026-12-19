@@ -1,6 +1,6 @@
 export * from './types.js';
 export { Runtime, EngineError, StuckError, type RuntimeOptions, type Ruling } from './runtime.js';
-export { newGame, run, applyAnswer, legalAnswers, reopenPrompts, IllegalAnswer } from './interpreter.js';
+export { newGame, type NewGameOptions, run, applyAnswer, legalAnswers, reopenPrompts, IllegalAnswer } from './interpreter.js';
 export { evaluate, truthy, seatList } from './evaluate.js';
 export { canSee, seatsSeeing } from './knowledge.js';
 export { view, viewEvent, viewHash, type SeatView, type ZoneView, type CompView, type HiddenView, type EventView } from './view.js';
@@ -8,3 +8,5 @@ export { determinize } from './determinize.js';
 export { seal, unseal, remapIds, hiddenInOrder, hostOfZone, type SealedState } from './sealed.js';
 export { Session, type SaveFile } from './session.js';
 export { shapeOf, faceCount, sideCount, turnSteps, portCount, sideProps, sideEdges, sideSpaces } from './component.js';
+export { runLegacy, applyLegacyStart, recordedEntries, usesLegacy, LEGACY_MOVES, type RecordedEntry } from './legacy.js';
+export { newCampaign, campaignStart, addGame, removeEntry, describeEntry, type Campaign, type CampaignEntry, type CampaignGame } from './campaign.js';

@@ -4,7 +4,7 @@
 import { canonical, hashOf, type Json } from '@ludidux/graph';
 import { applyAnswer, legalAnswers, newGame, reopenPrompts } from './interpreter.js';
 import { Runtime, type RuntimeOptions } from './runtime.js';
-import type { Answer, GamePack, GameState, SeatId, Viewer } from './types.js';
+import type { Answer, GamePack, GameState, LegacyEntry, SeatId, Viewer } from './types.js';
 import { view, type SeatView } from './view.js';
 
 export interface SaveFile {
@@ -17,6 +17,8 @@ export interface SaveFile {
   seed: string;
   answers: Answer[];
   state: GameState;
+  /** The legacy start the game was laid over (a campaign's permanent log), if any. */
+  start?: LegacyEntry[];
 }
 
 export class Session {
@@ -24,14 +26,17 @@ export class Session {
   private _state: GameState;
   private readonly seed: string;
   private readonly seatCount: number;
+  private readonly start: LegacyEntry[];
   private answers: Answer[] = [];
   private snapshots: string[] = [];
 
-  constructor(pack: GamePack | Runtime, seed: string, seats: number, options?: RuntimeOptions) {
+  /** `start`: a legacy campaign's permanent log, laid over the pack before the game begins. */
+  constructor(pack: GamePack | Runtime, seed: string, seats: number, options?: RuntimeOptions, start: readonly LegacyEntry[] = []) {
     this.rt = pack instanceof Runtime ? pack : new Runtime(pack, options);
     this.seed = seed;
     this.seatCount = seats;
-    this._state = newGame(this.rt, seed, seats);
+    this.start = structuredClone([...start]);
+    this._state = newGame(this.rt, seed, seats, { start: this.start });
   }
 
   get state(): Readonly<GameState> {
@@ -99,12 +104,13 @@ export class Session {
       seed: this.seed,
       answers: [...this.answers],
       state: JSON.parse(canonical(this._state)) as GameState,
+      ...(this.start.length ? { start: structuredClone(this.start) } : {}),
     };
   }
 
   /** Resume from a save. The answer list is replayed from the seed and must reproduce the saved state exactly. */
   static load(pack: GamePack | Runtime, file: SaveFile, options?: RuntimeOptions): Session {
-    const s = new Session(pack, file.seed, file.seats, options);
+    const s = new Session(pack, file.seed, file.seats, options, file.start ?? []);
     if (s.rt.hash !== file.packHash) throw new Error(`save was made with a different version of pack ${file.pack}`);
     for (const a of file.answers) s.answer(a);
     if (hashOf(s._state) !== hashOf(file.state as unknown as Json)) throw new Error('replaying the save did not reproduce its state');

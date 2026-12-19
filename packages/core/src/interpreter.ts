@@ -8,13 +8,22 @@ import { evaluate, key, lookup, makeHookApi, seatList, truthy, zoneId, type Chai
 import * as ops from './ops.js';
 import { sideProps } from './component.js';
 import { EngineError, Runtime, StuckError } from './runtime.js';
+import { applyLegacyStart, runLegacy } from './legacy.js';
 import type {
-  Answer, ChoiceSpec, CompId, Frame, GameState, NodeRef, Order, Prompt, SeatId, Stmt, StmtHook, ZoneId,
+  Answer, ChoiceSpec, CompId, Frame, GameState, LegacyEntry, NodeRef, Order, Prompt, SeatId, Stmt, StmtHook, ZoneId,
 } from './types.js';
 
 // ---------------------------------------------------------------- setup
 
-export function newGame(rt: Runtime, seed: string, seatCount: number): GameState {
+export interface NewGameOptions {
+  /**
+   * The permanent log of a legacy campaign, laid over the pack before the flow
+   * runs (see legacy.ts). Empty or absent for an ordinary game.
+   */
+  start?: readonly LegacyEntry[];
+}
+
+export function newGame(rt: Runtime, seed: string, seatCount: number, opts: NewGameOptions = {}): GameState {
   const { min, max } = rt.graph.players;
   if (seatCount < min || seatCount > max) throw new EngineError(`${rt.graph.id} plays ${min} to ${max}, not ${seatCount}`);
   const seats = Array.from({ length: seatCount }, (_, i) => `s${i + 1}`);
@@ -84,6 +93,7 @@ export function newGame(rt: Runtime, seed: string, seatCount: number): GameState
   for (const v of rt.varDefs.values()) {
     for (const owner of v.perSeat ? seats : [null]) s.vars[key(v.name, owner)] = v.initial ?? null;
   }
+  if (opts.start?.length) applyLegacyStart(rt, s, opts.start);
   run(rt, s);
   return s;
 }
@@ -485,6 +495,8 @@ function applyEffect(ctx: Ctx, n: Stmt, chain: Chain, c: ops.Cause, stack: Frame
       }
       return;
     }
+    case 'legacy':
+      return runLegacy(rt, s, n, ev, c);
     case 'roll': {
       const total = ops.roll(rt, s, n.dice, n.stream ?? 'dice', c);
       bindTop(stack, chain.parent?.parent, n.bind, total);

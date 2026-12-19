@@ -240,6 +240,32 @@ flipped, tokens on it):
 
 See `packs/three-rooms` (our own small dungeon game).
 
+## Changes that last between games: the `legacy` helper
+
+A legacy game is an ordinary pack plus the `legacy` helper
+(`import { legacy } from '@ludidux/kit'`). Each call takes effect now and is
+kept in the campaign's permanent log, which is laid over every later game
+before its flow runs. Decks, boards, markets and every other helper then see
+the changed components without knowing about legacy.
+
+| Call | For |
+| --- | --- |
+| `zones: [...legacy.zones()]` | The three zones legacy uses: `destroyed`, `retired` (public) and `sealed` (hidden). Unopened boxes and envelopes start in `sealed`. |
+| `legacy.destroy(c)` | Torn up or crossed out for good. Never delete a component: it goes to `destroyed`. |
+| `legacy.retire(c)` | A character or card retired for good. |
+| `legacy.unlock(cs, to)` | A sealed box or envelope opened: give its cards a prop (`box: 3`) and unlock `filter(cards(zone('sealed')), c => eq(prop(c, 'box'), 3))`. |
+| `legacy.keepIn(cs, to)` | From now on these start in `to`: a character keeps an item (`zone('items', { of: hero })`), a card joins a deck for good. |
+| `legacy.edit(c, 'power', 4)` | A sticker or writing: a prop changed for good, over the printed one, whatever face shows. `null` peels it off. |
+| `legacy.tally(c, 'xp', 1)` | Ticking boxes: a number prop goes up for good (from 0 if the card has none). |
+| `legacy.addCounter('prosperity', 1)`, `legacy.setCounter`, `legacy.setVar` | Campaign tracks and achievements. An owner-only var's entry is seen by its seat only. |
+
+Rules of thumb: change campaign counters only with these calls (a plain
+`adjust` is not kept); work out "as it was played" values before the stickers
+go on; guard anything that shrinks the deck so later games can still deal (see
+`packs/lasting-ranks`, a small original legacy game, rules in
+`docs/games/lasting-ranks.md`). The referee plays legacy packs as chained
+campaigns of three games.
+
 ## Pitfalls (each one has bitten a past attempt)
 
 1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The

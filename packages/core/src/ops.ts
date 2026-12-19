@@ -178,7 +178,7 @@ function setFace(rt: Runtime, s: GameState, comp: CompId, to: number, op: string
   if (!allowed(rt, op, { comp, side: to })) return;
   if (to) c.side = to;
   else delete c.side;
-  c.props = sideProps(def, to);
+  c.props = sideProps(def, to, c.edits);
   const vis = canSee(s, 'table', comp) ? 'all' : seatsSeeing(s, comp);
   log(s, op, { comp, slot: c.slot, zone: zoneLabel(s, s.where[comp]), side: to }, vis, cause, ['zone']);
 }
@@ -265,3 +265,34 @@ export function roll(rt: Runtime, s: GameState, dice: string, streamIn: string, 
   markIrreversible(s);
   return total;
 }
+
+/** Who may see a component's face: everyone, or the seats that see it. */
+export function faceVis(s: GameState, comp: CompId): LogEvent['vis'] {
+  return canSee(s, 'table', comp) ? 'all' : seatsSeeing(s, comp);
+}
+
+/**
+ * Save a change to a component's prop (a sticker, writing on it): laid over
+ * the printed props of whatever face shows. null takes the change off.
+ * Logged by the legacy block that calls it, not here.
+ */
+export function editComponent(rt: Runtime, s: GameState, comp: CompId, name: string, value: number | string | null, cause: Cause): boolean {
+  const c = s.components[comp];
+  if (!c) throw new EngineError(`edit: no component "${comp}"`, cause.block);
+  if (typeof value === 'number' && !Number.isSafeInteger(value)) throw new EngineError(`edit ${name}: ${value} is not a whole number`, cause.block);
+  if (!allowed(rt, 'edit', { comp, name, value })) return false;
+  const edits = { ...(c.edits ?? {}) };
+  if (value === null) delete edits[name];
+  else edits[name] = value;
+  if (Object.keys(edits).length) c.edits = edits;
+  else delete c.edits;
+  c.props = sideProps(rt.compDefs.get(c.slot)!, c.side, c.edits);
+  return true;
+}
+
+/** Log a legacy entry (the permanent log between games reads these back from the game log). */
+export function logLegacy(s: GameState, data: Record<string, Json>, vis: LogEvent['vis'], cause: Cause, pub: string[]): void {
+  log(s, 'legacy', data, vis, cause, pub);
+}
+
+export { zoneLabel };

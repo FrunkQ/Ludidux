@@ -6,10 +6,10 @@
 import { Peer } from 'peerjs';
 import qrcode from 'qrcode-generator';
 import { LocalHost, PeerHost, buildJoinUrl, generateRoomCode, type HostEvents } from 'nuntidux/transport';
-import { Session, type SaveFile } from '@ludidux/core';
+import { Runtime, Session, addGame, campaignStart, describeEntry, newCampaign, removeEntry, usesLegacy, type Campaign, type GamePack, type SaveFile } from '@ludidux/core';
 import { TableHost, type SeatOwner } from '@ludidux/shell';
 import { packs } from './packs.js';
-import { forgetGame, keepAwake, loadGame, saveGame } from './ui/persist.js';
+import { forgetCampaign, forgetGame, keepAwake, loadCampaign, loadGame, saveCampaign, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
 import { registerStandardDecks } from './ui/cards.js';
 
@@ -35,6 +35,57 @@ function packKeyFor(file: SaveFile): string | undefined {
   return Object.keys(packs).find((k) => packs[k].id === file.pack);
 }
 
+// ---- legacy campaigns ------------------------------------------------------------
+
+const legacyPack = new Map<string, boolean>();
+/** Does this pack keep a permanent log between games? */
+function isLegacy(pack: GamePack): boolean {
+  if (!legacyPack.has(pack.id)) legacyPack.set(pack.id, usesLegacy(new Runtime(pack)));
+  return legacyPack.get(pack.id)!;
+}
+
+/** A new game of a pack, laid over its campaign when it is a legacy game (a pack update carries the log over). */
+function newSession(pack: GamePack, seats: number): Session {
+  if (!isLegacy(pack)) return new Session(pack, randomSeed(), seats);
+  const rt = new Runtime(pack);
+  const camp = loadCampaign(pack.id) ?? newCampaign(rt);
+  return new Session(rt, randomSeed(), seats, {}, campaignStart(rt, camp, { allowOtherVersion: true }));
+}
+
+/** When a legacy game ends, keep what it recorded in its campaign (once). */
+function keepFinished(game: Session): void {
+  if (!game.over || !isLegacy(game.rt.graph as GamePack)) return;
+  const file = game.save();
+  const camp = loadCampaign(file.pack) ?? newCampaign(game.rt);
+  if (camp.games.some((g) => g.seed === file.seed)) return;
+  saveCampaign(addGame(game.rt, camp, { seed: file.seed, seats: file.seats, state: game.state as never }));
+}
+
+/** The campaign so far: games played and every change in plain words, with a way to take a mistake out. */
+function campaignPanel(pack: GamePack, onChange: () => void): HTMLElement | null {
+  if (!isLegacy(pack)) return null;
+  const camp = loadCampaign(pack.id);
+  if (!camp || !camp.games.length) return h('p', { class: 'campaign' }, 'A legacy game: changes last between games. No games played yet in this campaign.');
+  const list = h(
+    'ol',
+    { class: 'campaign-log' },
+    ...camp.entries.map((e, i) => {
+      const undo = h('button', { 'aria-label': `take out change ${i + 1}` }, 'Take out');
+      undo.onclick = () => {
+        saveCampaign(removeEntry(loadCampaign(pack.id)!, i));
+        onChange();
+      };
+      return h('li', {}, describeEntry(e), ' ', undo);
+    }),
+  );
+  const fresh = h('button', {}, 'Start a fresh campaign');
+  fresh.onclick = () => {
+    forgetCampaign(pack.id);
+    onChange();
+  };
+  return h('section', { class: 'campaign' }, h('h3', {}, `Campaign: ${camp.games.length} game${camp.games.length === 1 ? '' : 's'} played, ${camp.entries.length} lasting change${camp.entries.length === 1 ? '' : 's'}`), list, h('div', { class: 'controls' }, fresh));
+}
+
 function roomCode(): string {
   let code = localStorage.getItem(ROOM_KEY);
   if (!code) {
@@ -55,15 +106,21 @@ async function setup() {
     seatsSel.replaceChildren(...Array.from({ length: p.players.max - p.players.min + 1 }, (_, i) => p.players.min + i).map((n) => h('option', { value: String(n) }, `${n} players`)));
     seatsSel.value = String(Math.min(Math.max(3, p.players.min), p.players.max));
   };
-  packSel.onchange = fill;
+  const campaign = h('div', {});
+  const showCampaign = () => campaign.replaceChildren(...[campaignPanel(packs[packSel.value], showCampaign)].filter((x): x is HTMLElement => !!x));
+  packSel.onchange = () => {
+    fill();
+    showCampaign();
+  };
   fill();
+  showCampaign();
   const startBtn = h('button', {}, 'Start a new game');
   startBtn.onclick = () => {
     void forgetGame(SAVE_KEY);
     localStorage.removeItem(OWNERS_KEY);
-    open(new Session(packs[packSel.value], randomSeed(), Number(seatsSel.value)), {});
+    open(newSession(packs[packSel.value], Number(seatsSel.value)), {});
   };
-  const kids: HTMLElement[] = [h('h2', {}, 'New game'), h('div', { class: 'controls' }, packSel, seatsSel, startBtn)];
+  const kids: HTMLElement[] = [h('h2', {}, 'New game'), h('div', { class: 'controls' }, packSel, seatsSel, startBtn), campaign];
   const key = saved && packKeyFor(saved);
   if (saved && key) {
     const resume = h('button', {}, `Resume ${key}, move ${saved.answers.length}`);
@@ -86,6 +143,7 @@ function open(game: Session, owners: Record<string, SeatOwner>) {
   void saveGame(SAVE_KEY, game.save());
   host.onChange(() => {
     localStorage.setItem(OWNERS_KEY, JSON.stringify(host!.exportOwners()));
+    keepFinished(game);
     render();
   });
 
@@ -168,8 +226,18 @@ function render() {
     void setup();
   };
 
+  // A legacy game shows what it has changed for good so far (public changes in full, hidden ones by who saw them).
+  const game = host.session;
+  let lasting: HTMLElement | null = null;
+  if (isLegacy(game.rt.graph as GamePack)) {
+    const file = game.save();
+    const now = addGame(game.rt, newCampaign(game.rt), { seed: file.seed, seats: file.seats, state: game.state as never }).entries;
+    const before = loadCampaign(file.pack)?.games.length ?? 0;
+    lasting = h('section', { class: 'campaign' }, h('h3', {}, 'Lasting changes this game'), now.length ? h('ol', {}, ...now.map((e) => h('li', {}, describeEntry({ ...e, game: before + (game.over ? 0 : 1) })))) : h('p', {}, 'None yet.'));
+  }
+
   app.replaceChildren(
-    h('div', { class: 'table-top' }, join, h('section', {}, h('h2', {}, 'Seats'), seatList, h('div', { class: 'controls' }, takeBack, end))),
+    h('div', { class: 'table-top' }, join, h('section', {}, h('h2', {}, 'Seats'), seatList, h('div', { class: 'controls' }, takeBack, end), lasting)),
     h('div', { class: 'frame table-frame' }, renderView(host.tableView(), { names, colours, large: true })),
   );
 }

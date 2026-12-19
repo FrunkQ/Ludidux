@@ -3,10 +3,12 @@
 // report a designer can act on.
 
 import { hashOf } from '@ludidux/graph';
-import { applyAnswer, newGame, Runtime, type Answer, type GamePack, type GameState } from '@ludidux/core';
+import {
+  addGame, applyAnswer, campaignStart, newCampaign, newGame, recordedEntries, Runtime, usesLegacy, type Answer, type Campaign, type GamePack, type GameState, type LegacyEntry,
+} from '@ludidux/core';
 import { makeBot, type BotKind } from './bots.js';
 import {
-  checkBounds, checkConservation, checkEnding, checkProgress, checkSealed, checkSecrecy, type InvariantName, type Violation,
+  checkBounds, checkConservation, checkEnding, checkProgress, checkSealed, checkSecrecy, firstDifference, type InvariantName, type Violation,
 } from './invariants.js';
 
 export interface SimOptions {
@@ -23,6 +25,12 @@ export interface SimOptions {
   maxAnswers?: number;
   /** Stop collecting after this many failing games. */
   maxFailures?: number;
+  /**
+   * Games per campaign for legacy packs: each game starts from the permanent
+   * log the games before it in the same campaign recorded (1 = every game
+   * starts fresh). Default 3 when the pack records legacy entries, else 1.
+   */
+  campaign?: number;
   /** Called after each game with the number of games played so far. */
   onProgress?: (gamesDone: number) => void;
 }
@@ -34,6 +42,8 @@ export interface FailedGame {
   violations: Violation[];
   /** Enough to replay the failure exactly. */
   replay: Answer[];
+  /** The legacy start the game was laid over (from the earlier games of its campaign). */
+  start?: LegacyEntry[];
 }
 
 export interface SimReport {
@@ -47,6 +57,8 @@ export interface SimReport {
   failures: number;
   byInvariant: Partial<Record<InvariantName, number>>;
   failed: FailedGame[];
+  /** For legacy packs: games per campaign, and entries each game recorded. */
+  campaign?: { length: number; entries: { mean: number; min: number; max: number } };
   stats: {
     answers: { mean: number; min: number; max: number };
     turns: { mean: number; min: number; max: number };
@@ -71,8 +83,8 @@ function spread(xs: number[]) {
 }
 
 /** Play one game from a seed with the given answers, for the determinism check and for replays. */
-export function replay(rt: Runtime, seed: string, seats: number, answers: Answer[]): GameState {
-  const s = newGame(rt, seed, seats);
+export function replay(rt: Runtime, seed: string, seats: number, answers: Answer[], start: readonly LegacyEntry[] = []): GameState {
+  const s = newGame(rt, seed, seats, { start });
   for (const a of answers) applyAnswer(rt, s, a);
   return s;
 }
@@ -86,6 +98,9 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
   const maxAnswers = opts.maxAnswers ?? 5000;
   const maxFailures = opts.maxFailures ?? 20;
   const started = Date.now();
+  const campaignLength = Math.max(1, opts.campaign ?? (usesLegacy(rt) ? 3 : 1));
+  let camp: Campaign = newCampaign(rt);
+  const entryCounts: number[] = [];
 
   const failed: FailedGame[] = [];
   const byInvariant: Partial<Record<InvariantName, number>> = {};
@@ -99,6 +114,24 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
   let ties = 0;
   let failures = 0;
 
+  /**
+   * Keep a finished game's legacy entries in the campaign, checking the
+   * permanent log reads back exactly as recorded (components by slot and back).
+   */
+  const keepInCampaign = (rt: Runtime, s: GameState, seed: string, seats: number): Violation[] => {
+    try {
+      const before = camp.entries.length;
+      camp = addGame(rt, camp, { seed, seats, state: s });
+      const recorded = recordedEntries(s).map(({ vis: _vis, ...e }) => e);
+      const back = campaignStart(rt, camp).slice(before);
+      entryCounts.push(recorded.length);
+      if (JSON.stringify(back) !== JSON.stringify(recorded)) return [{ invariant: 'campaign', message: `the campaign file did not read back what the game recorded. First difference: ${firstDifference(back, recorded)}` }];
+      return [];
+    } catch (e) {
+      return [{ invariant: 'campaign', message: (e as Error).message }];
+    }
+  };
+
   for (let g = 0; g < opts.games; g++) {
     const seed = `${seedBase}-${opts.seats}-${g}`;
     const answers: Answer[] = [];
@@ -108,8 +141,11 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
       for (const v of vs) if (violations.length < 10) violations.push(v);
     };
     let s: GameState | null = null;
+    if (g % campaignLength === 0) camp = newCampaign(rt);
+    let start: LegacyEntry[] = [];
     try {
-      s = newGame(rt, seed, opts.seats);
+      start = campaignStart(rt, camp);
+      s = newGame(rt, seed, opts.seats, { start });
       const botsBySeat = Object.fromEntries(s.seats.map((x) => [x, makeBot(bots, `${seed}:${x}`)]));
       let logChecked = 0;
       let step = 0;
@@ -151,9 +187,10 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
       }
       add(checkEnding(s, !!pack.cooperative));
       if (s.result && violations.length === 0) {
-        const again = replay(rt, seed, opts.seats, answers);
+        const again = replay(rt, seed, opts.seats, answers, start);
         if (hashOf(again) !== hashOf(s)) add([{ invariant: 'determinism', message: 'replaying the answers from the seed gave a different final state' }]);
       }
+      if (campaignLength > 1 && s.result && violations.length === 0) add(keepInCampaign(rt, s, seed, opts.seats));
     } catch (e) {
       add([{ invariant: 'engine', message: (e as Error).message }]);
     }
@@ -162,7 +199,7 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
     if (violations.length) {
       failures++;
       for (const v of violations) byInvariant[v.invariant] = (byInvariant[v.invariant] ?? 0) + 1;
-      if (failed.length < maxFailures) failed.push({ seed, seats: opts.seats, answers: answers.length, violations, replay: answers });
+      if (failed.length < maxFailures) failed.push({ seed, seats: opts.seats, answers: answers.length, violations, replay: answers, ...(start.length ? { start } : {}) });
       continue;
     }
     const st = s!;
@@ -195,6 +232,7 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
     failures,
     byInvariant,
     failed,
+    ...(campaignLength > 1 ? { campaign: { length: campaignLength, entries: spread(entryCounts) } } : {}),
     stats: {
       answers: spread(answerCounts),
       turns: spread(turnCounts),
