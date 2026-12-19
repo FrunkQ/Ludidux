@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { packs } from '../../../../packs/registry.js';
-import { costOf, FakeModel, Ledger, namedBlocks, type ModelRequest } from './model.js';
+import { costOf, FakeModel, isConnectionError, Ledger, namedBlocks, retryOnConnection, type ModelRequest } from './model.js';
 import { componentMatch, componentSheet, sh } from './pipeline.js';
 
 const req = (maxTokens: number): ModelRequest => ({ job: 'x', system: 's', prompt: 'p', maxTokens });
@@ -43,5 +43,19 @@ describe('pipeline checks', () => {
     const r = await sh(process.execPath, ['-e', 'setTimeout(() => {}, 5000)'], process.cwd(), 300);
     expect(r.code).not.toBe(0);
     expect(r.out).toContain('time limit');
+  });
+});
+
+describe('model calls', () => {
+  it('retry after a dropped connection, but not after other errors', async () => {
+    let n = 0;
+    const flaky = async () => { if (++n < 3) throw Object.assign(new Error('Connection error.'), { name: 'APIConnectionError' }); return 'ok'; };
+    expect(await retryOnConnection(flaky, [1, 1, 1])).toBe('ok');
+    expect(n).toBe(3);
+    let m = 0;
+    const bad = async () => { m++; throw new Error('400 invalid request'); };
+    await expect(retryOnConnection(bad, [1, 1])).rejects.toThrow('400');
+    expect(m).toBe(1);
+    expect(isConnectionError(Object.assign(new Error('x'), { cause: { code: 'ENOTFOUND' } }))).toBe(true);
   });
 });

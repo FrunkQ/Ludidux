@@ -124,13 +124,36 @@ export class Ledger {
   }
 }
 
+/** A dropped or failed connection (DNS, reset, a stream cut off), not an answer from the API. */
+export function isConnectionError(e: unknown): boolean {
+  const s = `${(e as { name?: string })?.name ?? ''} ${(e as { message?: string })?.message ?? ''} ${(e as { cause?: { code?: string } })?.cause?.code ?? ''}`;
+  return /APIConnection|Connection error|ENOTFOUND|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|terminated|premature close/i.test(s);
+}
+
+/** Run fn again after a wait when it fails on a connection error (a run once died on a 20-second network drop). Other errors pass straight through. */
+export async function retryOnConnection<T>(fn: () => Promise<T>, waitsMs: number[] = [15_000, 60_000, 120_000], log: (m: string) => void = () => {}): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= waitsMs.length || !isConnectionError(e)) throw e;
+      log(`connection failed (${(e as Error).message}); trying again in ${Math.round(waitsMs[i] / 1000)} s`);
+      await new Promise((r) => setTimeout(r, waitsMs[i]));
+    }
+  }
+}
+
 /** The real thing. The key comes from ANTHROPIC_API_KEY (or an `ant auth login` profile). */
 export class AnthropicModel implements ModelClient {
   constructor(readonly model: string) {}
 
-  async call(req: ModelRequest): Promise<ModelReply> {
+  call(req: ModelRequest): Promise<ModelReply> {
+    return retryOnConnection(() => this.once(req), undefined, (m) => console.log(`  ${req.job}: ${m}`));
+  }
+
+  private async once(req: ModelRequest): Promise<ModelReply> {
     const { default: Anthropic } = await import('@anthropic-ai/sdk');
-    const client = new Anthropic();
+    const client = new Anthropic({ maxRetries: 4 });
     const content: unknown[] = [];
     for (const a of req.attachments ?? []) {
       content.push(
