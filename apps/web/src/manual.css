@@ -1,0 +1,55 @@
+/* The rules helper: a side panel (a sheet from the bottom on narrow screens),
+   and zone outlines by kind while "Click for rules" is on. */
+
+.manual-panel {
+  position: fixed; top: 0.75rem; right: 0.75rem; bottom: 0.75rem; width: min(24rem, calc(100vw - 1.5rem));
+  overflow: auto; z-index: 50; padding: 0.75rem 0.9rem; border-radius: 0.75rem;
+  background: Canvas; color: CanvasText; border: 2px solid #4a8af4; box-shadow: 0 0.5rem 2rem #0005;
+  font-size: 0.95rem; line-height: 1.35;
+}
+@media (max-width: 40rem) {
+  .manual-panel { top: auto; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: auto; max-height: 45vh; }
+  /* Leave room to scroll the game clear of the sheet. */
+  body:has(.manual-panel) main { padding-bottom: 48vh; }
+}
+.manual-head { display: flex; align-items: baseline; gap: 0.5rem; }
+.manual-head strong { font-size: 1.1rem; }
+.manual-by { opacity: 0.7; font-size: 0.85rem; flex: 1; }
+.manual-close { padding: 0.1rem 0.55rem; }
+.manual-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+.manual-search { flex: 1; min-width: 8rem; font: inherit; padding: 0.3rem 0.5rem; }
+.manual-click[aria-pressed='true'], .manual-toggle[aria-pressed='true'] { background: #4a8af4; color: white; border-color: #4a8af4; }
+.manual-tabs button { padding: 0.2rem 0.6rem; font-size: 0.9rem; }
+.manual-focus h3 { margin: 0.6rem 0 0.3rem; font-size: 1.05rem; }
+.manual-focus h4 { margin: 0.6rem 0 0.2rem; font-size: 0.9rem; opacity: 0.8; }
+.manual-focus p { margin: 0.25rem 0; }
+.manual-ref { opacity: 0.85; }
+.manual-none, .manual-tip { opacity: 0.7; font-style: italic; }
+.manual-now { border-left: 4px solid #4a8af4; padding: 0.2rem 0 0.2rem 0.6rem; margin: 0.5rem 0; }
+.manual-why { font-size: 0.9rem; }
+.manual-does { margin: 0.2rem 0; padding-left: 1.1rem; }
+.manual-does li { margin: 0.1rem 0; }
+.manual-rules { list-style: none; padding: 0; margin: 0.2rem 0; }
+.manual-rule-link { background: none; border: 0; padding: 0.15rem 0; text-align: left; color: inherit; text-decoration: underline dotted; cursor: pointer; }
+.manual-chip { padding: 0.05rem 0.5rem; margin: 0 0.25rem 0.25rem 0; border-radius: 1rem; font-size: 0.85rem; cursor: pointer; }
+.manual-chip.rule { border: 1px solid #4a8af4; }
+.manual-chip.zone { border: 1px dashed #2f9e4f; }
+.manual-all { margin-top: 0.8rem; border-top: 1px solid #8884; padding-top: 0.4rem; }
+.manual-all summary { cursor: pointer; }
+
+/* The zone overlay: outlines coloured by kind, each labelled with its name. */
+.view.manual-on [data-zone] { outline: 2px dashed var(--zone-kind, #888); outline-offset: 2px; position: relative; cursor: help; }
+.view.manual-on [data-zone]::before {
+  content: attr(data-zone-name); position: absolute; top: -0.7rem; left: 0.3rem; z-index: 2; font-size: 0.7rem; line-height: 1;
+  padding: 0.1rem 0.3rem; border-radius: 0.3rem; background: var(--zone-kind, #888); color: white; pointer-events: none;
+}
+.view.manual-on [data-zone-shape='stack'] { --zone-kind: #8a4fd0; }
+.view.manual-on [data-zone-shape='set'] { --zone-kind: #2f9e4f; }
+.view.manual-on [data-zone-shape='row'] { --zone-kind: #e07a20; }
+.view.manual-on [data-zone-shape='grid'], .view.manual-on [data-zone-shape='hex'], .view.manual-on [data-zone-shape='graph'] { --zone-kind: #1f9e9e; }
+.view.manual-on [data-zone-shape='track'] { --zone-kind: #d955a0; }
+.view.manual-on [data-zone-shape='slot'] { --zone-kind: #3b6fd8; }
+.view.manual-on [data-comp], .view.manual-on [data-counter] { cursor: help; }
+.view.manual-on .manual-target:focus-visible { outline: 3px solid #4a8af4; }
+.view.manual-on [data-counter] { text-decoration: underline dotted; }
+.view .manual-lit { box-shadow: 0 0 0 3px #4a8af4aa, 0 0 1rem #4a8af488; border-radius: 0.4rem; }

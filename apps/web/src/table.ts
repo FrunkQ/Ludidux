@@ -13,6 +13,7 @@ import { shelfName } from './shelf.js';
 import { forgetCampaign, forgetGame, keepAwake, loadCampaign, loadGame, saveCampaign, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
 import { registerStandardDecks } from './ui/cards.js';
+import { RulesHelper } from './ui/manual.js';
 
 registerStandardDecks(Object.values(packs));
 
@@ -25,6 +26,12 @@ const app = document.getElementById('app')!;
 let host: TableHost | null = null;
 let transports: { destroy(): void }[] = [];
 let netStatus = 'starting';
+// The rules helper: what can I do now, and click anything for its rules.
+const rules = new RulesHelper({
+  pack: () => (host ? (host.session.rt.graph as GamePack) : undefined),
+  names: () => Object.fromEntries((host?.seats() ?? []).filter((s) => s.name).map((s) => [s.seat, s.name!])),
+  onChange: () => render(),
+});
 
 function randomSeed(): string {
   const b = new Uint8Array(16);
@@ -249,9 +256,13 @@ function render() {
     lasting = h('section', { class: 'campaign' }, h('h3', {}, 'Lasting changes this game'), now.length ? h('ol', {}, ...now.map((e) => h('li', {}, describeEntry({ ...e, game: before + (game.over ? 0 : 1) })))) : h('p', {}, 'None yet.'));
   }
 
+  const tableView = host.tableView();
+  const board = renderView(tableView, { names, colours, large: true });
+  rules.attach(board, tableView);
   app.replaceChildren(
-    h('div', { class: 'table-top' }, join, h('section', {}, h('h2', {}, 'Seats'), seatList, h('div', { class: 'controls' }, takeBack, end), lasting)),
-    h('div', { class: 'frame table-frame' }, renderView(host.tableView(), { names, colours, large: true })),
+    h('div', { class: 'table-top' }, join, h('section', {}, h('h2', {}, 'Seats'), seatList, h('div', { class: 'controls' }, rules.button(), takeBack, end), lasting)),
+    h('div', { class: 'frame table-frame' }, board),
+    rules.panel(tableView) ?? '',
   );
 }
 

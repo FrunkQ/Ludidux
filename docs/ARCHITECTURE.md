@@ -106,6 +106,25 @@ block (`packages/core/src/legacy.ts`; Kit words in `@ludidux/kit` `legacy`).
 - Saved edits on a hidden card are part of its face: a phone's sealed copy
   does not carry them (as with the side a hidden card shows).
 
+## Interactive manual (rules helper)
+
+`packages/core/src/manual.ts` reads a pack's rule graph with fixed code, no
+model: for every rule its rulebook reference, the zones it reads, changes or
+lets players choose from, the counters, vars and component props it uses, the
+choices it asks for, its script blocks (with their script notes), and a few
+plain-words lines written from its blocks ("Shuffles the deck", "Asks a player
+to choose one of row 1, row 2, ..."). It also indexes zones (what they are,
+who sees them, what starts there), component types and each component's own
+effect. `whatNow` answers "what can I do now?" from the viewer's own prompts
+(each prompt carries its rule), so a phone never learns more than its view.
+
+`apps/web/src/ui/manual.ts` is the panel on the table, phone and mockup pages:
+a Rules button, "What can I do now?" first, search, and every rule in
+rulebook order. "Click for rules" outlines every zone by kind with its name and
+makes clicks (or Enter) on a zone, component or counter explain it instead of
+playing it. Rendered zones carry `data-zone`, `data-zone-name` and
+`data-zone-shape`; counters carry `data-counter`.
+
 ## Decisions applied (Alex agreed to all nine on 15 Dec 2026)
 
 1. Rules encoded with a TypeScript Kit: manifest, effect vocabulary as data, script blocks as the escape hatch.

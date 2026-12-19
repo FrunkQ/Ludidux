@@ -129,12 +129,15 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
   return el;
 }
 
+/** Zone id and shape on its element, for the rules helper's click-for-rules and zone outlines. */
+const zoneData = (id: string, z: ZoneView): Record<string, string> => ({ 'data-zone': id, 'data-zone-name': z.name, 'data-zone-shape': z.shape });
+
 function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: Map<string, Prompt>, o: RenderOptions): HTMLElement {
   const title = z.owner ? `${z.name} (${seatName(z.owner, o)})` : z.owners ? `${z.name} (${z.owners.map((x) => seatName(x, o)).join(' and ')})` : z.name;
   const body = h('div', { class: `zone-items shape-${z.shape}` });
   if (bundled(packId)?.quietZones?.includes(id)) {
     // Spare pieces and the box: folded away, one tap to look.
-    const fold = h('details', { class: 'zone quiet-zone' }, h('summary', {}, `${title} (${z.count})`));
+    const fold = h('details', { class: 'zone quiet-zone', ...zoneData(id, z) }, h('summary', {}, `${title} (${z.count})`));
     for (const item of z.items ?? []) fold.append(componentEl(item, legal, o));
     return fold;
   }
@@ -142,7 +145,7 @@ function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: M
   if (spec && spec.zone === id && z.items) {
     const art = bundled(packId)!.art;
     const head = h('div', { class: 'zone-head' }, h('span', {}, title), h('span', { class: 'count' }, String(z.count)));
-    return h('section', { class: 'zone lib-board-zone', 'aria-label': title }, head, boardEl(z, spec, art, viewPrompts, o, svgFor, viewerId));
+    return h('section', { class: 'zone lib-board-zone', 'aria-label': title, ...zoneData(id, z) }, head, boardEl(z, spec, art, viewPrompts, o, svgFor, viewerId));
   }
   if (!z.items) body.append(h('span', { class: 'count-only' }, `${z.count} (size only)`));
   else if (z.shape === 'stack' && z.items.length > 1 && z.items.every((i) => 'hidden' in i)) {
@@ -171,7 +174,7 @@ function zoneEl(id: string, z: ZoneView, legal: Map<string, Pick>, legalZones: M
   else for (const item of z.items) body.append(componentEl(item, legal, o));
   const zoneChoice = legalZones.get(id);
   const head = h('div', { class: 'zone-head' }, h('span', {}, title), h('span', { class: 'count' }, String(z.count)));
-  const el = h('section', { class: `zone${zoneChoice ? ' legal' : ''}`, 'aria-label': `${title}, ${z.count} items` }, head, body);
+  const el = h('section', { class: `zone${zoneChoice ? ' legal' : ''}`, 'aria-label': `${title}, ${z.count} items`, ...zoneData(id, z) }, head, body);
   if (zoneChoice) {
     const btn = h('button', answerAttrs(zoneChoice, id, o, 'choice zone-choice'), `choose ${z.name}`);
     btn.onclick = () => o.onChoose?.(zoneChoice, id);
@@ -221,7 +224,7 @@ function handEl(id: string, z: ZoneView, title: string, legal: Map<string, Pick>
   const plus = h('span', { class: 'hand-new', title: 'Drag a card here to set it aside in a bin', 'aria-hidden': 'true' }, '+');
   const head = h('div', { class: 'zone-head' }, h('span', {}, title), sort, plus, h('span', { class: 'count' }, String(z.count)));
   const zoneChoice = legalZones.get(id);
-  const el = h('section', { class: `zone own-hand${zoneChoice ? ' legal' : ''}`, 'aria-label': `${title}, ${z.count} items` }, head, body);
+  const el = h('section', { class: `zone own-hand${zoneChoice ? ' legal' : ''}`, 'aria-label': `${title}, ${z.count} items`, ...zoneData(id, z) }, head, body);
   if (zoneChoice) {
     const btn = h('button', answerAttrs(zoneChoice, id, o, 'choice zone-choice'), `choose ${z.name}`);
     btn.onclick = () => o.onChoose?.(zoneChoice, id);
@@ -304,7 +307,7 @@ export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
       : '';
   const counters = h('div', { class: 'counters' }, ...Object.entries(view.counters).map(([k, v]) => {
     const [name, seat] = k.split('@');
-    return h('span', { class: 'counter' }, `${seat ? `${seatName(seat, o)} ` : ''}${name} ${v}`);
+    return h('span', { class: 'counter', 'data-counter': k }, `${seat ? `${seatName(seat, o)} ` : ''}${name} ${v}`);
   }));
 
   const root = h('div', { class: `view${o.large ? ' large' : ''}`, 'data-viewer': view.viewer, style: o.colours?.[view.viewer] ? `--me:${o.colours[view.viewer]}` : '' });

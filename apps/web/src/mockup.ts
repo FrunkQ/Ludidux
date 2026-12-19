@@ -12,6 +12,7 @@ import { forgetGame, keepAwake, loadGame, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
 import { HandArranger } from './ui/hand.js';
 import { registerStandardDecks } from './ui/cards.js';
+import { RulesHelper } from './ui/manual.js';
 
 registerStandardDecks(Object.values(packs));
 
@@ -24,12 +25,16 @@ let host: TableHost;
 let clients: SeatClient[] = [];
 let scrub: number | null = null; // history index being viewed, or null for live
 let focusSeat = 's1';
+// The rules helper answers for the focused phone (click into a phone to switch).
+const rules = new RulesHelper({ pack: () => (host ? packs[packSel.value] : undefined), names: () => names, onChange: () => render() });
 
 const packSel = h('select', { 'aria-label': 'game' }, ...Object.keys(packs).map((n) => h('option', { value: n }, shelfName(packs[n], n))));
 const seatsSel = h('select');
 const timeline = h('input', { type: 'range', min: '0', max: '0', value: '0', 'aria-label': 'timeline' }) as HTMLInputElement;
 const timeLabel = h('span', { class: 'time' });
 const stage = h('div', { class: 'stage' });
+const rulesSlot = h('div');
+const rulesBtn = h('span');
 
 function fillSeats() {
   const p = packs[packSel.value];
@@ -87,26 +92,38 @@ function render() {
   timeLabel.textContent = scrub === null ? `live, move ${total}` : `viewing move ${scrub} of ${total} (read-only)`;
   const past = scrub === null ? null : viewsAt(scrub);
   const tableView = past ? past.view('table') : host.tableView();
-  const frames = [h('div', { class: 'frame table-frame' }, h('h2', {}, 'Table'), renderView(tableView, { names }))];
+  const tableEl = renderView(tableView, { names });
+  rules.attach(tableEl, tableView);
+  const frames = [h('div', { class: 'frame table-frame' }, h('h2', {}, 'Table'), tableEl)];
+  let focusView = tableView;
   for (const c of clients) {
     const seat = c.seat!;
     const v = past ? past.view(seat) : c.view!;
+    if (seat === focusSeat) focusView = v;
+    const seatEl = renderView(v, {
+      names,
+      onChoose: past ? undefined : (p, choice) => c.answer(p.id, choice),
+      arrange: arrangerFor(seat),
+      others: { open: othersOpen[seat] ?? false, onToggle: (open) => (othersOpen[seat] = open) },
+    });
+    rules.attach(seatEl, v);
     const frame = h(
       'div',
       { class: `frame phone-frame${seat === focusSeat ? ' focused' : ''}`, 'data-seat': seat },
       h('h2', {}, `${names[seat]} (${seat})`),
       c.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, c.lastRejection) : null,
-      renderView(v, {
-        names,
-        onChoose: past ? undefined : (p, choice) => c.answer(p.id, choice),
-        arrange: arrangerFor(seat),
-        others: { open: othersOpen[seat] ?? false, onToggle: (open) => (othersOpen[seat] = open) },
-      }),
+      seatEl,
     );
-    frame.addEventListener('focusin', () => (focusSeat = seat));
+    frame.addEventListener('focusin', () => {
+      if (focusSeat === seat) return;
+      focusSeat = seat;
+      if (rules.open) render();
+    });
     frames.push(frame);
   }
   stage.replaceChildren(...frames);
+  rulesSlot.replaceChildren(rules.panel(focusView) ?? '');
+  rulesBtn.replaceChildren(rules.button());
 }
 
 function randomMove() {
@@ -155,6 +172,7 @@ app.replaceChildren(
       start();
     }),
     btn('Random move', randomMove),
+    rulesBtn,
     btn('Take back', () => {
       if (!host.takeBack()) alertLine('Take-back not allowed: hidden information was revealed or a card was drawn since.');
     }),
@@ -165,6 +183,7 @@ app.replaceChildren(
   ),
   h('div', { class: 'controls' }, timeline, timeLabel),
   stage,
+  rulesSlot,
 );
 
 function alertLine(text: string) {

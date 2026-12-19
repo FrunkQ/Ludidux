@@ -10,3 +10,4 @@ export { Session, type SaveFile } from './session.js';
 export { shapeOf, faceCount, sideCount, turnSteps, portCount, sideProps, sideEdges, sideSpaces } from './component.js';
 export { runLegacy, applyLegacyStart, recordedEntries, usesLegacy, LEGACY_MOVES, type RecordedEntry } from './legacy.js';
 export { newCampaign, campaignStart, addGame, removeEntry, describeEntry, type Campaign, type CampaignEntry, type CampaignGame } from './campaign.js';
+export { buildManual, whatNow, aboutZone, aboutComponent, searchManual, ruleById, nice, zoneNameOf, type Manual, type ManualRule, type ManualZone, type ManualType, type NowItem, type NowAnswer, type ComponentAbout } from './manual.js';

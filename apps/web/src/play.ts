@@ -15,6 +15,7 @@ import { keepAwake } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
 import { registerStandardDecks } from './ui/cards.js';
 import { HandArranger } from './ui/hand.js';
+import { RulesHelper } from './ui/manual.js';
 
 registerStandardDecks(Object.values(packs));
 
@@ -128,6 +129,12 @@ function join(code: string, name: string) {
   const arranger = new HandArranger(sessionStorage, 'ludidux.hand', localStorage);
   arranger.onChange = () => render();
   let showOthers = localStorage.getItem(OTHERS_KEY) === '1';
+  // The rules helper: what can I do now, and tap anything for its rules.
+  const rules = new RulesHelper({
+    pack: () => (client.game ? Object.values(packs).find((p) => p.id === client.game!.pack) : undefined),
+    names: () => client.names,
+    onChange: () => render(),
+  });
 
   // The phone runs the same Core as the table, on its sealed state: a filled-in
   // guess at what it cannot see. A quick look-ahead bot suggests a move.
@@ -191,6 +198,7 @@ function join(code: string, name: string) {
     const hintBtn = v?.prompts.length ? h('button', {}, 'Hint') : null;
     if (hintBtn) hintBtn.onclick = suggest;
     if (hintBtn) head.append(hintBtn);
+    if (v) head.append(rules.button());
     const body = v
       ? renderView(v, {
           names: client.names,
@@ -202,7 +210,8 @@ function join(code: string, name: string) {
           others: { open: showOthers, onToggle: (open) => localStorage.setItem(OTHERS_KEY, (showOthers = open) ? '1' : '0') },
         })
       : h('p', {}, 'Waiting for the table...');
-    app.replaceChildren(head, hintNote ? h('p', { class: 'net', role: 'status' }, hintNote) : '', client.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, client.lastRejection) : '', body);
+    if (v) rules.attach(body, v);
+    app.replaceChildren(head, hintNote ? h('p', { class: 'net', role: 'status' }, hintNote) : '', client.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, client.lastRejection) : '', body, rules.panel(v) ?? '');
     // Buzz when it becomes this player's turn.
     if (v?.prompts.length && !wasMyTurn) navigator.vibrate?.(80);
     wasMyTurn = !!v?.prompts.length;
