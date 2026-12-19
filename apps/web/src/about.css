@@ -1,0 +1,15 @@
+/* About page: a short top section, then credits. Builds on home.css. */
+main.about { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem 3rem; }
+main.about > section { margin-top: 2.5rem; }
+.about-intro p { max-width: 44rem; }
+.support { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+.support a { display: block; padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--panel); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; }
+.support a strong { display: block; color: var(--accent); font-size: 1.05rem; }
+.support a span { color: var(--soft); font-size: 0.92rem; }
+.support-soon { color: var(--soft); }
+.credit-list { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.credit-list > li { padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.credit-list .lic { display: inline-block; margin-left: 0.4rem; padding: 0 0.45rem; border-radius: 0.4rem; background: var(--chip); font-size: 0.85rem; }
+.credit-list .by { color: var(--soft); font-size: 0.92rem; }
+.credit-list details { margin-top: 0.3rem; }
+.credit-list pre { white-space: pre-wrap; font-size: 0.78rem; max-height: 18rem; overflow: auto; padding: 0.6rem; background: var(--chip); border-radius: 0.4rem; }

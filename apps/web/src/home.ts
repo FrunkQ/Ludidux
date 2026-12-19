@@ -296,7 +296,7 @@ function page(): HTMLElement[] {
     'footer',
     { class: 'site-foot' },
     h('p', {}, 'Rule packs hold the rules only: no names, text or art from published games. Traditional games come with our own drawn cards and boards.'),
-    h('p', {}, '© Sublime Technologies Limited'),
+    h('p', {}, h('a', { href: '/about.html' }, 'About and credits'), ' · © Sublime Technologies Limited'),
   );
   return [nav, h('main', { class: 'home' }, hero, why, shelfSection(), how, makers), foot, dialog];
 }
