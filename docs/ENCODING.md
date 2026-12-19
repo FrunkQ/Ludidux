@@ -242,7 +242,13 @@ blocks, `B.read(api).cells` gives the board for the lines and groups helpers.
 13. `repeat(0, body)` does not mean "no times": the Kit turns it into a loop with
    no limit. Leave the block out when a count can be zero (see the column deal in
    `packs/seven-columns`).
-14. A new pack folder is a new npm workspace: run `npm install` and commit
+14. A name bound by a prompt, let or roll lives in the seq it sits in: later
+   blocks of that seq, and blocks inside them, can use it; nothing after that seq
+   can. `when(c, seq(prompt(..., 'x'), ...))` followed by a use of `$x` outside the
+   `when` fails at run time. Put the use inside the seq, or the prompt directly in
+   the outer seq (an `if` passes a bare branch's binding up). The lint reports it
+   as `binding-out-of-scope`.
+15. A new pack folder is a new npm workspace: run `npm install` and commit
    `package-lock.json` with it, or `npm ci` (the deploy build) fails.
 
 15. An expression such as `top(zone('hand', s))` or `hands.findHeld(...)` is worked

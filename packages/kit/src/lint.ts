@@ -123,6 +123,13 @@ export function lintPack(pack: GamePack): LintIssue[] {
   }
 
   for (const g of gets) if (!bound.has(g.name)) err('unbound-name', `"$${g.name}" is used but never bound by a prompt, let, roll or loop`, g.where);
+  // A name bound inside a nested block is gone once that block ends (two packs lost three repair rounds to this).
+  // Card effects run with their caller's bindings, so only names the effect binds itself (and the flow never does) are checked there.
+  const flowNames = new Set<string>();
+  walkBlocks(pack.flow, (b: Block) => { for (const f of STMT_BINDS[b.k] ?? []) if (typeof b[f] === 'string') flowNames.add(b[f] as string); });
+  const lostAll = [...lostBindings(pack.flow).map((l) => ({ ...l, where: `flow${l.where}` })), ...pack.components.flatMap((c) => (c.effect ? lostBindings(c.effect, flowNames).map((l) => ({ ...l, where: `effect ${c.slot}${l.where}` })) : []))];
+  for (const lost of lostAll) if (bound.has(lost.name))
+    err('binding-out-of-scope', `"$${lost.name}" is used here, but it is bound only inside a nested block (${lost.boundAt}) that has ended by then: a name bound by a prompt, let or roll reaches only the later blocks of the seq it sits in, and the blocks inside them. Move this use inside that seq, or bind the name one level up (put the prompt or let directly in the outer seq).`, lost.where);
   for (const b of breaks) if (b.label && !labels.has(b.label)) err('unknown-label', `break "${b.label}" has no loop with that label`, b.where);
   if (endGames === 0) err('no-end', 'the flow has no endGame block: the game can never finish');
   for (const id of ruleIds) if (!usedRules.has(id)) warn('rule-not-encoded', `rule ${id} is listed but no block implements it`);
@@ -214,4 +221,62 @@ export function definePack(pack: GamePack): GamePack {
   const issues = lintPack(pack);
   if (issues.some((i) => i.level === 'error')) throw new PackLintError(issues);
   return pack;
+}
+
+const STMT_KINDS = new Set(['seq', 'loop', 'break', 'phase', 'eachSeat', 'allSeats', 'prompt', 'race', 'if', 'let', 'forEach', 'move', 'moveAll', 'place', 'flip', 'rollFace', 'turn', 'mark', 'gather', 'shuffle', 'reveal', 'peek', 'adjust', 'setCounter', 'setVar', 'setStatus', 'emit', 'roll', 'endGame', 'runEffect', 'script']);
+const STMT_BINDS: Record<string, string[]> = { prompt: ['bind'], race: ['bind', 'winner'], let: ['name'], roll: ['bind'] };
+const FRAME_NAMES: Record<string, string[]> = { forEach: ['as'], eachSeat: ['as'], allSeats: ['as'] };
+
+/**
+ * Uses of a name bound by a prompt, let, roll or race that is not in reach at run time.
+ * A binding lands in the frame holding the binder (the seq it sits in; an if is
+ * transparent) and is gone when that frame ends; expression lambdas (filter, map...)
+ * bind their own names for their body only.
+ */
+export function lostBindings(flow: unknown, inherited: ReadonlySet<string> = new Set()): { name: string; where: string; boundAt: string }[] {
+  const boundAt = new Map<string, string>();
+  walkBlocks(flow, (b: Block, path) => {
+    for (const f of STMT_BINDS[b.k] ?? []) if (typeof b[f] === 'string' && !boundAt.has(b[f] as string)) boundAt.set(b[f] as string, path);
+  });
+  const out: { name: string; where: string; boundAt: string }[] = [];
+  const always = new Set(['self', 'event', 'seat']);
+  const visible = (name: string, scopes: Set<string>[]) => always.has(name) || scopes.some((s) => s.has(name));
+  const expr = (e: unknown, path: string, scopes: Set<string>[]): void => {
+    if (Array.isArray(e)) return e.forEach((x, i) => expr(x, `${path}.${i}`, scopes));
+    if (!e || typeof e !== 'object') return;
+    const o = e as Record<string, unknown>;
+    if (o.k === 'get' && typeof o.name === 'string') {
+      if (!visible(o.name, scopes) && boundAt.has(o.name) && !inherited.has(o.name)) out.push({ name: o.name, where: path, boundAt: boundAt.get(o.name)! });
+      return;
+    }
+    const inner = typeof o.as === 'string' ? [...scopes, new Set([o.as])] : scopes;
+    for (const [k, v] of Object.entries(o)) if (k !== 'k' && k !== 'id' && k !== 'rule' && typeof v === 'object') expr(v, `${path}.${k}`, inner);
+  };
+  // target: the frame a binder directly here binds into.
+  const stmt = (n: unknown, path: string, scopes: Set<string>[], target: Set<string>): void => {
+    if (!n || typeof n !== 'object') return;
+    const o = n as Record<string, unknown>;
+    const k = o.k as string;
+    if (k === 'seq') {
+      const s = new Set<string>();
+      (o.body as unknown[]).forEach((c, i) => stmt(c, `${path}.body.${i}`, [...scopes, s], s));
+      return;
+    }
+    if (k === 'if') {
+      expr(o.c, `${path}.c`, scopes);
+      stmt(o.then, `${path}.then`, scopes, target);
+      if (o.else) stmt(o.else, `${path}.else`, scopes, target);
+      return;
+    }
+    const frame = new Set<string>((FRAME_NAMES[k] ?? []).map((f) => o[f] as string).filter(Boolean));
+    for (const [key, v] of Object.entries(o)) {
+      if (key === 'k' || key === 'id' || key === 'rule' || typeof v !== 'object' || v === null) continue;
+      if (!Array.isArray(v) && STMT_KINDS.has((v as { k?: string }).k ?? '')) stmt(v, `${path}.${key}`, [...scopes, frame], frame);
+      else expr(v, `${path}.${key}`, [...scopes, frame]);
+    }
+    for (const f of STMT_BINDS[k] ?? []) if (typeof o[f] === 'string') target.add(o[f] as string);
+  };
+  const top = new Set<string>();
+  stmt(flow, '', [top], top);
+  return out;
 }

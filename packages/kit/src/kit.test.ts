@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  $, add, brk, cards, definePack, endGame, eq, lintPack, loop, move, prompt, chooseComponent, seats, seq, top, zone,
+  $, add, brk, cards, definePack, endGame, eq, isNull, lintPack, loop, move, not, prompt, chooseComponent, seats, seq, top, when, zone,
   type Comp, type GamePack, type Seat,
 } from './index.js';
 
@@ -68,5 +68,24 @@ describe('Kit types', () => {
     // @ts-expect-error a seat is not a number
     eq(add(1, 2), $<Seat>('seat'));
     expect(true).toBe(true);
+  });
+});
+
+describe('lost bindings', () => {
+  const pick = prompt($<Seat>('seat'), chooseComponent(cards(zone('deck'))), 'c', { ifNone: 'skip' });
+  const use = move($<Comp>('c'), zone('hand', $<Seat>('seat')));
+  it('a name bound inside a nested seq and used after it is an error that says where', () => {
+    const p = base(seq(when(eq(1, 1), seq(pick)), use, endGame(seats())));
+    const lost = lintPack(p).find((i) => i.code === 'binding-out-of-scope');
+    expect(lost?.level).toBe('error');
+    expect(lost?.message).toMatch(/bound only inside a nested block/);
+  });
+  it('a bare prompt in an if branch binds into the seq around it, and uses inside the seq are fine', () => {
+    expect(codes(base(seq(when(eq(1, 1), pick), use, endGame(seats()))))).not.toContain('binding-out-of-scope');
+    expect(codes(base(seq(seq(pick, when(not(isNull($('c'))), use)), endGame(seats()))))).not.toContain('binding-out-of-scope');
+  });
+  it('in a card effect, names the effect binds itself are checked', () => {
+    const p = base(seq(endGame(seats())), { components: [{ slot: 'card-1', type: 'card', count: 3, zone: 'deck', props: { value: 1 }, effect: seq(when(eq(1, 1), seq(pick)), use) }] });
+    expect(codes(p)).toContain('binding-out-of-scope');
   });
 });
