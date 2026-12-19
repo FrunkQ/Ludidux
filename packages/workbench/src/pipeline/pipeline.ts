@@ -74,6 +74,14 @@ Rule packs hold raw rules only: neutral ids (slots such as card-7 or a-c3), inte
 Below is the reference material: first the helper menu (choose helpers from it before reading any code), then the encoding guide, the Kit's source and example packs with their tests. Follow their patterns exactly.
 Prefer a helper. If you write a script block, give it a note in scriptNotes saying which rule it serves, whether it is game logic or component handling, the closest helper and why it did not fit. "none" (no helper fits) and "unknown" (I don't know which helper fits) are always acceptable answers; never invent a helper.`;
 
+/** Output room for a whole pack.ts (the model maximum). A large game once ran out at 96000, mostly thinking. */
+export const CODE_MAX = 128000;
+/** Calls that write the whole pack (encode, repair) think one effort step lower than the run, so thinking leaves room for the file. */
+export function codeEffort(e: ModelRequest['effort'] = 'medium'): NonNullable<ModelRequest['effort']> {
+  const steps = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+  return steps[Math.max(0, steps.indexOf(e) - 1)];
+}
+
 export function sh(cmd: string, args: string[], cwd: string, timeoutMs: number): Promise<{ code: number; out: string }> {
   return new Promise((res) => {
     execFile(cmd, args, { cwd, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
@@ -143,7 +151,7 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     pack: { id: o.gold ? `${o.gold.pack.id}.candidate` : 'candidate', version: '0.0.0', hash: '' },
     game: o.gold?.name,
     tier: o.tier,
-    config: { model: o.model.model, effort: o.effort ?? 'medium', context: o.context.id, repairRounds: o.repairRounds ?? 4, unaided: !!o.unaided, settle: !!o.settle, sources: o.rulebook.map((a) => ({ name: a.name, role: a.role ?? 'rulebook' })) },
+    config: { model: o.model.model, effort: o.effort ?? 'medium', codeEffort: codeEffort(o.effort), context: o.context.id, repairRounds: o.repairRounds ?? 4, unaided: !!o.unaided, settle: !!o.settle, sources: o.rulebook.map((a) => ({ name: a.name, role: a.role ?? 'rulebook' })) },
     stages,
     findings: [],
     ambiguities: [],
@@ -153,8 +161,8 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
   const sourcesNote = !extra.length ? '' : `\n\nSources attached besides the rulebook: ${extra.map((a) => `${a.name} (${a.role})`).join(', ')}. The pack follows the rules this table plays by, not only the printed rulebook. Where a FAQ or errata (official or fan-compiled; the person knows its provenance) answers a question or differs from the rulebook, follow it and give it as the ref (for example "FAQ: Ambassador"). House rules from the person override everything else (ref "House: ..."). Note each such point in the ambiguity list with the source that settled it. A card list gives card values and copy counts.`;
   let total = 0;
 
-  const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0, webSearch?: ModelRequest['webSearch']): Promise<{ text: string; job: JobRecord; sources: string[]; searches: number }> => {
-    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${o.context.text}`, prompt, attachments: o.rulebook, maxTokens, effort: o.effort, webSearch };
+  const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0, webSearch?: ModelRequest['webSearch'], effort = o.effort): Promise<{ text: string; job: JobRecord; sources: string[]; searches: number }> => {
+    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${o.context.text}`, prompt, attachments: o.rulebook, maxTokens, effort, webSearch };
     o.ledger.check(o.model.model, req);
     const reply = await o.model.call(req);
     const e = o.ledger.record(o.runId, req, reply);
@@ -286,7 +294,7 @@ ${tests}
 Spec:
 ${spec}
 ${rulings}Approved component sheet: ${JSON.stringify(sheet)}
-Return the file in one block that starts with \`\`\`ts pack.ts`, 96000);
+Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, undefined, codeEffort(o.effort));
     s5.jobs.push(r5.job);
     let packTs = namedBlocks(r5.text)['pack.ts'] ?? fenced(r5.text, 'ts')[0] ?? '';
     writeFileSync(join(cand, 'pack.ts'), packTs);
@@ -365,7 +373,7 @@ ${packTs}
 Spec:
 ${spec}
 ${rulings}
-Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, 96000, round + 1);
+Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, CODE_MAX, round + 1, undefined, codeEffort(o.effort));
           s6.jobs.push(rh.job);
           const nb = namedBlocks(rh.text);
           if (nb['pack.ts']) {
@@ -400,7 +408,7 @@ ${tests}
 Spec:
 ${spec}
 ${rulings}
-Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts pack.ts . Only if a test itself contradicts the spec, also return the whole corrected test file in a block starting \`\`\`ts rules.test.ts and say in one line why.`, 96000, round + 1);
+Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts pack.ts . Only if a test itself contradicts the spec, also return the whole corrected test file in a block starting \`\`\`ts rules.test.ts and say in one line why.`, CODE_MAX, round + 1, undefined, codeEffort(o.effort));
       s6.jobs.push(rr.job);
       const nb = namedBlocks(rr.text);
       if (nb['pack.ts']) packTs = nb['pack.ts'];

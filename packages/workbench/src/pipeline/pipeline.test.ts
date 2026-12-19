@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { packs } from '../../../../packs/registry.js';
 import { costOf, FakeModel, isConnectionError, Ledger, namedBlocks, retryOnConnection, type ModelRequest } from './model.js';
-import { componentMatch, componentSheet, sh } from './pipeline.js';
+import { CODE_MAX, codeEffort, componentMatch, componentSheet, sh } from './pipeline.js';
 
 const req = (maxTokens: number): ModelRequest => ({ job: 'x', system: 's', prompt: 'p', maxTokens });
 
@@ -57,5 +57,15 @@ describe('model calls', () => {
     await expect(retryOnConnection(bad, [1, 1])).rejects.toThrow('400');
     expect(m).toBe(1);
     expect(isConnectionError(Object.assign(new Error('x'), { cause: { code: 'ENOTFOUND' } }))).toBe(true);
+  });
+});
+
+describe('code-writing calls', () => {
+  it('get the model maximum output and think one effort step lower', () => {
+    expect(CODE_MAX).toBe(128000);
+    expect(codeEffort('medium')).toBe('low');
+    expect(codeEffort('high')).toBe('medium');
+    expect(codeEffort('low')).toBe('low');
+    expect(codeEffort(undefined)).toBe('low');
   });
 });
