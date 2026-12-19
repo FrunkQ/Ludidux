@@ -11,7 +11,7 @@
 // --judge runs the double check on our own packs' component-handling blocks (with --packs; Jev needs
 // OPENROUTER_API_KEY, its cost goes in runs/ledger.jsonl).
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ScriptNote } from '@ludidux/core';
@@ -117,7 +117,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const audited = auditScripts(pack, { games: 5 });
       const scripts = judge ? await (await import('./pipeline/helper-check.js')).doubleCheck(audited, judge) : audited;
       sources.push({ source: `pack:${name}`, game: name, tier: 'hand', scripts });
-      if (judge) for (const c of scripts as CheckedScript[]) if (c.verdict) console.log(`${name} ${c.name}: ${c.verdict.answer}${c.verdict.helper ? ` ${c.verdict.helper}` : ''}${c.verdict.confidence !== undefined ? ` (p ${c.verdict.confidence.toFixed(2)})` : ''}; note says closest ${c.note?.closest ?? '-'}; $${c.verdict.usd.toFixed(5)}`);
+      if (judge) for (const c of scripts as CheckedScript[]) if (c.verdict) console.log(`${name} ${c.name}: ${c.verdict.how?.startsWith('judge failed') ? `JUDGE FAILED (${c.verdict.how})` : c.verdict.answer}${c.verdict.helper ? ` ${c.verdict.helper}` : ''}${c.verdict.confidence !== undefined ? ` (p ${c.verdict.confidence.toFixed(2)})` : ''}; note says closest ${c.note?.closest ?? '-'}; $${c.verdict.usd.toFixed(5)}`);
     }
   }
   const runsDir = resolve(root, opt('runs', 'runs')!);
@@ -130,5 +130,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const report = gapReport(sources);
   console.log(gapText(report));
   const out = opt('json');
-  if (out) writeFileSync(resolve(out), JSON.stringify(report, null, 1));
+  if (out) {
+    mkdirSync(dirname(resolve(out)), { recursive: true });
+    writeFileSync(resolve(out), JSON.stringify(report, null, 1));
+  }
+  // A judge that failed is counted as "I don't know"; say so loudly rather than let it pass as an answer.
+  const failed = sources.flatMap((x) => x.scripts as CheckedScript[]).filter((c) => c.verdict?.how?.startsWith('judge failed'));
+  if (failed.length) {
+    console.error(`\n${failed.length} double-check calls FAILED (counted as "I don't know"). First: ${failed[0].verdict!.how}`);
+    process.exitCode = 1;
+  }
 }
