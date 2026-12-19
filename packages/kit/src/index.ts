@@ -8,6 +8,8 @@ export * as playingcards from './modules/playingcards.js';
 export { rummy } from './modules/rummy.js';
 export { tricks } from './modules/tricks.js';
 export * as board from './modules/board/index.js';
+// Legacy: the permanent log kept between games, laid over every later game.
+export * as legacy from './modules/legacy.js';
 // Card and deck helpers: several small ones a builder picks and combines. They
 // check what a component can do, never its type, so tiles, boards and dice in a
 // stack, hand or bag work the same.

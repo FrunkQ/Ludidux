@@ -2,7 +2,7 @@
 // browser killing the tab resumes exactly where it was. Plus a wake lock so the
 // table screen does not sleep mid-game.
 
-import type { SaveFile } from '@ludidux/core';
+import type { Campaign, SaveFile } from '@ludidux/core';
 
 const DB = 'ludidux';
 const STORE = 'saves';
@@ -53,4 +53,21 @@ export function keepAwake(): void {
   };
   take();
   document.addEventListener('visibilitychange', take);
+}
+
+// Campaigns of legacy games: the permanent log, kept in a place of its own
+// (one per pack, outside any one game's save) so it is there next time.
+const campaignKey = (packId: string) => `ludidux.campaign.${packId}`;
+
+export function loadCampaign(packId: string): Campaign | null {
+  const raw = localStorage.getItem(campaignKey(packId));
+  return raw ? (JSON.parse(raw) as Campaign) : null;
+}
+
+export function saveCampaign(c: Campaign): void {
+  localStorage.setItem(campaignKey(c.pack), JSON.stringify(c));
+}
+
+export function forgetCampaign(packId: string): void {
+  localStorage.removeItem(campaignKey(packId));
 }

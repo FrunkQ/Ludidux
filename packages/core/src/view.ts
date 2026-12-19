@@ -23,6 +23,8 @@ export interface CompView {
   turn?: number;
   /** Tokens on it, by kind. */
   marks?: Record<string, number>;
+  /** Saved legacy changes to its props (stickers), already included in props. */
+  edits?: Record<string, number | string>;
 }
 /** A component the viewer cannot see: only its type and how it lies, never its id or attributes. */
 export interface HiddenView {
@@ -108,6 +110,7 @@ export function view(rt: Runtime, s: GameState, viewer: Viewer, opts: { logFrom?
         if (c.side) cv.side = c.side;
         if (c.turn) cv.turn = c.turn;
         if (c.marks) cv.marks = { ...c.marks };
+        if (c.edits) cv.edits = { ...c.edits };
         return cv;
       });
     }
