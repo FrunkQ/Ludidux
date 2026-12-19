@@ -39,6 +39,15 @@ describe('fidelity', () => {
     const f = fidelityFindings(r);
     expect(f[0].band).toBe('break');
   });
+  it('meaning mode: still agrees with itself, and still finds a wrong card value', () => {
+    expect(fidelity(eightRanks, eightRanks, { seats: 3, games: 10, meaning: true }).agreed).toBe(10);
+    const wrong = mutate(hundredFour, (g) => {
+      g.components.find((x) => x.slot === 'card-55')!.props!.heads = 5;
+    });
+    const r = fidelity(hundredFour, wrong, { seats: 4, games: 6, meaning: true });
+    expect(r.divergences.length).toBeGreaterThan(0);
+    expect(r.divergences[0].what).toMatch(/^counters\.penalty@s\d$/);
+  });
   it('finds a wrong card count at setup', () => {
     const wrong = mutate(eightRanks, (g) => {
       g.components.find((x) => x.slot === 'rank-1')!.count = 4;

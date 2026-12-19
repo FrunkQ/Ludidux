@@ -8,7 +8,7 @@
 // difference is reported with a replay, and the check stops there.
 
 import { canonical, type Json } from '@ludidux/graph';
-import { Runtime, applyAnswer, newGame, run, type GamePack, type GameState, type Prompt } from '@ludidux/core';
+import { Runtime, applyAnswer, newGame, reopenPrompts, run, type GamePack, type GameState, type Prompt } from '@ludidux/core';
 import { makeBot, type BotKind } from '@ludidux/referee';
 import type { Finding } from './formats.js';
 import { hashOf } from '@ludidux/graph';
@@ -25,6 +25,69 @@ export interface FidelityOptions {
   /** Gold counters that are bookkeeping, not play (left out of the comparison). From the answer key. */
   ignoreCounters?: string[];
   maxAnswers?: number;
+  /**
+   * Compare game meaning, not layout (for games where packs may differ only in names and order):
+   * after setup the candidate's components are laid out as the gold's (by slot, in zones both have),
+   * so a different deal order does not count; an answer with no option of the same name is matched to
+   * the candidate option whose result matches the gold's; and the options on offer are not compared.
+   */
+  meaning?: boolean;
+}
+
+/** Meaning mode: leave out what is only layout (the options on offer; zones named after a component's id, such as agents on a space, whose count still shows in the pools). */
+function meaningOf(o: Record<string, Json>, s: GameState, meaning: boolean): Record<string, Json> {
+  if (!meaning) return o;
+  delete o.asking;
+  const zones = o.zones as Record<string, Json>;
+  for (const k of Object.keys(zones)) if (s.components[k.split('@')[1]]) delete zones[k];
+  return o;
+}
+
+/** Lay the candidate's components out as the gold's, by slot, in every gold zone the candidate also has. */
+function align(sg: GameState, sc: GameState, names: Record<string, string>): void {
+  const back = Object.fromEntries(Object.entries(names).map(([c, g]) => [g, c]));
+  const cid = (goldZone: string) => {
+    const [base, seat] = goldZone.split('@');
+    const b = back[base] ?? base;
+    return seat ? `${b}@${seat}` : b;
+  };
+  const free = new Map<string, string[]>();
+  for (const c of Object.values(sc.components)) free.set(c.slot, [...(free.get(c.slot) ?? []), c.id]);
+  const plan = new Map<string, string[]>();
+  for (const z of Object.values(sg.zones)) {
+    const target = cid(z.id);
+    if (!sc.zones[target]) continue;
+    const ids: string[] = [];
+    for (const id of z.items) {
+      // Keep the same component when it is the same card (identical packs, or ids that line up), else any free copy.
+      const list = free.get(sg.components[id].slot);
+      const own = list?.indexOf(id) ?? -1;
+      const pick = own >= 0 ? list!.splice(own, 1)[0] : list?.shift();
+      if (pick) ids.push(pick);
+    }
+    plan.set(target, ids);
+  }
+  const chosen = new Set([...plan.values()].flat());
+  for (const z of Object.values(sc.zones)) {
+    const keep = z.items.filter((id) => !chosen.has(id));
+    z.items = plan.has(z.id) ? [...plan.get(z.id)!, ...keep] : keep;
+    for (const id of z.items) sc.where[id] = z.id;
+  }
+}
+
+/** The candidate option whose result looks like the gold's result (meaning mode), or null. */
+function byEffect(rtC: Runtime, sc: GameState, seat: string, goldAfter: Record<string, Json>, see: (s: GameState) => Record<string, Json>): { p: Prompt; o: Json } | null {
+  const opts = sc.prompts.filter((p) => p.seat === seat).flatMap((p) => p.options.map((o) => ({ p, o }))).slice(0, 60);
+  for (const x of opts) {
+    const trial = structuredClone(sc);
+    try {
+      applyAnswer(rtC, trial, { seat, prompt: x.p.id, choice: x.o });
+    } catch {
+      continue;
+    }
+    if (!firstDiff(goldAfter, see(trial))) return x;
+  }
+  return null;
 }
 
 export interface Divergence {
@@ -103,6 +166,9 @@ function firstDiff(a: Json, b: Json, path = ''): { what: string; gold: Json; can
 export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOptions): FidelityReport {
   const rtG = new Runtime(gold, { draws: 'content' });
   const rtC = new Runtime(candidate, { draws: 'content' });
+  // Trial answers (meaning mode) run on their own runtimes, so a trial that fails part-way cannot disturb the real games.
+  const rtGT = new Runtime(gold, { draws: 'content' });
+  const rtCT = new Runtime(candidate, { draws: 'content' });
   const names = opts.names ?? {};
   const unorderedG = new Set(opts.unordered ?? []);
   const candCounters = new Set((rtC.graph.counters ?? []).map((c) => names[c.name] ?? c.name));
@@ -123,20 +189,33 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
     const sc = newGame(rtC, seed, opts.seats);
     const replay: Json[] = [];
     let diverged: Divergence | null = null;
+    const meaning = !!opts.meaning;
+    const seeG = (s: GameState) => meaningOf(observe(rtG, s, {}, unorderedG, shared), s, meaning);
+    const seeC = (s: GameState) => meaningOf(observe(rtC, s, names, unorderedG, shared), s, meaning);
     const compare = () => {
       report.positions++;
-      const d = firstDiff(observe(rtG, sg, {}, unorderedG, shared), observe(rtC, sc, names, unorderedG, shared));
+      const d = firstDiff(seeG(sg), seeC(sc));
       if (d) diverged = { seed, at: replay.length, ...d, replay: [...replay] };
     };
     try {
       run(rtG, sg);
       run(rtC, sc);
+      if (meaning) {
+        align(sg, sc, names);
+        reopenPrompts(rtC, sc);
+      }
       compare();
       const bots = Object.fromEntries(sg.seats.map((x) => [x, makeBot(opts.bots ?? 'random', `${seed}:${x}`)]));
       while (!diverged && !sg.result && replay.length < (opts.maxAnswers ?? 3000)) {
         const seat = sg.prompts[0].seat;
         const a = bots[seat].choose(rtG, sg, seat);
         const key = optionKey(sg, a.choice);
+        // Meaning mode: the candidate may still be asking a question the gold does not ask; answer it the way that changes nothing.
+        if (meaning) for (let extra = 0; extra < 3 && !sc.prompts.some((p) => p.seat === seat) && sc.prompts.length; extra++) {
+          const next = byEffect(rtCT, sc, sc.prompts[0].seat, seeG(sg), seeC);
+          if (!next) break;
+          applyAnswer(rtC, sc, { seat: next.p.seat, prompt: next.p.id, choice: next.o });
+        }
         // Copies of the same card share a key: take the same copy by order (k-th of that key).
         const nth = sg.prompts
           .filter((p: Prompt) => p.seat === seat)
@@ -146,13 +225,38 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
         const matches = sc.prompts
           .filter((p: Prompt) => p.seat === seat)
           .flatMap((p) => p.options.filter((o) => optionKey(sc, o) === key).map((o) => ({ p, o })));
-        const match = matches[Math.max(0, nth)] ?? matches[0];
+        let match: { p: Prompt; o: Json } | undefined = matches[Math.max(0, nth)] ?? matches[0];
+        if (meaning) {
+          // A slot of the same name may still mean something else in the candidate (opaque codes guessed differently):
+          // keep it only if its result matches the gold's, else take the option that does.
+          const after = structuredClone(sg);
+          applyAnswer(rtGT, after, a);
+          const want = seeG(after);
+          let same = false;
+          if (match) {
+            const trial = structuredClone(sc);
+            try {
+              applyAnswer(rtCT, trial, { seat, prompt: match.p.id, choice: match.o });
+              same = !firstDiff(want, seeC(trial));
+            } catch {
+              same = false;
+            }
+          }
+          if (!same) match = byEffect(rtCT, sc, seat, want, seeC) ?? match;
+        }
         if (!match) {
           diverged = { seed, at: replay.length, what: `answer for ${seat}`, gold: key, candidate: asking(sc)[seat] ?? [], replay: [...replay] };
           break;
         }
         applyAnswer(rtG, sg, a);
         applyAnswer(rtC, sc, { seat, prompt: match.p.id, choice: match.o });
+        // Meaning mode: the candidate may ask an extra question the gold does not (a pass when nothing can be done).
+        const extraAsked = () => sc.prompts.some((p) => !sg.prompts.some((q) => q.seat === p.seat));
+        if (meaning) for (let extra = 0; extra < 3 && extraAsked() && firstDiff(seeG(sg), seeC(sc)) && sc.prompts.length; extra++) {
+          const next = byEffect(rtCT, sc, sc.prompts[0].seat, seeG(sg), seeC);
+          if (!next) break;
+          applyAnswer(rtC, sc, { seat: next.p.seat, prompt: next.p.id, choice: next.o });
+        }
         replay.push(a.choice);
         compare();
       }
