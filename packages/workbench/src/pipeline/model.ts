@@ -12,7 +12,12 @@ export interface Attachment {
   data: string; // base64 for pdf, plain text for text
   /** Pages, for a PDF (the API counts PDFs by page, not by file size). */
   pages?: number;
+  /** What the source is (default rulebook). FAQ, errata and house rules override the rulebook where they differ. */
+  role?: SourceRole;
 }
+
+export type SourceRole = 'rulebook' | 'faq' | 'errata' | 'cards' | 'house';
+export const SOURCE_LABEL: Record<SourceRole, string> = { rulebook: 'Rulebook', faq: 'FAQ', errata: 'Errata', cards: 'Card list', house: 'House rules' };
 
 /** Rough input tokens for an attachment: about 2,500 a PDF page (text plus page image), 1 per 3.5 characters of text. */
 export const attachmentTokens = (a: Attachment) => (a.kind === 'pdf' ? (a.pages ?? 30) * 2500 : a.data.length / 3.5);
@@ -155,13 +160,17 @@ export class AnthropicModel implements ModelClient {
     const { default: Anthropic } = await import('@anthropic-ai/sdk');
     const client = new Anthropic({ maxRetries: 4 });
     const content: unknown[] = [];
-    for (const a of req.attachments ?? []) {
+    // One cache breakpoint after the last attachment caches them all (the API allows only 4 per request).
+    const atts = req.attachments ?? [];
+    atts.forEach((a, i) => {
+      const title = `${SOURCE_LABEL[a.role ?? 'rulebook']}: ${a.name}`;
+      const cache = i === atts.length - 1 ? { cache_control: { type: 'ephemeral' } } : {};
       content.push(
         a.kind === 'pdf'
-          ? { type: 'document', title: a.name, source: { type: 'base64', media_type: 'application/pdf', data: a.data }, cache_control: { type: 'ephemeral' } }
-          : { type: 'document', title: a.name, source: { type: 'text', media_type: 'text/plain', data: a.data }, cache_control: { type: 'ephemeral' } },
+          ? { type: 'document', title, source: { type: 'base64', media_type: 'application/pdf', data: a.data }, ...cache }
+          : { type: 'document', title, source: { type: 'text', media_type: 'text/plain', data: a.data }, ...cache },
       );
-    }
+    });
     content.push({ type: 'text', text: req.prompt });
     const t0 = Date.now();
     const tools = req.webSearch
