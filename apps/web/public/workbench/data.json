@@ -6908,7 +6908,9 @@
        "outputs": [],
        "tokens": {
         "in": 67526,
-        "out": 1562
+        "out": 1562,
+        "cacheRead": 0,
+        "cacheWrite": 67369
        },
        "costUsd": 0.009217825,
        "ms": 12489,
@@ -6943,7 +6945,9 @@
        "outputs": [],
        "tokens": {
         "in": 69088,
-        "out": 4110
+        "out": 4110,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.00290059,
        "ms": 19141,
@@ -6983,7 +6987,9 @@
        "outputs": [],
        "tokens": {
         "in": 68175,
-        "out": 11422
+        "out": 11422,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.00646529,
        "ms": 53933,
@@ -7009,7 +7015,9 @@
        "outputs": [],
        "tokens": {
         "in": 70555,
-        "out": 52284
+        "out": 52284,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.027134290000000002,
        "ms": 207122,
@@ -7035,7 +7043,9 @@
        "outputs": [],
        "tokens": {
         "in": 79109,
-        "out": 49220
+        "out": 49220,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.02645769,
        "ms": 205857,
@@ -7111,7 +7121,9 @@
        "outputs": [],
        "tokens": {
         "in": 85083,
-        "out": 5585
+        "out": 5585,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.00523759,
        "ms": 22959,
@@ -7130,7 +7142,9 @@
        "outputs": [],
        "tokens": {
         "in": 86086,
-        "out": 29129
+        "out": 29129,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.01710989,
        "ms": 107055,
@@ -7434,7 +7448,9 @@
        "outputs": [],
        "tokens": {
         "in": 69527,
-        "out": 3268
+        "out": 3268,
+        "cacheRead": 0,
+        "cacheWrite": 69370
        },
        "costUsd": 0.01032095,
        "ms": 18188,
@@ -7468,7 +7484,9 @@
        "outputs": [],
        "tokens": {
         "in": 71540,
-        "out": 7056
+        "out": 7056,
+        "cacheRead": 69370,
+        "cacheWrite": 0
        },
        "costUsd": 0.004438699999999999,
        "ms": 34328,
@@ -7517,7 +7535,9 @@
        "outputs": [],
        "tokens": {
         "in": 70176,
-        "out": 16842
+        "out": 16842,
+        "cacheRead": 69370,
+        "cacheWrite": 0
        },
        "costUsd": 0.0091953,
        "ms": 78299,
@@ -7535,7 +7555,9 @@
        "outputs": [],
        "tokens": {
         "in": 595241,
-        "out": 10407
+        "out": 10407,
+        "cacheRead": 500140,
+        "cacheWrite": 92780
        },
        "costUsd": 0.1020345,
        "ms": 54317,
@@ -7560,7 +7582,9 @@
        "outputs": [],
        "tokens": {
         "in": 72692,
-        "out": 24000
+        "out": 24000,
+        "cacheRead": 69370,
+        "cacheWrite": 0
        },
        "costUsd": 0.0130259,
        "ms": 112360,
@@ -7585,7 +7609,9 @@
        "outputs": [],
        "tokens": {
         "in": 72666,
-        "out": 48000
+        "out": 48000,
+        "cacheRead": 69370,
+        "cacheWrite": 0
        },
        "costUsd": 0.0250233,
        "ms": 214368,
@@ -7686,7 +7712,9 @@
        "outputs": [],
        "tokens": {
         "in": 72533,
-        "out": 48000
+        "out": 48000,
+        "cacheRead": 69370,
+        "cacheWrite": 0
        },
        "costUsd": 0.02501,
        "ms": 210052,
@@ -7704,7 +7732,9 @@
        "outputs": [],
        "tokens": {
         "in": 72533,
-        "out": 48000
+        "out": 48000,
+        "cacheRead": 69370,
+        "cacheWrite": 0
        },
        "costUsd": 0.02501,
        "ms": 206135,
@@ -7722,7 +7752,9 @@
        "outputs": [],
        "tokens": {
         "in": 72533,
-        "out": 48000
+        "out": 48000,
+        "cacheRead": 69370,
+        "cacheWrite": 0
        },
        "costUsd": 0.02501,
        "ms": 211133,
@@ -7740,7 +7772,9 @@
        "outputs": [],
        "tokens": {
         "in": 72533,
-        "out": 48000
+        "out": 48000,
+        "cacheRead": 69370,
+        "cacheWrite": 0
        },
        "costUsd": 0.02501,
        "ms": 204215,
@@ -8026,7 +8060,9 @@
        "outputs": [],
        "tokens": {
         "in": 67526,
-        "out": 2828
+        "out": 2828,
+        "cacheRead": 0,
+        "cacheWrite": 67369
        },
        "costUsd": 0.394033,
        "ms": 33104,
@@ -8061,7 +8097,9 @@
        "outputs": [],
        "tokens": {
         "in": 69320,
-        "out": 1637
+        "out": 1637,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.06749160000000001,
        "ms": 18058,
@@ -8101,7 +8139,9 @@
        "outputs": [],
        "tokens": {
         "in": 68175,
-        "out": 7066
+        "out": 7066,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.1714916,
        "ms": 67003,
@@ -8127,7 +8167,9 @@
        "outputs": [],
        "tokens": {
         "in": 70414,
-        "out": 16984
+        "out": 16984,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.37880759999999997,
        "ms": 139414,
@@ -8153,7 +8195,9 @@
        "outputs": [],
        "tokens": {
         "in": 79258,
-        "out": 11537
+        "out": 11537,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.3052436,
        "ms": 104140,
@@ -8557,7 +8601,9 @@
        "outputs": [],
        "tokens": {
         "in": 67738,
-        "out": 3044
+        "out": 3044,
+        "cacheRead": 0,
+        "cacheWrite": 67581
        },
        "costUsd": 0.399413,
        "ms": 35785,
@@ -8592,7 +8638,9 @@
        "outputs": [],
        "tokens": {
         "in": 69656,
-        "out": 1873
+        "out": 1873,
+        "cacheRead": 67581,
+        "cacheWrite": 0
        },
        "costUsd": 0.0727924,
        "ms": 18855,
@@ -8632,7 +8680,9 @@
        "outputs": [],
        "tokens": {
         "in": 68387,
-        "out": 8370
+        "out": 8370,
+        "cacheRead": 67581,
+        "cacheWrite": 0
        },
        "costUsd": 0.19765639999999998,
        "ms": 74710,
@@ -8658,7 +8708,9 @@
        "outputs": [],
        "tokens": {
         "in": 70816,
-        "out": 17757
+        "out": 17757,
+        "cacheRead": 67581,
+        "cacheWrite": 0
        },
        "costUsd": 0.39511240000000003,
        "ms": 143829,
@@ -8684,7 +8736,9 @@
        "outputs": [],
        "tokens": {
         "in": 80487,
-        "out": 11660
+        "out": 11660,
+        "cacheRead": 67581,
+        "cacheWrite": 0
        },
        "costUsd": 0.31185640000000003,
        "ms": 105524,
@@ -8741,7 +8795,9 @@
        "outputs": [],
        "tokens": {
         "in": 84933,
-        "out": 14540
+        "out": 14540,
+        "cacheRead": 67581,
+        "cacheWrite": 0
        },
        "costUsd": 0.38724040000000004,
        "ms": 99866,
@@ -9207,7 +9263,9 @@
        "outputs": [],
        "tokens": {
         "in": 67526,
-        "out": 1343
+        "out": 1343,
+        "cacheRead": 0,
+        "cacheWrite": 67369
        },
        "costUsd": 0.1821665,
        "ms": 14091,
@@ -9242,7 +9300,9 @@
        "outputs": [],
        "tokens": {
         "in": 68843,
-        "out": 905
+        "out": 905,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.025471800000000003,
        "ms": 8369,
@@ -9282,7 +9342,9 @@
        "outputs": [],
        "tokens": {
         "in": 68175,
-        "out": 3091
+        "out": 3091,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.0459958,
        "ms": 21464,
@@ -9308,7 +9370,9 @@
        "outputs": [],
        "tokens": {
         "in": 69872,
-        "out": 8043
+        "out": 8043,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.0989098,
        "ms": 52300,
@@ -9334,7 +9398,9 @@
        "outputs": [],
        "tokens": {
         "in": 75229,
-        "out": 13202
+        "out": 13202,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.1612138,
        "ms": 97367,
@@ -9396,7 +9462,9 @@
        "outputs": [],
        "tokens": {
         "in": 82788,
-        "out": 13505
+        "out": 13505,
+        "cacheRead": 67369,
+        "cacheWrite": 0
        },
        "costUsd": 0.1793618,
        "ms": 78879,
@@ -9700,7 +9768,9 @@
        "outputs": [],
        "tokens": {
         "in": 50555,
-        "out": 620
+        "out": 620,
+        "cacheRead": 0,
+        "cacheWrite": 50398
        },
        "costUsd": 0.00662545,
        "ms": 3356,
@@ -9735,7 +9805,9 @@
        "outputs": [],
        "tokens": {
         "in": 51200,
-        "out": 4482
+        "out": 4482,
+        "cacheRead": 50398,
+        "cacheWrite": 0
        },
        "costUsd": 0.0028251800000000005,
        "ms": 15558,
@@ -9775,7 +9847,9 @@
        "outputs": [],
        "tokens": {
         "in": 53256,
-        "out": 8999
+        "out": 8999,
+        "cacheRead": 50398,
+        "cacheWrite": 0
        },
        "costUsd": 0.0052892799999999995,
        "ms": 39406,
@@ -9801,7 +9875,9 @@
        "outputs": [],
        "tokens": {
         "in": 55084,
-        "out": 55947
+        "out": 55947,
+        "cacheRead": 50398,
+        "cacheWrite": 0
        },
        "costUsd": 0.028946080000000003,
        "ms": 237063,
@@ -9836,7 +9912,9 @@
        "outputs": [],
        "tokens": {
         "in": 61915,
-        "out": 96000
+        "out": 96000,
+        "cacheRead": 50398,
+        "cacheWrite": 0
        },
        "costUsd": 0.04965568,
        "ms": 403743,
@@ -10092,7 +10170,9 @@
        "outputs": [],
        "tokens": {
         "in": 54646,
-        "out": 413
+        "out": 413,
+        "cacheRead": 0,
+        "cacheWrite": 54489
        },
        "costUsd": 0.007033325000000001,
        "ms": 2454,
@@ -10127,7 +10207,9 @@
        "outputs": [],
        "tokens": {
         "in": 55106,
-        "out": 4367
+        "out": 4367,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.0027900900000000003,
        "ms": 15413,
@@ -10167,7 +10249,9 @@
        "outputs": [],
        "tokens": {
         "in": 57347,
-        "out": 10342
+        "out": 10342,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.0060016900000000005,
        "ms": 44482,
@@ -10193,7 +10277,9 @@
        "outputs": [],
        "tokens": {
         "in": 59591,
-        "out": 48933
+        "out": 48933,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.02552159,
        "ms": 208023,
@@ -10228,7 +10314,9 @@
        "outputs": [],
        "tokens": {
         "in": 65965,
-        "out": 96000
+        "out": 96000,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.04969249,
        "ms": 413701,
@@ -10528,7 +10616,9 @@
        "outputs": [],
        "tokens": {
         "in": 54646,
-        "out": 1936
+        "out": 1936,
+        "cacheRead": 0,
+        "cacheWrite": 54489
        },
        "costUsd": 0.007794825000000001,
        "ms": 8809,
@@ -10563,7 +10653,9 @@
        "outputs": [],
        "tokens": {
         "in": 55337,
-        "out": 4908
+        "out": 4908,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.00308369,
        "ms": 17512,
@@ -10603,7 +10695,9 @@
        "outputs": [],
        "tokens": {
         "in": 57347,
-        "out": 8765
+        "out": 8765,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.00521319,
        "ms": 36664,
@@ -10629,7 +10723,9 @@
        "outputs": [],
        "tokens": {
         "in": 59262,
-        "out": 34528
+        "out": 34528,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.018286189999999997,
        "ms": 145815,
@@ -10664,7 +10760,9 @@
        "outputs": [],
        "tokens": {
         "in": 65899,
-        "out": 96000
+        "out": 96000,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.049685889999999996,
        "ms": 402413,
@@ -10898,7 +10996,9 @@
        "outputs": [],
        "tokens": {
         "in": 51876,
-        "out": 930
+        "out": 930,
+        "cacheRead": 0,
+        "cacheWrite": 51719
        },
        "costUsd": 0.006945575000000001,
        "ms": 4672,
@@ -10933,7 +11033,9 @@
        "outputs": [],
        "tokens": {
         "in": 52798,
-        "out": 218
+        "out": 218,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.0007340900000000001,
        "ms": 1647,
@@ -10973,7 +11075,9 @@
        "outputs": [],
        "tokens": {
         "in": 54577,
-        "out": 2500
+        "out": 2500,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.0020529899999999998,
        "ms": 9708,
@@ -10999,7 +11103,9 @@
        "outputs": [],
        "tokens": {
         "in": 55943,
-        "out": 12123
+        "out": 12123,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.00700109,
        "ms": 50416,
@@ -11025,7 +11131,9 @@
        "outputs": [],
        "tokens": {
         "in": 60582,
-        "out": 61174
+        "out": 61174,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.03199049,
        "ms": 253830,
@@ -11100,7 +11208,9 @@
        "outputs": [],
        "tokens": {
         "in": 68040,
-        "out": 35520
+        "out": 35520,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.01990929,
        "ms": 137721,
@@ -11119,7 +11229,9 @@
        "outputs": [],
        "tokens": {
         "in": 65326,
-        "out": 9492
+        "out": 9492,
+        "cacheRead": 0,
+        "cacheWrite": 51719
        },
        "costUsd": 0.012571575000000001,
        "ms": 31088,
@@ -11361,7 +11473,9 @@
        "outputs": [],
        "tokens": {
         "in": 116334,
-        "out": 553
+        "out": 553,
+        "cacheRead": 0,
+        "cacheWrite": 116177
        },
        "costUsd": 0.014814325000000001,
        "ms": 3884,
@@ -11396,7 +11510,9 @@
        "outputs": [],
        "tokens": {
         "in": 116932,
-        "out": 2535
+        "out": 2535,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.0025047700000000003,
        "ms": 8278,
@@ -11432,7 +11548,9 @@
        "outputs": [],
        "tokens": {
         "in": 118971,
-        "out": 2228
+        "out": 2228,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.0025551700000000003,
        "ms": 9784,
@@ -11458,7 +11576,9 @@
        "outputs": [],
        "tokens": {
         "in": 119965,
-        "out": 7888
+        "out": 7888,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.005484569999999999,
        "ms": 32552,
@@ -11484,7 +11604,9 @@
        "outputs": [],
        "tokens": {
         "in": 119939,
-        "out": 6984
+        "out": 6984,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.00502997,
        "ms": 29032,
@@ -11560,7 +11682,9 @@
        "outputs": [],
        "tokens": {
         "in": 123699,
-        "out": 21557
+        "out": 21557,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.01269247,
        "ms": 86770,
@@ -11579,7 +11703,9 @@
        "outputs": [],
        "tokens": {
         "in": 123745,
-        "out": 6757
+        "out": 6757,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.00529707,
        "ms": 20496,
@@ -11802,7 +11928,9 @@
        "outputs": [],
        "tokens": {
         "in": 116334,
-        "out": 554
+        "out": 554,
+        "cacheRead": 0,
+        "cacheWrite": 116177
        },
        "costUsd": 0.014814825,
        "ms": 3610,
@@ -11837,7 +11965,9 @@
        "outputs": [],
        "tokens": {
         "in": 116913,
-        "out": 2525
+        "out": 2525,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.0024978699999999997,
        "ms": 7814,
@@ -11873,7 +12003,9 @@
        "outputs": [],
        "tokens": {
         "in": 118961,
-        "out": 2230
+        "out": 2230,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.0025551700000000003,
        "ms": 9714,
@@ -11899,7 +12031,9 @@
        "outputs": [],
        "tokens": {
         "in": 119920,
-        "out": 3941
+        "out": 3941,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.00350657,
        "ms": 13479,
@@ -11925,7 +12059,9 @@
        "outputs": [],
        "tokens": {
         "in": 123821,
-        "out": 3175
+        "out": 3175,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.00351367,
        "ms": 12384,
@@ -12042,7 +12178,9 @@
        "outputs": [],
        "tokens": {
         "in": 125546,
-        "out": 3820
+        "out": 3820,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.00400867,
        "ms": 13120,
@@ -12061,7 +12199,9 @@
        "outputs": [],
        "tokens": {
         "in": 128387,
-        "out": 3692
+        "out": 3692,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.004228770000000001,
        "ms": 12817,
@@ -12080,7 +12220,9 @@
        "outputs": [],
        "tokens": {
         "in": 128092,
-        "out": 3640
+        "out": 3640,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.004173270000000001,
        "ms": 12563,
@@ -12099,7 +12241,9 @@
        "outputs": [],
        "tokens": {
         "in": 128031,
-        "out": 3594
+        "out": 3594,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.00414417,
        "ms": 11811,
@@ -12319,7 +12463,9 @@
        "outputs": [],
        "tokens": {
         "in": 54646,
-        "out": 1628
+        "out": 1628,
+        "cacheRead": 0,
+        "cacheWrite": 54489
        },
        "costUsd": 0.305633,
        "ms": 13649,
@@ -12354,7 +12500,9 @@
        "outputs": [],
        "tokens": {
         "in": 55964,
-        "out": 4277
+        "out": 4277,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.1132356,
        "ms": 32501,
@@ -12394,7 +12542,9 @@
        "outputs": [],
        "tokens": {
         "in": 57347,
-        "out": 7730
+        "out": 7730,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.1878276,
        "ms": 70493,
@@ -12420,7 +12570,9 @@
        "outputs": [],
        "tokens": {
         "in": 59540,
-        "out": 24559
+        "out": 24559,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.5331796,
        "ms": 207997,
@@ -12446,7 +12598,9 @@
        "outputs": [],
        "tokens": {
         "in": 68785,
-        "out": 32024
+        "out": 32024,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.7194596,
        "ms": 271791,
@@ -12791,7 +12945,9 @@
        "outputs": [],
        "tokens": {
         "in": 54646,
-        "out": 846
+        "out": 846,
+        "cacheRead": 0,
+        "cacheWrite": 54489
        },
        "costUsd": 0.289993,
        "ms": 7754,
@@ -12826,7 +12982,9 @@
        "outputs": [],
        "tokens": {
         "in": 55415,
-        "out": 4242
+        "out": 4242,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.11033960000000001,
        "ms": 32710,
@@ -12866,7 +13024,9 @@
        "outputs": [],
        "tokens": {
         "in": 57347,
-        "out": 9788
+        "out": 9788,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.2289876,
        "ms": 89044,
@@ -12892,7 +13052,9 @@
        "outputs": [],
        "tokens": {
         "in": 59466,
-        "out": 23506
+        "out": 23506,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.5118235999999999,
        "ms": 200021,
@@ -12918,7 +13080,9 @@
        "outputs": [],
        "tokens": {
         "in": 68938,
-        "out": 25444
+        "out": 25444,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.5884716,
        "ms": 213877,
@@ -12975,7 +13139,9 @@
        "outputs": [],
        "tokens": {
         "in": 74243,
-        "out": 72578
+        "out": 72578,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 1.5523716,
        "ms": 682934,
@@ -13378,7 +13544,9 @@
        "outputs": [],
        "tokens": {
         "in": 51876,
-        "out": 1250
+        "out": 1250,
+        "cacheRead": 0,
+        "cacheWrite": 51719
        },
        "costUsd": 0.284223,
        "ms": 11364,
@@ -13413,7 +13581,9 @@
        "outputs": [],
        "tokens": {
         "in": 53119,
-        "out": 4023
+        "out": 4023,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.10674760000000001,
        "ms": 32662,
@@ -13453,7 +13623,9 @@
        "outputs": [],
        "tokens": {
         "in": 54577,
-        "out": 10226
+        "out": 10226,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.2366396,
        "ms": 91461,
@@ -13479,7 +13651,9 @@
        "outputs": [],
        "tokens": {
         "in": 56731,
-        "out": 18163
+        "out": 18163,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.40399559999999995,
        "ms": 154921,
@@ -13505,7 +13679,9 @@
        "outputs": [],
        "tokens": {
         "in": 65674,
-        "out": 33946
+        "out": 33946,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.7554276,
        "ms": 279425,
@@ -13562,7 +13738,9 @@
        "outputs": [],
        "tokens": {
         "in": 72504,
-        "out": 19263
+        "out": 19263,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.48908759999999996,
        "ms": 128673,
@@ -13912,7 +14090,9 @@
        "outputs": [],
        "tokens": {
         "in": 51876,
-        "out": 1263
+        "out": 1263,
+        "cacheRead": 0,
+        "cacheWrite": 51719
        },
        "costUsd": 0.284483,
        "ms": 10837,
@@ -13947,7 +14127,9 @@
        "outputs": [],
        "tokens": {
         "in": 53124,
-        "out": 3731
+        "out": 3731,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.1009276,
        "ms": 28263,
@@ -13987,7 +14169,9 @@
        "outputs": [],
        "tokens": {
         "in": 54577,
-        "out": 12026
+        "out": 12026,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.2726396,
        "ms": 110466,
@@ -14013,7 +14197,9 @@
        "outputs": [],
        "tokens": {
         "in": 57159,
-        "out": 33580
+        "out": 33580,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.7140476,
        "ms": 285813,
@@ -14039,7 +14225,9 @@
        "outputs": [],
        "tokens": {
         "in": 68245,
-        "out": 30647
+        "out": 30647,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.6997316,
        "ms": 253830,
@@ -14476,7 +14664,9 @@
        "outputs": [],
        "tokens": {
         "in": 51876,
-        "out": 1538
+        "out": 1538,
+        "cacheRead": 0,
+        "cacheWrite": 51719
        },
        "costUsd": 0.289983,
        "ms": 13363,
@@ -14511,7 +14701,9 @@
        "outputs": [],
        "tokens": {
         "in": 53395,
-        "out": 4172
+        "out": 4172,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.1108316,
        "ms": 32636,
@@ -14551,7 +14743,9 @@
        "outputs": [],
        "tokens": {
         "in": 54577,
-        "out": 8799
+        "out": 8799,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.2080996,
        "ms": 81793,
@@ -14577,7 +14771,9 @@
        "outputs": [],
        "tokens": {
         "in": 57006,
-        "out": 21305
+        "out": 21305,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.46793559999999995,
        "ms": 181932,
@@ -14603,7 +14799,9 @@
        "outputs": [],
        "tokens": {
         "in": 64942,
-        "out": 29068
+        "out": 29068,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.6549396,
        "ms": 240386,
@@ -14998,7 +15196,9 @@
        "outputs": [],
        "tokens": {
         "in": 116334,
-        "out": 1169
+        "out": 1169,
+        "cacheRead": 0,
+        "cacheWrite": 116177
        },
        "costUsd": 0.604893,
        "ms": 10333,
@@ -15033,7 +15233,9 @@
        "outputs": [],
        "tokens": {
         "in": 117502,
-        "out": 3884
+        "out": 3884,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.1294508,
        "ms": 29026,
@@ -15069,7 +15271,9 @@
        "outputs": [],
        "tokens": {
         "in": 119270,
-        "out": 7385
+        "out": 7385,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.2065428,
        "ms": 66523,
@@ -15095,7 +15299,9 @@
        "outputs": [],
        "tokens": {
         "in": 121057,
-        "out": 23752
+        "out": 23752,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.5410308,
        "ms": 199955,
@@ -15121,7 +15327,9 @@
        "outputs": [],
        "tokens": {
         "in": 129617,
-        "out": 28474
+        "out": 28474,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.6697108,
        "ms": 239584,
@@ -15179,7 +15387,9 @@
        "outputs": [],
        "tokens": {
         "in": 134932,
-        "out": 16610
+        "out": 16610,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.4536908,
        "ms": 106526,
@@ -15556,7 +15766,9 @@
        "outputs": [],
        "tokens": {
         "in": 116334,
-        "out": 1216
+        "out": 1216,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.0714188,
        "ms": 10700,
@@ -15591,7 +15803,9 @@
        "outputs": [],
        "tokens": {
         "in": 117543,
-        "out": 3944
+        "out": 3944,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.1308148,
        "ms": 29364,
@@ -15627,7 +15841,9 @@
        "outputs": [],
        "tokens": {
         "in": 119281,
-        "out": 8875
+        "out": 8875,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.23638679999999998,
        "ms": 80579,
@@ -15653,7 +15869,9 @@
        "outputs": [],
        "tokens": {
         "in": 121761,
-        "out": 17691
+        "out": 17691,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.42262679999999997,
        "ms": 149298,
@@ -15679,7 +15897,9 @@
        "outputs": [],
        "tokens": {
         "in": 129550,
-        "out": 31526
+        "out": 31526,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.7304828000000001,
        "ms": 265445,
@@ -15737,7 +15957,9 @@
        "outputs": [],
        "tokens": {
         "in": 134779,
-        "out": 15832
+        "out": 15832,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.4375188,
        "ms": 102276,
@@ -16048,7 +16270,9 @@
        "outputs": [],
        "tokens": {
         "in": 116334,
-        "out": 1039
+        "out": 1039,
+        "cacheRead": 0,
+        "cacheWrite": 116177
        },
        "costUsd": 0.602293,
        "ms": 9103,
@@ -16083,7 +16307,9 @@
        "outputs": [],
        "tokens": {
         "in": 117366,
-        "out": 4243
+        "out": 4243,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.13608679999999998,
        "ms": 32680,
@@ -16129,7 +16355,9 @@
        "outputs": [],
        "tokens": {
         "in": 119307,
-        "out": 8610
+        "out": 8610,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.2311908,
        "ms": 78424,
@@ -16148,7 +16376,9 @@
        "outputs": [],
        "tokens": {
         "in": 685927,
-        "out": 3868
+        "out": 3868,
+        "cacheRead": 524299,
+        "cacheWrite": 159229
        },
        "costUsd": 1.1428206,
        "ms": 48910,
@@ -16174,7 +16404,9 @@
        "outputs": [],
        "tokens": {
         "in": 122043,
-        "out": 24195
+        "out": 24195,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.5538348000000001,
        "ms": 205026,
@@ -16200,7 +16432,9 @@
        "outputs": [],
        "tokens": {
         "in": 130852,
-        "out": 33825
+        "out": 33825,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.7816708,
        "ms": 278575,
@@ -16274,7 +16508,9 @@
        "outputs": [],
        "tokens": {
         "in": 137454,
-        "out": 17812
+        "out": 17812,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.4878188,
        "ms": 115838,
@@ -16293,7 +16529,9 @@
        "outputs": [],
        "tokens": {
         "in": 136836,
-        "out": 17405
+        "out": 17405,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.4772068,
        "ms": 111982,
@@ -16611,7 +16849,9 @@
        "outputs": [],
        "tokens": {
         "in": 54764,
-        "out": 1481
+        "out": 1481,
+        "cacheRead": 0,
+        "cacheWrite": 54607
        },
        "costUsd": 0.303283,
        "ms": 12992,
@@ -16646,7 +16886,9 @@
        "outputs": [],
        "tokens": {
         "in": 55912,
-        "out": 4444
+        "out": 4444,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.1159428,
        "ms": 32749,
@@ -16686,7 +16928,9 @@
        "outputs": [],
        "tokens": {
         "in": 57465,
-        "out": 9266
+        "out": 9266,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.21859479999999998,
        "ms": 85847,
@@ -16712,7 +16956,9 @@
        "outputs": [],
        "tokens": {
         "in": 59813,
-        "out": 24196
+        "out": 24196,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.5265868,
        "ms": 207273,
@@ -16738,7 +16984,9 @@
        "outputs": [],
        "tokens": {
         "in": 69373,
-        "out": 33985
+        "out": 33985,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.7606068,
        "ms": 292767,
@@ -16796,7 +17044,9 @@
        "outputs": [],
        "tokens": {
         "in": 74146,
-        "out": 19218
+        "out": 19218,
+        "cacheRead": 0,
+        "cacheWrite": 54607
        },
        "costUsd": 0.735551,
        "ms": 133890,
@@ -17213,7 +17463,9 @@
        "outputs": [],
        "tokens": {
         "in": 51045,
-        "out": 1842
+        "out": 1842,
+        "cacheRead": 0,
+        "cacheWrite": 50888
        },
        "costUsd": 0.291908,
        "ms": 15031,
@@ -17248,7 +17500,9 @@
        "outputs": [],
        "tokens": {
         "in": 52490,
-        "out": 4332
+        "out": 4332,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.1134032,
        "ms": 34543,
@@ -17288,7 +17542,9 @@
        "outputs": [],
        "tokens": {
         "in": 53746,
-        "out": 9046
+        "out": 9046,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.2127072,
        "ms": 82392,
@@ -17314,7 +17570,9 @@
        "outputs": [],
        "tokens": {
         "in": 55885,
-        "out": 27579
+        "out": 27579,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.5919232,
        "ms": 240401,
@@ -17340,7 +17598,9 @@
        "outputs": [],
        "tokens": {
         "in": 64935,
-        "out": 31201
+        "out": 31201,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.7005631999999999,
        "ms": 272660,
@@ -17397,7 +17657,9 @@
        "outputs": [],
        "tokens": {
         "in": 71722,
-        "out": 17896
+        "out": 17896,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.4616112,
        "ms": 116218,
@@ -17727,7 +17989,9 @@
        "outputs": [],
        "tokens": {
         "in": 115503,
-        "out": 1149
+        "out": 1149,
+        "cacheRead": 0,
+        "cacheWrite": 115346
        },
        "costUsd": 0.600338,
        "ms": 9870,
@@ -17762,7 +18026,9 @@
        "outputs": [],
        "tokens": {
         "in": 116651,
-        "out": 3852
+        "out": 3852,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.1283984,
        "ms": 29352,
@@ -17802,7 +18068,9 @@
        "outputs": [],
        "tokens": {
         "in": 118204,
-        "out": 9315
+        "out": 9315,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.2438704,
        "ms": 84195,
@@ -17828,7 +18096,9 @@
        "outputs": [],
        "tokens": {
         "in": 120475,
-        "out": 20445
+        "out": 20445,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.47555440000000004,
        "ms": 176839,
@@ -17854,7 +18124,9 @@
        "outputs": [],
        "tokens": {
         "in": 128493,
-        "out": 26048
+        "out": 26048,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.6196864,
        "ms": 216640,
@@ -17911,7 +18183,9 @@
        "outputs": [],
        "tokens": {
         "in": 135264,
-        "out": 17257
+        "out": 17257,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.47095040000000005,
        "ms": 113091,
@@ -18310,7 +18584,9 @@
        "outputs": [],
        "tokens": {
         "in": 115503,
-        "out": 1314
+        "out": 1314,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.0730464,
        "ms": 11115,
@@ -18345,7 +18621,9 @@
        "outputs": [],
        "tokens": {
         "in": 116801,
-        "out": 4151
+        "out": 4151,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.1349784,
        "ms": 31632,
@@ -18385,7 +18663,9 @@
        "outputs": [],
        "tokens": {
         "in": 118204,
-        "out": 9774
+        "out": 9774,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.2530504,
        "ms": 89663,
@@ -18411,7 +18691,9 @@
        "outputs": [],
        "tokens": {
         "in": 120564,
-        "out": 19963
+        "out": 19963,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.46627040000000003,
        "ms": 171271,
@@ -18437,7 +18719,9 @@
        "outputs": [],
        "tokens": {
         "in": 128197,
-        "out": 23367
+        "out": 23367,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.5648824,
        "ms": 192405,
@@ -18494,7 +18778,9 @@
        "outputs": [],
        "tokens": {
         "in": 134541,
-        "out": 16792
+        "out": 16792,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.4587584,
        "ms": 110325,
@@ -18825,7 +19111,9 @@
        "outputs": [],
        "tokens": {
         "in": 54646,
-        "out": 604
+        "out": 604,
+        "cacheRead": 0,
+        "cacheWrite": 54489
        },
        "costUsd": 0.1425765,
        "ms": 5711,
@@ -18860,7 +19148,9 @@
        "outputs": [],
        "tokens": {
         "in": 55275,
-        "out": 3005
+        "out": 3005,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.0425198,
        "ms": 15767,
@@ -18900,7 +19190,9 @@
        "outputs": [],
        "tokens": {
         "in": 57347,
-        "out": 4688
+        "out": 4688,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.0634938,
        "ms": 28558,
@@ -18926,7 +19218,9 @@
        "outputs": [],
        "tokens": {
         "in": 59002,
-        "out": 26397
+        "out": 26397,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.2838938,
        "ms": 179560,
@@ -18952,7 +19246,9 @@
        "outputs": [],
        "tokens": {
         "in": 68870,
-        "out": 40001
+        "out": 40001,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.4396698,
        "ms": 277152,
@@ -19055,7 +19351,9 @@
        "outputs": [],
        "tokens": {
         "in": 77139,
-        "out": 9959
+        "out": 9959,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.15578779999999998,
        "ms": 53313,
@@ -19074,7 +19372,9 @@
        "outputs": [],
        "tokens": {
         "in": 77147,
-        "out": 20748
+        "out": 20748,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.2636938,
        "ms": 104274,
@@ -19093,7 +19393,9 @@
        "outputs": [],
        "tokens": {
         "in": 74061,
-        "out": 10649
+        "out": 10649,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.1565318,
        "ms": 59518,
@@ -19112,7 +19414,9 @@
        "outputs": [],
        "tokens": {
         "in": 74136,
-        "out": 9256
+        "out": 9256,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.14275179999999998,
        "ms": 46327,
@@ -19488,7 +19792,9 @@
        "outputs": [],
        "tokens": {
         "in": 54646,
-        "out": 513
+        "out": 513,
+        "cacheRead": 0,
+        "cacheWrite": 54489
        },
        "costUsd": 0.1416665,
        "ms": 4330,
@@ -19523,7 +19829,9 @@
        "outputs": [],
        "tokens": {
         "in": 55184,
-        "out": 2474
+        "out": 2474,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.0370278,
        "ms": 12060,
@@ -19563,7 +19871,9 @@
        "outputs": [],
        "tokens": {
         "in": 57347,
-        "out": 3105
+        "out": 3105,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.047663800000000006,
        "ms": 19910,
@@ -19589,7 +19899,9 @@
        "outputs": [],
        "tokens": {
         "in": 58875,
-        "out": 21432
+        "out": 21432,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.2339898,
        "ms": 145431,
@@ -19615,7 +19927,9 @@
        "outputs": [],
        "tokens": {
         "in": 66797,
-        "out": 30258
+        "out": 30258,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.3380938,
        "ms": 217439,
@@ -19674,7 +19988,9 @@
        "outputs": [],
        "tokens": {
         "in": 70881,
-        "out": 14759
+        "out": 14759,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.1912718,
        "ms": 69247,
@@ -19937,7 +20253,9 @@
        "outputs": [],
        "tokens": {
         "in": 54646,
-        "out": 605
+        "out": 605,
+        "cacheRead": 0,
+        "cacheWrite": 54489
        },
        "costUsd": 0.1425865,
        "ms": 5435,
@@ -19972,7 +20290,9 @@
        "outputs": [],
        "tokens": {
         "in": 55276,
-        "out": 2550
+        "out": 2550,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.0379718,
        "ms": 12669,
@@ -20012,7 +20332,9 @@
        "outputs": [],
        "tokens": {
         "in": 57347,
-        "out": 3040
+        "out": 3040,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.0470138,
        "ms": 19807,
@@ -20038,7 +20360,9 @@
        "outputs": [],
        "tokens": {
         "in": 58957,
-        "out": 25174
+        "out": 25174,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.2715738,
        "ms": 172818,
@@ -20064,7 +20388,9 @@
        "outputs": [],
        "tokens": {
         "in": 66903,
-        "out": 34972
+        "out": 34972,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.3854458,
        "ms": 238060,
@@ -20174,7 +20500,9 @@
        "outputs": [],
        "tokens": {
         "in": 73955,
-        "out": 26862
+        "out": 26862,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.3184498,
        "ms": 164344,
@@ -20193,7 +20521,9 @@
        "outputs": [],
        "tokens": {
         "in": 72376,
-        "out": 29658
+        "out": 29658,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.3432518,
        "ms": 214377,
@@ -20212,7 +20542,9 @@
        "outputs": [],
        "tokens": {
         "in": 72314,
-        "out": 21634
+        "out": 21634,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.2628878,
        "ms": 150194,
@@ -20231,7 +20563,9 @@
        "outputs": [],
        "tokens": {
         "in": 72434,
-        "out": 51879
+        "out": 51879,
+        "cacheRead": 54489,
+        "cacheWrite": 0
        },
        "costUsd": 0.5655778,
        "ms": 401100,
@@ -20515,7 +20849,9 @@
        "outputs": [],
        "tokens": {
         "in": 51876,
-        "out": 958
+        "out": 958,
+        "cacheRead": 0,
+        "cacheWrite": 51719
        },
        "costUsd": 0.1391915,
        "ms": 7466,
@@ -20550,7 +20886,9 @@
        "outputs": [],
        "tokens": {
         "in": 52834,
-        "out": 2476
+        "out": 2476,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.0373338,
        "ms": 11410,
@@ -20590,7 +20928,9 @@
        "outputs": [],
        "tokens": {
         "in": 54577,
-        "out": 3023
+        "out": 3023,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.046289800000000006,
        "ms": 20350,
@@ -20616,7 +20956,9 @@
        "outputs": [],
        "tokens": {
         "in": 56496,
-        "out": 24923
+        "out": 24923,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.2691278,
        "ms": 181634,
@@ -20642,7 +20984,9 @@
        "outputs": [],
        "tokens": {
         "in": 64037,
-        "out": 44258
+        "out": 44258,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.4775598,
        "ms": 313106,
@@ -20716,7 +21060,9 @@
        "outputs": [],
        "tokens": {
         "in": 71495,
-        "out": 17155
+        "out": 17155,
+        "cacheRead": 0,
+        "cacheWrite": 51719
        },
        "costUsd": 0.3403995,
        "ms": 85345,
@@ -20735,7 +21081,9 @@
        "outputs": [],
        "tokens": {
         "in": 70197,
-        "out": 8352
+        "out": 8352,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.1308198,
        "ms": 40788,
@@ -20975,7 +21323,9 @@
        "outputs": [],
        "tokens": {
         "in": 51876,
-        "out": 942
+        "out": 942,
+        "cacheRead": 0,
+        "cacheWrite": 51719
        },
        "costUsd": 0.1390315,
        "ms": 7467,
@@ -21010,7 +21360,9 @@
        "outputs": [],
        "tokens": {
         "in": 52822,
-        "out": 2888
+        "out": 2888,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.0414298,
        "ms": 12576,
@@ -21050,7 +21402,9 @@
        "outputs": [],
        "tokens": {
         "in": 54577,
-        "out": 3314
+        "out": 3314,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.0491998,
        "ms": 22601,
@@ -21076,7 +21430,9 @@
        "outputs": [],
        "tokens": {
         "in": 56269,
-        "out": 22153
+        "out": 22153,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.2409738,
        "ms": 157111,
@@ -21102,7 +21458,9 @@
        "outputs": [],
        "tokens": {
         "in": 64234,
-        "out": 35009
+        "out": 35009,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.38546379999999997,
        "ms": 243459,
@@ -21160,7 +21518,9 @@
        "outputs": [],
        "tokens": {
         "in": 71676,
-        "out": 19806
+        "out": 19806,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.24831779999999998,
        "ms": 105805,
@@ -21466,7 +21826,9 @@
        "outputs": [],
        "tokens": {
         "in": 51876,
-        "out": 1061
+        "out": 1061,
+        "cacheRead": 0,
+        "cacheWrite": 51719
        },
        "costUsd": 0.1402215,
        "ms": 8180,
@@ -21501,7 +21863,9 @@
        "outputs": [],
        "tokens": {
         "in": 52940,
-        "out": 2517
+        "out": 2517,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.037955800000000005,
        "ms": 12245,
@@ -21541,7 +21905,9 @@
        "outputs": [],
        "tokens": {
         "in": 54577,
-        "out": 4322
+        "out": 4322,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.0592798,
        "ms": 29267,
@@ -21567,7 +21933,9 @@
        "outputs": [],
        "tokens": {
         "in": 56300,
-        "out": 17414
+        "out": 17414,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.19364579999999998,
        "ms": 109749,
@@ -21593,7 +21961,9 @@
        "outputs": [],
        "tokens": {
         "in": 63333,
-        "out": 31463
+        "out": 31463,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.3482018,
        "ms": 216764,
@@ -21651,7 +22021,9 @@
        "outputs": [],
        "tokens": {
         "in": 70755,
-        "out": 15704
+        "out": 15704,
+        "cacheRead": 51719,
+        "cacheWrite": 0
        },
        "costUsd": 0.2054558,
        "ms": 75329,
@@ -22091,7 +22463,9 @@
        "outputs": [],
        "tokens": {
         "in": 116334,
-        "out": 526
+        "out": 526,
+        "cacheRead": 0,
+        "cacheWrite": 116177
        },
        "costUsd": 0.2960165,
        "ms": 4326,
@@ -22126,7 +22500,9 @@
        "outputs": [],
        "tokens": {
         "in": 116885,
-        "out": 2596
+        "out": 2596,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.0506114,
        "ms": 12516,
@@ -22162,7 +22538,9 @@
        "outputs": [],
        "tokens": {
         "in": 119032,
-        "out": 2638
+        "out": 2638,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.055325400000000004,
        "ms": 16873,
@@ -22188,7 +22566,9 @@
        "outputs": [],
        "tokens": {
         "in": 120259,
-        "out": 17258
+        "out": 17258,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.2039794,
        "ms": 121572,
@@ -22214,7 +22594,9 @@
        "outputs": [],
        "tokens": {
         "in": 125879,
-        "out": 31053
+        "out": 31053,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.3531694,
        "ms": 211832,
@@ -22480,7 +22862,9 @@
        "outputs": [],
        "tokens": {
         "in": 116334,
-        "out": 754
+        "out": 754,
+        "cacheRead": 0,
+        "cacheWrite": 116177
        },
        "costUsd": 0.2982965,
        "ms": 5419,
@@ -22515,7 +22899,9 @@
        "outputs": [],
        "tokens": {
         "in": 117100,
-        "out": 2993
+        "out": 2993,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.0550114,
        "ms": 14027,
@@ -22551,7 +22937,9 @@
        "outputs": [],
        "tokens": {
         "in": 119429,
-        "out": 2963
+        "out": 2963,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.0593694,
        "ms": 19074,
@@ -22577,7 +22965,9 @@
        "outputs": [],
        "tokens": {
         "in": 120902,
-        "out": 7330
+        "out": 7330,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.1059854,
        "ms": 47756,
@@ -22603,7 +22993,9 @@
        "outputs": [],
        "tokens": {
         "in": 124918,
-        "out": 32842
+        "out": 32842,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.3691374,
        "ms": 230902,
@@ -22662,7 +23054,9 @@
        "outputs": [],
        "tokens": {
         "in": 130370,
-        "out": 13406
+        "out": 13406,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.1856814,
        "ms": 68184,
@@ -22885,7 +23279,9 @@
        "outputs": [],
        "tokens": {
         "in": 116334,
-        "out": 622
+        "out": 622,
+        "cacheRead": 0,
+        "cacheWrite": 116177
        },
        "costUsd": 0.2969765,
        "ms": 4505,
@@ -22920,7 +23316,9 @@
        "outputs": [],
        "tokens": {
         "in": 116981,
-        "out": 2565
+        "out": 2565,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.0504934,
        "ms": 12353,
@@ -22966,7 +23364,9 @@
        "outputs": [],
        "tokens": {
         "in": 119001,
-        "out": 3784
+        "out": 3784,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.06672339999999999,
        "ms": 24948,
@@ -22985,7 +23385,9 @@
        "outputs": [],
        "tokens": {
         "in": 506651,
-        "out": 2160
+        "out": 2160,
+        "cacheRead": 374282,
+        "cacheWrite": 129971
        },
        "costUsd": 0.4861799,
        "ms": 18862,
@@ -23011,7 +23413,9 @@
        "outputs": [],
        "tokens": {
         "in": 120679,
-        "out": 11982
+        "out": 11982,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.15205939999999998,
        "ms": 83914,
@@ -23037,7 +23441,9 @@
        "outputs": [],
        "tokens": {
         "in": 124873,
-        "out": 28886
+        "out": 28886,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.32948740000000004,
        "ms": 199044,
@@ -23111,7 +23517,9 @@
        "outputs": [],
        "tokens": {
         "in": 131039,
-        "out": 12432
+        "out": 12432,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.1772794,
        "ms": 61456,
@@ -23130,7 +23538,9 @@
        "outputs": [],
        "tokens": {
         "in": 130015,
-        "out": 11472
+        "out": 11472,
+        "cacheRead": 116177,
+        "cacheWrite": 0
        },
        "costUsd": 0.16563139999999998,
        "ms": 54314,
@@ -23477,7 +23887,9 @@
        "outputs": [],
        "tokens": {
         "in": 54764,
-        "out": 682
+        "out": 682,
+        "cacheRead": 0,
+        "cacheWrite": 54607
        },
        "costUsd": 0.1436515,
        "ms": 5429,
@@ -23512,7 +23924,9 @@
        "outputs": [],
        "tokens": {
         "in": 55462,
-        "out": 2944
+        "out": 2944,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.0420714,
        "ms": 14960,
@@ -23552,7 +23966,9 @@
        "outputs": [],
        "tokens": {
         "in": 57465,
-        "out": 3352
+        "out": 3352,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.050157400000000005,
        "ms": 23357,
@@ -23779,7 +24195,9 @@
        "outputs": [],
        "tokens": {
         "in": 54764,
-        "out": 718
+        "out": 718,
+        "cacheRead": 0,
+        "cacheWrite": 54607
        },
        "costUsd": 0.1440115,
        "ms": 6316,
@@ -23814,7 +24232,9 @@
        "outputs": [],
        "tokens": {
         "in": 55498,
-        "out": 2529
+        "out": 2529,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.037993400000000004,
        "ms": 12005,
@@ -23854,7 +24274,9 @@
        "outputs": [],
        "tokens": {
         "in": 57465,
-        "out": 3425
+        "out": 3425,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.0508874,
        "ms": 23314,
@@ -23880,7 +24302,9 @@
        "outputs": [],
        "tokens": {
         "in": 59365,
-        "out": 23796
+        "out": 23796,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.2583974,
        "ms": 164147,
@@ -23906,7 +24330,9 @@
        "outputs": [],
        "tokens": {
         "in": 65575,
-        "out": 30030
+        "out": 30030,
+        "cacheRead": 54607,
+        "cacheWrite": 0
        },
        "costUsd": 0.33315740000000005,
        "ms": 203830,
@@ -23980,7 +24406,9 @@
        "outputs": [],
        "tokens": {
         "in": 74045,
-        "out": 23799
+        "out": 23799,
+        "cacheRead": 0,
+        "cacheWrite": 54607
        },
        "costUsd": 0.4133835,
        "ms": 142971,
@@ -23999,7 +24427,9 @@
        "outputs": [],
        "tokens": {
         "in": 72695,
-        "out": 7534
+        "out": 7534,
+        "cacheRead": 0,
+        "cacheWrite": 54607
        },
        "costUsd": 0.2480335,
        "ms": 38249,
@@ -24261,7 +24691,9 @@
        "outputs": [],
        "tokens": {
         "in": 50673,
-        "out": 700
+        "out": 700,
+        "cacheRead": 0,
+        "cacheWrite": 50516
        },
        "costUsd": 0.133604,
        "ms": 6062,
@@ -24296,7 +24728,9 @@
        "outputs": [],
        "tokens": {
         "in": 51388,
-        "out": 2987
+        "out": 2987,
+        "cacheRead": 50516,
+        "cacheWrite": 0
        },
        "costUsd": 0.041717199999999996,
        "ms": 14285,
@@ -24336,7 +24770,9 @@
        "outputs": [],
        "tokens": {
         "in": 53374,
-        "out": 3177
+        "out": 3177,
+        "cacheRead": 50516,
+        "cacheWrite": 0
        },
        "costUsd": 0.0475892,
        "ms": 19749,
@@ -24362,7 +24798,9 @@
        "outputs": [],
        "tokens": {
         "in": 54944,
-        "out": 27608
+        "out": 27608,
+        "cacheRead": 50516,
+        "cacheWrite": 0
        },
        "costUsd": 0.2950392,
        "ms": 199346,
@@ -24388,7 +24826,9 @@
        "outputs": [],
        "tokens": {
         "in": 63453,
-        "out": 43601
+        "out": 43601,
+        "cacheRead": 50516,
+        "cacheWrite": 0
        },
        "costUsd": 0.4719872,
        "ms": 295811,
@@ -24496,7 +24936,9 @@
        "outputs": [],
        "tokens": {
         "in": 68743,
-        "out": 13242
+        "out": 13242,
+        "cacheRead": 0,
+        "cacheWrite": 50516
        },
        "costUsd": 0.295164,
        "ms": 80099,
@@ -24515,7 +24957,9 @@
        "outputs": [],
        "tokens": {
         "in": 68687,
-        "out": 11291
+        "out": 11291,
+        "cacheRead": 50516,
+        "cacheWrite": 0
        },
        "costUsd": 0.1593552,
        "ms": 66026,
@@ -24534,7 +24978,9 @@
        "outputs": [],
        "tokens": {
         "in": 68795,
-        "out": 11418
+        "out": 11418,
+        "cacheRead": 50516,
+        "cacheWrite": 0
        },
        "costUsd": 0.16084120000000002,
        "ms": 68358,
@@ -24553,7 +24999,9 @@
        "outputs": [],
        "tokens": {
         "in": 68848,
-        "out": 13356
+        "out": 13356,
+        "cacheRead": 50516,
+        "cacheWrite": 0
        },
        "costUsd": 0.18032720000000002,
        "ms": 84954,
@@ -24859,7 +25307,9 @@
        "outputs": [],
        "tokens": {
         "in": 51045,
-        "out": 843
+        "out": 843,
+        "cacheRead": 0,
+        "cacheWrite": 50888
        },
        "costUsd": 0.135964,
        "ms": 6022,
@@ -24894,7 +25344,9 @@
        "outputs": [],
        "tokens": {
         "in": 51891,
-        "out": 2943
+        "out": 2943,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.0416136,
        "ms": 14151,
@@ -24934,7 +25386,9 @@
        "outputs": [],
        "tokens": {
         "in": 53746,
-        "out": 4497
+        "out": 4497,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.0608636,
        "ms": 30720,
@@ -24960,7 +25414,9 @@
        "outputs": [],
        "tokens": {
         "in": 55540,
-        "out": 24401
+        "out": 24401,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.2634916,
        "ms": 174380,
@@ -24986,7 +25442,9 @@
        "outputs": [],
        "tokens": {
         "in": 63153,
-        "out": 36288
+        "out": 36288,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.3975876,
        "ms": 249460,
@@ -25059,7 +25517,9 @@
        "outputs": [],
        "tokens": {
         "in": 67885,
-        "out": 7836
+        "out": 7836,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.1225316,
        "ms": 35339,
@@ -25078,7 +25538,9 @@
        "outputs": [],
        "tokens": {
         "in": 67914,
-        "out": 7700
+        "out": 7700,
+        "cacheRead": 50888,
+        "cacheWrite": 0
        },
        "costUsd": 0.1212296,
        "ms": 37597,
@@ -25518,7 +25980,9 @@
        "outputs": [],
        "tokens": {
         "in": 115503,
-        "out": 577
+        "out": 577,
+        "cacheRead": 0,
+        "cacheWrite": 115346
        },
        "costUsd": 0.294449,
        "ms": 4348,
@@ -25553,7 +26017,9 @@
        "outputs": [],
        "tokens": {
         "in": 116104,
-        "out": 3000
+        "out": 3000,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.0545852,
        "ms": 14135,
@@ -25593,7 +26059,9 @@
        "outputs": [],
        "tokens": {
         "in": 118204,
-        "out": 2768
+        "out": 2768,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.0564652,
        "ms": 18008,
@@ -25619,7 +26087,9 @@
        "outputs": [],
        "tokens": {
         "in": 119691,
-        "out": 13121
+        "out": 13121,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.1629692,
        "ms": 88699,
@@ -25645,7 +26115,9 @@
        "outputs": [],
        "tokens": {
         "in": 125234,
-        "out": 37449
+        "out": 37449,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.4173352,
        "ms": 254906,
@@ -25703,7 +26175,9 @@
        "outputs": [],
        "tokens": {
         "in": 130591,
-        "out": 13676
+        "out": 13676,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.19031920000000002,
        "ms": 65605,
@@ -25958,7 +26432,9 @@
        "outputs": [],
        "tokens": {
         "in": 115503,
-        "out": 650
+        "out": 650,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.029883200000000002,
        "ms": 4880,
@@ -25993,7 +26469,9 @@
        "outputs": [],
        "tokens": {
         "in": 116178,
-        "out": 2952
+        "out": 2952,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.054253199999999994,
        "ms": 14095,
@@ -26033,7 +26511,9 @@
        "outputs": [],
        "tokens": {
         "in": 118204,
-        "out": 2802
+        "out": 2802,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.0568052,
        "ms": 18523,
@@ -26059,7 +26539,9 @@
        "outputs": [],
        "tokens": {
         "in": 119728,
-        "out": 10414
+        "out": 10414,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.13597320000000002,
        "ms": 74074,
@@ -26085,7 +26567,9 @@
        "outputs": [],
        "tokens": {
         "in": 123655,
-        "out": 29753
+        "out": 29753,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.3372172,
        "ms": 204273,
@@ -26143,7 +26627,9 @@
        "outputs": [],
        "tokens": {
         "in": 129991,
-        "out": 13950
+        "out": 13950,
+        "cacheRead": 115346,
+        "cacheWrite": 0
        },
        "costUsd": 0.1918592,
        "ms": 72395,
@@ -26386,7 +26872,9 @@
        "outputs": [],
        "tokens": {
         "in": 98382,
-        "out": 7126
+        "out": 7126,
+        "cacheRead": 0,
+        "cacheWrite": 98225
        },
        "costUsd": 0.015856825,
        "ms": 31577,
@@ -26420,7 +26908,9 @@
        "outputs": [],
        "tokens": {
         "in": 101901,
-        "out": 16000
+        "out": 16000,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.00934985,
        "ms": 66818,
@@ -26476,7 +26966,9 @@
        "outputs": [],
        "tokens": {
         "in": 98382,
-        "out": 2343
+        "out": 2343,
+        "cacheRead": 0,
+        "cacheWrite": 98225
        },
        "costUsd": 0.013465325,
        "ms": 13717,
@@ -26511,7 +27003,9 @@
        "outputs": [],
        "tokens": {
         "in": 100656,
-        "out": 11097
+        "out": 11097,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.0067738500000000005,
        "ms": 45136,
@@ -26561,7 +27055,9 @@
        "outputs": [],
        "tokens": {
         "in": 103226,
-        "out": 5376
+        "out": 5376,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.004170350000000001,
        "ms": 32037,
@@ -26580,7 +27076,9 @@
        "outputs": [],
        "tokens": {
         "in": 647808,
-        "out": 3295
+        "out": 3295,
+        "cacheRead": 534119,
+        "cacheWrite": 112441
        },
        "costUsd": 0.061168614999999996,
        "ms": 25087,
@@ -26606,7 +27104,9 @@
        "outputs": [],
        "tokens": {
         "in": 104732,
-        "out": 14363
+        "out": 14363,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.008814450000000001,
        "ms": 62883,
@@ -26632,7 +27132,9 @@
        "outputs": [],
        "tokens": {
         "in": 109642,
-        "out": 15832
+        "out": 15832,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.01003995,
        "ms": 70298,
@@ -26702,7 +27204,9 @@
        "outputs": [],
        "tokens": {
         "in": 110923,
-        "out": 23585
+        "out": 23585,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.01404455,
        "ms": 97380,
@@ -26721,7 +27225,9 @@
        "outputs": [],
        "tokens": {
         "in": 109207,
-        "out": 9799
+        "out": 9799,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.0069799499999999995,
        "ms": 33359,
@@ -26906,7 +27412,9 @@
        "outputs": [],
        "tokens": {
         "in": 98382,
-        "out": 6686
+        "out": 6686,
+        "cacheRead": 0,
+        "cacheWrite": 98225
        },
        "costUsd": 0.625473,
        "ms": 61386,
@@ -26941,7 +27449,9 @@
        "outputs": [],
        "tokens": {
         "in": 102520,
-        "out": 9575
+        "out": 9575,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.24797,
        "ms": 74332,
@@ -26991,7 +27501,9 @@
        "outputs": [],
        "tokens": {
         "in": 103226,
-        "out": 4989
+        "out": 4989,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.159074,
        "ms": 50609,
@@ -27010,7 +27522,9 @@
        "outputs": [],
        "tokens": {
         "in": 325591,
-        "out": 2824
+        "out": 2824,
+        "cacheRead": 211026,
+        "cacheWrite": 112756
        },
        "costUsd": 0.7819064,
        "ms": 40611,
@@ -27036,7 +27550,9 @@
        "outputs": [],
        "tokens": {
         "in": 104687,
-        "out": 13533
+        "out": 13533,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.335798,
        "ms": 117471,
@@ -27062,7 +27578,9 @@
        "outputs": [],
        "tokens": {
         "in": 110788,
-        "out": 8594
+        "out": 8594,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.261422,
        "ms": 69572,
@@ -27117,7 +27635,9 @@
        "outputs": [],
        "tokens": {
         "in": 110087,
-        "out": 10514
+        "out": 10514,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.297018,
        "ms": 78564,
@@ -27391,7 +27911,9 @@
        "outputs": [],
        "tokens": {
         "in": 98382,
-        "out": 3657
+        "out": 3657,
+        "cacheRead": 0,
+        "cacheWrite": 98225
        },
        "costUsd": 0.2824465,
        "ms": 28281,
@@ -27426,7 +27948,9 @@
        "outputs": [],
        "tokens": {
         "in": 101910,
-        "out": 7375
+        "out": 7375,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.100765,
        "ms": 45997,
@@ -27476,7 +28000,9 @@
        "outputs": [],
        "tokens": {
         "in": 103226,
-        "out": 2220
+        "out": 2220,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.051847,
        "ms": 21506,
@@ -27495,7 +28021,9 @@
        "outputs": [],
        "tokens": {
         "in": 429424,
-        "out": 1848
+        "out": 1848,
+        "cacheRead": 317936,
+        "cacheWrite": 110188
        },
        "costUsd": 0.4101372,
        "ms": 23158,
@@ -27521,7 +28049,9 @@
        "outputs": [],
        "tokens": {
         "in": 104419,
-        "out": 5343
+        "out": 5343,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.085463,
        "ms": 40142,
@@ -27547,7 +28077,9 @@
        "outputs": [],
        "tokens": {
         "in": 107637,
-        "out": 5874
+        "out": 5874,
+        "cacheRead": 98225,
+        "cacheWrite": 0
        },
        "costUsd": 0.097209,
        "ms": 44445,
@@ -27774,74 +28306,4829 @@
      }
     }
    ]
+  },
+  {
+   "id": "local-agents-quests-haiku-1-20261219-031827",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": ""
+   },
+   "game": "local-agents-quests",
+   "tier": "haiku-1",
+   "config": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 38
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 1867,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.02644795,
+       "ms": 12170,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 205980,
+        "out": 1839,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.0031584,
+       "ms": 8491,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "local-agents-quests-haiku-1-20261219-050723",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": ""
+   },
+   "game": "local-agents-quests",
+   "tier": "haiku-1",
+   "config": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 0
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "error",
+       "pass": false,
+       "metrics": {},
+       "findings": [
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "local-agents-quests-haiku-1-20261219-092701",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": "aeabbe25b415fb8e5c72710b732d29bd87feb506b50f54571f852af7e1576ced"
+   },
+   "game": "local-agents-quests",
+   "tier": "haiku-1",
+   "config": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 0.0994
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 33
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 1849,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.02643895,
+       "ms": 15190,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0.005405405405405406
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 205924,
+        "out": 835,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.0026508,
+       "ms": 5645,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 10,
+        "inKey": 17
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 222710,
+        "out": 4224,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.0060239,
+       "ms": 22302,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 226209,
+        "out": 9966,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.0092448,
+       "ms": 44975,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 230001,
+        "out": 8296,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.008789,
+       "ms": 30274,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 3,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "testsMinimum": 7,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 3,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "testsMinimum": 7,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": false,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 24,
+        "testsFailed": 2,
+        "testsMinimum": 7,
+        "refereeFailures": 0,
+        "rulesNeverFired": 2,
+        "rulesUntagged": 2,
+        "scripts": 1,
+        "componentScripts": 1
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-3",
+       "pass": true,
+       "metrics": {
+        "round": 3,
+        "typeErrors": 0,
+        "testsPassed": 26,
+        "testsFailed": 0,
+        "testsMinimum": 7,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 1,
+        "componentScripts": 1
+       },
+       "findings": []
+      },
+      {
+       "gate": "script-notes",
+       "pass": true,
+       "metrics": {
+        "scripts": 1,
+        "componentHandling": 1,
+        "labelDisagrees": 1,
+        "sentBack": 0,
+        "gaps": 1
+       },
+       "findings": [
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 221208,
+        "out": 47984,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.0277537,
+       "ms": 201319,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 219128,
+        "out": 8079,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.0075932000000000005,
+       "ms": 31068,
+       "round": 2,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.3",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 219368,
+        "out": 14733,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.010944200000000001,
+       "ms": 50749,
+       "round": 3,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 30,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 0,
+        "heldbackFailed": 5,
+        "modelCalls": 8
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "box",
+       "text": "(private game)"
+      },
+      {
+       "id": "ambHome",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "ambHome",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "free",
+       "text": "(private game)"
+      },
+      {
+       "id": "quest",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "free",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "must-have",
+       "text": "(private game)"
+      },
+      {
+       "id": "may-place",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "must-have",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "forced",
+       "text": "(private game)"
+      },
+      {
+       "id": "pass",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "forced",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "(private game)"
+      },
+      {
+       "id": "yes",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "one",
+       "text": "(private game)"
+      },
+      {
+       "id": "two",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "one",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "chosen",
+       "text": "(private game)"
+      },
+      {
+       "id": "fixed",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "chosen",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "all",
+       "text": "(private game)"
+      },
+      {
+       "id": "after",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "all",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "share",
+       "text": "(private game)"
+      },
+      {
+       "id": "turn",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "share",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "pool",
+       "text": "(private game)"
+      },
+      {
+       "id": "later",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "pool",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "local-agents-quests-haiku-2-20261219-101116",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": ""
+   },
+   "game": "local-agents-quests",
+   "tier": "haiku-2",
+   "config": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 0.034
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 31
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 1629,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.02632895,
+       "ms": 14789,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "error",
+       "pass": false,
+       "metrics": {},
+       "findings": [
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 205719,
+        "out": 10964,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.0076948,
+       "ms": 33231,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "local-agents-quests-opus-1-20261219-030332",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": ""
+   },
+   "game": "local-agents-quests",
+   "tier": "opus-1",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 3.9427
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 50
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 4385,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 1.108278,
+       "ms": 52336,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 207229,
+        "out": 15659,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.407732,
+       "ms": 127594,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 28,
+        "inKey": 17
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 222710,
+        "out": 40610,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.968676,
+       "ms": 347924,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 231682,
+        "out": 16363,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 1.457978,
+       "ms": 144564,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "error",
+       "pass": false,
+       "metrics": {},
+       "findings": [
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "must-use",
+       "text": "(private game)"
+      },
+      {
+       "id": "empty-action",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "must-use",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "sit-out",
+       "text": "(private game)"
+      },
+      {
+       "id": "pass-retry",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "sit-out",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "counts",
+       "text": "(private game)"
+      },
+      {
+       "id": "extra",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "counts",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "yes",
+       "text": "(private game)"
+      },
+      {
+       "id": "no",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "yes",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "play-only",
+       "text": "(private game)"
+      },
+      {
+       "id": "forbidden",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "play-only",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "later-only",
+       "text": "(private game)"
+      },
+      {
+       "id": "self",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "later-only",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "spaces",
+       "text": "(private game)"
+      },
+      {
+       "id": "everything",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "spaces",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no-cap",
+       "text": "(private game)"
+      },
+      {
+       "id": "cap-10",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no-cap",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "public",
+       "text": "(private game)"
+      },
+      {
+       "id": "hidden",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "public",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "any-mandatory",
+       "text": "(private game)"
+      },
+      {
+       "id": "in-order",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "any-mandatory",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "home",
+       "text": "(private game)"
+      },
+      {
+       "id": "stays-held",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "home",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A12",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "any-own",
+       "text": "(private game)"
+      },
+      {
+       "id": "not-harbor",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "any-own",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A13",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "score",
+       "text": "(private game)"
+      },
+      {
+       "id": "no-score",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "score",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A14",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "share",
+       "text": "(private game)"
+      },
+      {
+       "id": "none",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "share",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A15",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "seat1",
+       "text": "(private game)"
+      },
+      {
+       "id": "random",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "seat1",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A16",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "full-turn",
+       "text": "(private game)"
+      },
+      {
+       "id": "no-quest",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "full-turn",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A17",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "round-intrigue",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "round-intrigue",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A18",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "p4-rogue",
+       "text": "(private game)"
+      },
+      {
+       "id": "p4-gold",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "p4-rogue",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A19",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "take1-pay2",
+       "text": "(private game)"
+      },
+      {
+       "id": "take2",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "take1-pay2",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A20",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "extra-quest",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "extra-quest",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A21",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "opp-both",
+       "text": "(private game)"
+      },
+      {
+       "id": "any-you",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "opp-both",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A22",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "control",
+       "text": "(private game)"
+      },
+      {
+       "id": "in-play",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "control",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A23",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "free-building",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "free-building",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A24",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "play-intrigue",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "play-intrigue",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A25",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "each",
+       "text": "(private game)"
+      },
+      {
+       "id": "one",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "each",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A26",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "yes",
+       "text": "(private game)"
+      },
+      {
+       "id": "no",
+       "text": "No."
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "yes",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A27",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "(private game)"
+      },
+      {
+       "id": "yes",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A28",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no-type",
+       "text": "(private game)"
+      },
+      {
+       "id": "typed",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no-type",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "local-agents-quests-opus-1-20261219-040127",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": ""
+   },
+   "game": "local-agents-quests",
+   "tier": "opus-1",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 1.171
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 89
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 7521,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 1.170998,
+       "ms": 77163,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "error",
+       "pass": false,
+       "metrics": {},
+       "findings": [
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "local-agents-quests-opus-1-20261219-085824",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": ""
+   },
+   "game": "local-agents-quests",
+   "tier": "opus-1",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 6.5567
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 77
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 7033,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 1.161238,
+       "ms": 67997,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0.021621621621621623
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 208997,
+        "out": 18605,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.473724,
+       "ms": 148882,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 25,
+        "inKey": 17
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 222710,
+        "out": 40642,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.969316,
+       "ms": 355868,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 230714,
+        "out": 33118,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 1.789206,
+       "ms": 294753,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "error",
+       "pass": false,
+       "metrics": {},
+       "findings": [
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 244407,
+        "out": 96000,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 2.163264,
+       "ms": 846014,
+       "round": 0,
+       "stop": "max_tokens"
+      }
+     ]
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "must-perform",
+       "text": "(private game)"
+      },
+      {
+       "id": "empty-action",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "must-perform",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "counts",
+       "text": "(private game)"
+      },
+      {
+       "id": "extra",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "counts",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "benefit-yes",
+       "text": "(private game)"
+      },
+      {
+       "id": "benefit-no",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "benefit-yes",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "home",
+       "text": "(private game)"
+      },
+      {
+       "id": "stays",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "home",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "now",
+       "text": "(private game)"
+      },
+      {
+       "id": "next",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "now",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "unlimited",
+       "text": "(private game)"
+      },
+      {
+       "id": "limited",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "unlimited",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no-limit",
+       "text": "(private game)"
+      },
+      {
+       "id": "ten",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no-limit",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "lost",
+       "text": "(private game)"
+      },
+      {
+       "id": "kept",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "lost",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "either",
+       "text": "(private game)"
+      },
+      {
+       "id": "order",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "either",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "(private game)"
+      },
+      {
+       "id": "yes",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "share",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "share",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A12",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "extra-agent-quest",
+       "text": "(private game)"
+      },
+      {
+       "id": "extra-quest-only",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "extra-agent-quest",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A13",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "any-own",
+       "text": "(private game)"
+      },
+      {
+       "id": "not-harbor",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "any-own",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A14",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "swap-free",
+       "text": "(private game)"
+      },
+      {
+       "id": "pay-less",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "swap-free",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A15",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "pay2",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "pay2",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A16",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "one",
+       "text": "(private game)"
+      },
+      {
+       "id": "each",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "one",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A17",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "as-spec",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "as-spec",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A18",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "as-spec",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "as-spec",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A19",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "spaces",
+       "text": "(private game)"
+      },
+      {
+       "id": "any",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "spaces",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A20",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "later-paid",
+       "text": "(private game)"
+      },
+      {
+       "id": "broad",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "later-paid",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A22",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "city",
+       "text": "(private game)"
+      },
+      {
+       "id": "plus-hall",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "city",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A23",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "s1",
+       "text": "(private game)"
+      },
+      {
+       "id": "random",
+       "text": "Random"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "s1",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A24",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "stays",
+       "text": "(private game)"
+      },
+      {
+       "id": "pool",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "stays",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A25",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "per-seat",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "per-seat",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A26",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "yes",
+       "text": "(private game)"
+      },
+      {
+       "id": "no",
+       "text": "No"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "yes",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "local-agents-quests-opus-2-20261219-051453",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": ""
+   },
+   "game": "local-agents-quests",
+   "tier": "opus-2",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 0
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "error",
+       "pass": false,
+       "metrics": {},
+       "findings": [
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "local-agents-quests-sonnet-1-20261219-012903",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": ""
+   },
+   "game": "local-agents-quests",
+   "tier": "sonnet-1",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 38
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 2142,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.531709,
+       "ms": 21004,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 206207,
+        "out": 3444,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.079672,
+       "ms": 19708,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 13,
+        "inKey": 17
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 222710,
+        "out": 7046,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.148698,
+       "ms": 50615,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 227048,
+        "out": 3389,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.120804,
+       "ms": 25834,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 229176,
+        "out": 48225,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.57342,
+       "ms": 321326,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pending",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 15,
+        "testsFailed": 1,
+        "testsMinimum": 21,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "s1",
+       "text": "(private game)"
+      },
+      {
+       "id": "random",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "s1",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "once-per-turn",
+       "text": "(private game)"
+      },
+      {
+       "id": "one-per-round",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "once-per-turn",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "pass",
+       "text": "(private game)"
+      },
+      {
+       "id": "illegal",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "pass",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "after",
+       "text": "(private game)"
+      },
+      {
+       "id": "space-order",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "after",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "leave-empty",
+       "text": "(private game)"
+      },
+      {
+       "id": "error",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "leave-empty",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "second-nothing",
+       "text": "(private game)"
+      },
+      {
+       "id": "steal",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "second-nothing",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "share",
+       "text": "(private game)"
+      },
+      {
+       "id": "seat-order",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "share",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "as-available",
+       "text": "(private game)"
+      },
+      {
+       "id": "unlimited",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "as-available",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "opponent-any",
+       "text": "(private game)"
+      },
+      {
+       "id": "opponent-free",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "opponent-any",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "as-published",
+       "text": "(private game)"
+      },
+      {
+       "id": "guess",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "as-published",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "as-published",
+       "text": "(private game)"
+      },
+      {
+       "id": "ignore",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "as-published",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A12",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no-mand",
+       "text": "(private game)"
+      },
+      {
+       "id": "extra",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no-mand",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A13",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no-limit",
+       "text": "(private game)"
+      },
+      {
+       "id": "limit",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no-limit",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "local-agents-quests-sonnet-1-20261219-015445",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": "03f3244e28016aee1d9b65e37637b3fdd19825d10d7a57474695a98a7761d25b"
+   },
+   "game": "local-agents-quests",
+   "tier": "sonnet-1",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 1.3102
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 35
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 1950,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.529789,
+       "ms": 20546,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 206028,
+        "out": 5168,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.096554,
+       "ms": 27419,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 10,
+        "inKey": 17
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 222710,
+        "out": 9113,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.169368,
+       "ms": 64912,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 227987,
+        "out": 3258,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.121372,
+       "ms": 24297,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 230019,
+        "out": 30025,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.393106,
+       "ms": 190428,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 15,
+        "testsFailed": 0,
+        "testsMinimum": 17,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "error",
+       "pass": false,
+       "metrics": {},
+       "findings": [
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "fx-from-card",
+       "text": "(private game)"
+      },
+      {
+       "id": "skip",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "fx-from-card",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "s1",
+       "text": "(private game)"
+      },
+      {
+       "id": "random",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "s1",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "one-each",
+       "text": "(private game)"
+      },
+      {
+       "id": "three-split",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "one-each",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "min-resources",
+       "text": "(private game)"
+      },
+      {
+       "id": "ignore",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "min-resources",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "pass-allowed",
+       "text": "(private game)"
+      },
+      {
+       "id": "never",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "pass-allowed",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "amb-first",
+       "text": "(private game)"
+      },
+      {
+       "id": "normal",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "amb-first",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "after-target",
+       "text": "(private game)"
+      },
+      {
+       "id": "by-space",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "after-target",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "normal",
+       "text": "(private game)"
+      },
+      {
+       "id": "extra",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "normal",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "gold",
+       "text": "(private game)"
+      },
+      {
+       "id": "resources",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "gold",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "No"
+      },
+      {
+       "id": "yes",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "local-agents-quests-sonnet-1-20261219-032157",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": "298a736a01e880bf2672996d77a5c248fede633720e3b6c77a713486ec3b45f8"
+   },
+   "game": "local-agents-quests",
+   "tier": "sonnet-1",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 3.9126
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 36
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 2176,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.532049,
+       "ms": 21948,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0.005405405405405406
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 206248,
+        "out": 13026,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.175574,
+       "ms": 69678,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 8,
+        "inKey": 17
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 222710,
+        "out": 9094,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.169178,
+       "ms": 66946,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 228543,
+        "out": 2905,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.118954,
+       "ms": 23984,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 230580,
+        "out": 63033,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.724308,
+       "ms": 409206,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 2,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "testsMinimum": 12,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 15,
+        "testsFailed": 0,
+        "testsMinimum": 12,
+        "refereeFailures": 0,
+        "rulesNeverFired": 11,
+        "rulesUntagged": 8,
+        "scripts": 15,
+        "componentScripts": 11
+       },
+       "findings": [
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": false,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 15,
+        "testsFailed": 0,
+        "testsMinimum": 12,
+        "refereeFailures": 0,
+        "rulesNeverFired": 4,
+        "rulesUntagged": 1,
+        "scripts": 15,
+        "componentScripts": 11
+       },
+       "findings": [
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-3",
+       "pass": true,
+       "metrics": {
+        "round": 3,
+        "typeErrors": 0,
+        "testsPassed": 15,
+        "testsFailed": 0,
+        "testsMinimum": 12,
+        "refereeFailures": 0,
+        "rulesNeverFired": 3,
+        "rulesUntagged": 0,
+        "scripts": 15,
+        "componentScripts": 11
+       },
+       "findings": []
+      },
+      {
+       "gate": "script-notes",
+       "pass": true,
+       "metrics": {
+        "scripts": 15,
+        "componentHandling": 11,
+        "labelDisagrees": 8,
+        "sentBack": 0,
+        "gaps": 11
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 229987,
+        "out": 16791,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.729879,
+       "ms": 84483,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 228998,
+        "out": 17180,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.731791,
+       "ms": 87843,
+       "round": 2,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.3",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 228940,
+        "out": 17103,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.730905,
+       "ms": 86117,
+       "round": 3,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 30,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 0,
+        "heldbackFailed": 5,
+        "modelCalls": 8
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "s1",
+       "text": "(private game)"
+      },
+      {
+       "id": "random",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "s1",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "next",
+       "text": "(private game)"
+      },
+      {
+       "id": "now",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "next",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "placed",
+       "text": "(private game)"
+      },
+      {
+       "id": "returns",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "placed",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "stay",
+       "text": "(private game)"
+      },
+      {
+       "id": "pool",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "stay",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "Adventurers",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "cubes",
+       "text": "(private game)"
+      },
+      {
+       "id": "all",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "cubes",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "(private game)"
+      },
+      {
+       "id": "yes",
+       "text": "Yes."
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "sheet",
+       "text": "(private game)"
+      },
+      {
+       "id": "skip",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "sheet",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "share",
+       "text": "(private game)"
+      },
+      {
+       "id": "first",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "share",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "local-agents-quests-sonnet-2-20261219-051107",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": ""
+   },
+   "game": "local-agents-quests",
+   "tier": "sonnet-2",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 0
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "error",
+       "pass": false,
+       "metrics": {},
+       "findings": [
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
+   "id": "local-agents-quests-sonnet-2-20261219-093651",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": "6ca4d4a76b2b0eab19981aa96e9f30e5473e5a0c0298b660f155ce319e10d08d"
+   },
+   "game": "local-agents-quests",
+   "tier": "sonnet-2",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "context": "ctx-faf1a7ad",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "costUsd": 3.5571
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 36
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 204147,
+        "out": 2043,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.530719,
+       "ms": 21723,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 206118,
+        "out": 10387,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.148924,
+       "ms": 57561,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 11,
+        "inKey": 17
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 222710,
+        "out": 8106,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.159298,
+       "ms": 56019,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 229002,
+        "out": 2162,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.112442,
+       "ms": 17888,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 230479,
+        "out": 54626,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.640036,
+       "ms": 360949,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 12,
+        "testsFailed": 1,
+        "testsMinimum": 18,
+        "refereeFailures": 120,
+        "rulesNeverFired": 35,
+        "rulesUntagged": 14,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 12,
+        "testsFailed": 1,
+        "testsMinimum": 18,
+        "refereeFailures": 120,
+        "rulesNeverFired": 35,
+        "rulesUntagged": 14,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": false,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 12,
+        "testsFailed": 1,
+        "testsMinimum": 18,
+        "refereeFailures": 120,
+        "rulesNeverFired": 35,
+        "rulesUntagged": 14,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-3",
+       "pass": false,
+       "metrics": {
+        "round": 3,
+        "typeErrors": 0,
+        "testsPassed": 13,
+        "testsFailed": 0,
+        "testsMinimum": 18,
+        "refereeFailures": 0,
+        "rulesNeverFired": 4,
+        "rulesUntagged": 4,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-4",
+       "pass": true,
+       "metrics": {
+        "round": 4,
+        "typeErrors": 0,
+        "testsPassed": 20,
+        "testsFailed": 0,
+        "testsMinimum": 18,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": []
+      },
+      {
+       "gate": "script-notes",
+       "pass": true,
+       "metrics": {
+        "scripts": 0,
+        "componentHandling": 0,
+        "labelDisagrees": 0,
+        "sentBack": 0,
+        "gaps": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 228135,
+        "out": 15653,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.714795,
+       "ms": 81886,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 228172,
+        "out": 15684,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.246002,
+       "ms": 76306,
+       "round": 2,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.3",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 228343,
+        "out": 16964,
+        "cacheRead": 203990,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.259144,
+       "ms": 86800,
+       "round": 3,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.4",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-faf1a7ad",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 227317,
+        "out": 18914,
+        "cacheRead": 0,
+        "cacheWrite": 203990
+       },
+       "costUsd": 0.745769,
+       "ms": 100160,
+       "round": 4,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 30,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 0,
+        "heldbackFailed": 5,
+        "modelCalls": 9
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "from-card-data",
+       "text": "(private game)"
+      },
+      {
+       "id": "only-rulebook",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "from-card-data",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "s1",
+       "text": "(private game)"
+      },
+      {
+       "id": "random",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "s1",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "pass",
+       "text": "(private game)"
+      },
+      {
+       "id": "out",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "pass",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "after",
+       "text": "(private game)"
+      },
+      {
+       "id": "either",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "after",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "space-order",
+       "text": "(private game)"
+      },
+      {
+       "id": "seat-order",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "space-order",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "unavailable",
+       "text": "(private game)"
+      },
+      {
+       "id": "nothing",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "unavailable",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "any-open",
+       "text": "(private game)"
+      },
+      {
+       "id": "fixed",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "any-open",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "share",
+       "text": "(private game)"
+      },
+      {
+       "id": "first",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "share",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "(private game)"
+      },
+      {
+       "id": "yes",
+       "text": "Yes."
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "Cards",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "unlimited",
+       "text": "(private game)"
+      },
+      {
+       "id": "limit",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "unlimited",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "adventurers-limited",
+       "text": "(private game)"
+      },
+      {
+       "id": "all-limited",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "adventurers-limited",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
   }
  ],
  "spend": {
-  "usd": 61.6403,
+  "usd": 84.5262,
   "cap": 100,
   "byModel": {
    "fake": 0,
-   "claude-haiku-5-5": 2.024522609999999,
-   "claude-sonnet-5-5": 24.03499350000001,
-   "claude-opus-5-5": 35.58081779999999
+   "claude-haiku-5-5": 2.187591259999999,
+   "claude-sonnet-5-5": 35.08736550000001,
+   "claude-opus-5-5": 47.25122779999998
   }
  },
  "gaps": {
-  "generated": "2026-12-18T22:38:10.681Z",
+  "generated": "2026-12-19T10:46:14.265Z",
   "totals": {
-   "scripts": 67,
-   "gameLogic": 37,
-   "componentHandling": 30,
-   "gaps": 30,
+   "scripts": 70,
+   "gameLogic": 41,
+   "componentHandling": 29,
+   "gaps": 29,
    "sentBack": 0
   },
   "groups": [
    {
     "helper": "none",
-    "count": 10,
+    "count": 16,
     "games": [
      "hearts-trick",
-     "odd-queen",
      "open-melds",
      "rank-books",
      "seven-columns",
-     "wild-eights"
+     "wild-eights",
+     "local-agents-quests"
     ],
     "entries": [
-     {
-      "source": "pack:hearts-trick",
-      "game": "hearts-trick",
-      "tier": "hand",
-      "block": "opener",
-      "note": {
-       "rule": "R3",
-       "kind": "component handling",
-       "does": "who holds the two of clubs",
-       "closest": "none",
-       "whyNot": "no helper finds who holds a card with given props"
-      },
-      "kind": "component handling",
-      "signals": [
-       "reads where components are"
-      ]
-     },
-     {
-      "source": "pack:hearts-trick",
-      "game": "hearts-trick",
-      "tier": "hand",
-      "block": "twoOfClubs",
-      "note": {
-       "rule": "R3",
-       "kind": "component handling",
-       "does": "the two of clubs among all cards",
-       "closest": "none",
-       "whyNot": "no helper finds a component by its props"
-      },
-      "kind": "component handling",
-      "signals": [
-       "reads where components are"
-      ]
-     },
      {
       "source": "pack:hearts-trick",
       "game": "hearts-trick",
@@ -27853,23 +33140,6 @@
        "does": "penalty points taken, with shooting the moon",
        "closest": "none",
        "whyNot": "scoring formula of this game"
-      },
-      "kind": "component handling",
-      "signals": [
-       "reads where components are"
-      ]
-     },
-     {
-      "source": "pack:odd-queen",
-      "game": "odd-queen",
-      "tier": "hand",
-      "block": "holder",
-      "note": {
-       "rule": "R4",
-       "kind": "component handling",
-       "does": "finds which hand holds the odd queen",
-       "closest": "none",
-       "whyNot": "no helper finds who holds a card with given props"
       },
       "kind": "component handling",
       "signals": [
@@ -27977,281 +33247,171 @@
       "signals": [
        "reads where components are"
       ]
-     }
-    ]
-   },
-   {
-    "helper": "cards.move",
-    "menu": {
-     "group": "Cards and decks",
-     "name": "Draw, deal, discard, take",
-     "built": true
-    },
-    "count": 6,
-    "games": [
-     "hearts-trick",
-     "open-melds",
-     "partner-tricks",
-     "seven-columns"
-    ],
-    "entries": [
-     {
-      "source": "pack:hearts-trick",
-      "game": "hearts-trick",
-      "tier": "hand",
-      "block": "handOf",
-      "note": {
-       "rule": "glue",
-       "kind": "component handling",
-       "does": "a seat's hand as a list for a choice",
-       "closest": "cards.move",
-       "whyNot": "cards(zone) gives the same as a block; kept from an earlier version"
-      },
-      "kind": "component handling",
-      "signals": [
-       "reads where components are"
-      ]
      },
      {
-      "source": "pack:hearts-trick",
-      "game": "hearts-trick",
-      "tier": "hand",
-      "block": "cardsLeft",
+      "source": "local-agents-quests-haiku-1-20261219-092701",
+      "game": "local-agents-quests",
+      "tier": "haiku-1",
+      "block": "openSpaces",
       "note": {
-       "rule": "R6",
-       "kind": "component handling",
-       "does": "cards left in all hands",
-       "closest": "cards.move",
-       "whyNot": "could be count(cards(z)) summed over seats"
+       "rule": "R4",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
       },
       "kind": "component handling",
       "signals": [
-       "reads where components are"
-      ]
+       "(private game)"
+      ],
+      "code": "(private game)"
      },
      {
-      "source": "pack:open-melds",
-      "game": "open-melds",
-      "tier": "hand",
-      "block": "layOff",
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "spaces",
       "note": {
-       "rule": "glue",
+       "rule": "R9",
        "kind": "component handling",
-       "does": "decodes a lay-off answer and moves the card to the top or bottom of the meld",
-       "closest": "cards.move",
-       "whyNot": "glue"
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
       },
       "kind": "component handling",
       "signals": [
-       "moves components"
-      ]
+       "(private game)"
+      ],
+      "code": "(private game)"
      },
      {
-      "source": "pack:partner-tricks",
-      "game": "partner-tricks",
-      "tier": "hand",
-      "block": "lastDealt",
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "copyTargets",
       "note": {
-       "rule": "R2",
+       "rule": "R19",
        "kind": "component handling",
-       "does": "the dealer's last dealt card (turned up for trumps)",
-       "closest": "cards.move",
-       "whyNot": "no helper names the last card dealt to a seat"
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
       },
       "kind": "component handling",
       "signals": [
-       "reads where components are"
-      ]
+       "(private game)"
+      ],
+      "code": "(private game)"
      },
      {
-      "source": "pack:seven-columns",
-      "game": "seven-columns",
-      "tier": "hand",
-      "block": "won",
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "act",
       "note": {
-       "rule": "R6",
-       "kind": "component handling",
-       "does": "all four foundations hold 13 cards",
-       "closest": "cards.move",
-       "whyNot": "could be count(cards(z)) blocks; kept short as script"
+       "rule": "R11",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
       },
       "kind": "component handling",
       "signals": [
-       "reads where components are"
-      ]
+       "(private game)",
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
      },
      {
-      "source": "pack:seven-columns",
-      "game": "seven-columns",
-      "tier": "hand",
-      "block": "home",
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "doable",
       "note": {
-       "rule": "R6",
-       "kind": "component handling",
-       "does": "cards on the foundations (the score)",
-       "closest": "cards.move",
-       "whyNot": "could be count(cards(z)) blocks summed; kept short as script"
+       "rule": "R15",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
       },
       "kind": "component handling",
       "signals": [
-       "reads where components are"
-      ]
-     }
-    ]
-   },
-   {
-    "helper": "rummy",
-    "menu": {
-     "group": "Cards and decks",
-     "name": "Rummy melds",
-     "built": true
-    },
-    "count": 4,
-    "games": [
-     "odd-queen",
-     "open-melds",
-     "rank-books"
-    ],
-    "entries": [
-     {
-      "source": "pack:odd-queen",
-      "game": "odd-queen",
-      "tier": "hand",
-      "block": "pairs",
-      "note": {
-       "rule": "R2",
-       "kind": "component handling",
-       "does": "lays down every pair of matching rank in a hand",
-       "closest": "rummy",
-       "whyNot": "rummy finds playing-card melds for deadwood; finding and laying down pairs from a hand is missing"
-      },
-      "kind": "component handling",
-      "signals": [
-       "moves components",
-       "reads where components are"
-      ]
+       "(private game)"
+      ],
+      "code": "(private game)"
      },
      {
-      "source": "pack:open-melds",
-      "game": "open-melds",
-      "tier": "hand",
-      "block": "meldOptions",
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "canDo",
       "note": {
-       "rule": "R2",
-       "kind": "component handling",
-       "does": "melds a seat can lay, and cards it can lay off at either end of a meld on the table",
-       "closest": "rummy",
-       "whyNot": "rummy finds melds in a hand; laying off onto melds in zones at the low or high end is missing"
+       "rule": "R15",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
       },
       "kind": "component handling",
       "signals": [
-       "reads where components are"
-      ]
+       "(private game)"
+      ],
+      "code": "(private game)"
      },
      {
-      "source": "pack:open-melds",
-      "game": "open-melds",
-      "tier": "hand",
-      "block": "layMeld",
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "doQuest",
       "note": {
-       "rule": "R2",
-       "kind": "component handling",
-       "does": "moves a chosen meld into the first empty meld zone, in rank order",
-       "closest": "rummy",
-       "whyNot": "no helper lays a meld out on the table"
+       "rule": "R15",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
       },
       "kind": "component handling",
       "signals": [
-       "moves components",
-       "reads where components are"
-      ]
+       "(private game)"
+      ],
+      "code": "(private game)"
      },
      {
-      "source": "pack:rank-books",
-      "game": "rank-books",
-      "tier": "hand",
-      "block": "fullRanks",
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "intrigue",
       "note": {
-       "rule": "R3",
-       "kind": "component handling",
-       "does": "ranks of which a seat holds all four",
-       "closest": "rummy",
-       "whyNot": "rummy is shaped for deadwood; collecting sets (books) from a hand is missing"
+       "rule": "R21",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
       },
       "kind": "component handling",
       "signals": [
-       "reads where components are"
-      ]
-     }
-    ]
-   },
-   {
-    "helper": "deck-order",
-    "menu": {
-     "group": "Cards and decks",
-     "name": "Put a card anywhere in a deck",
-     "built": false
-    },
-    "count": 3,
-    "games": [
-     "odd-queen",
-     "open-melds",
-     "seven-columns"
-    ],
-    "entries": [
-     {
-      "source": "pack:odd-queen",
-      "game": "odd-queen",
-      "tier": "hand",
-      "block": "takeNth",
-      "note": {
-       "rule": "R3",
-       "kind": "component handling",
-       "does": "takes the n-th card of another hand, unseen, into own hand",
-       "closest": "deck-order",
-       "whyNot": "move takes only the top or bottom; taking a hidden card by position is missing"
-      },
-      "kind": "component handling",
-      "signals": [
-       "moves components",
-       "reads where components are"
-      ]
+       "(private game)"
+      ],
+      "code": "(private game)"
      },
      {
-      "source": "pack:open-melds",
-      "game": "open-melds",
-      "tier": "hand",
-      "block": "restock",
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "finalScoring",
       "note": {
-       "rule": "R5",
-       "kind": "component handling",
-       "does": "turns the discard pile, all but its top card, over into the stock, not shuffled",
-       "closest": "deck-order",
-       "whyNot": "what happens when the deck runs out (turn the discards over, keep the top) is missing"
+       "rule": "R24",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
       },
       "kind": "component handling",
       "signals": [
-       "moves components",
-       "reads where components are"
-      ]
-     },
-     {
-      "source": "pack:seven-columns",
-      "game": "seven-columns",
-      "tier": "hand",
-      "block": "apply",
-      "note": {
-       "rule": "R3",
-       "kind": "component handling",
-       "does": "carries out a move code, moving a run of cards from a position in a column",
-       "closest": "deck-order",
-       "whyNot": "moving a run of cards from the middle of a pile is missing"
-      },
-      "kind": "component handling",
-      "signals": [
-       "moves components",
-       "reads where components are"
-      ]
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
      }
     ]
    },
@@ -28299,6 +33459,55 @@
       },
       "kind": "component handling",
       "signals": [
+       "reads where components are"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "rummy",
+    "menu": {
+     "group": "Cards and decks",
+     "name": "Rummy melds",
+     "built": true
+    },
+    "count": 2,
+    "games": [
+     "open-melds"
+    ],
+    "entries": [
+     {
+      "source": "pack:open-melds",
+      "game": "open-melds",
+      "tier": "hand",
+      "block": "meldOptions",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "melds a seat can lay, and cards it can lay off at either end of a meld on the table",
+       "closest": "rummy",
+       "whyNot": "rummy finds melds in a hand; laying off onto melds in zones at the low or high end is missing"
+      },
+      "kind": "component handling",
+      "signals": [
+       "reads where components are"
+      ]
+     },
+     {
+      "source": "pack:open-melds",
+      "game": "open-melds",
+      "tier": "hand",
+      "block": "layMeld",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "moves a chosen meld into the first empty meld zone, in rank order",
+       "closest": "rummy",
+       "whyNot": "no helper lays a meld out on the table"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components",
        "reads where components are"
       ]
      }
@@ -28353,28 +33562,92 @@
     ]
    },
    {
-    "helper": "deck-setup",
+    "helper": "cards.move",
     "menu": {
      "group": "Cards and decks",
-     "name": "Build the starting decks",
-     "built": false
+     "name": "Draw, deal, discard, take",
+     "built": true
     },
     "count": 1,
     "games": [
-     "seventy-two-tiles"
+     "open-melds"
     ],
     "entries": [
      {
-      "source": "pack:seventy-two-tiles",
-      "game": "seventy-two-tiles",
+      "source": "pack:open-melds",
+      "game": "open-melds",
       "tier": "hand",
-      "block": "dealFollowers",
+      "block": "layOff",
       "note": {
-       "rule": "R1",
+       "rule": "glue",
        "kind": "component handling",
-       "does": "gives each seat the followers of its colour",
-       "closest": "deck-setup",
-       "whyNot": "dealing components to seats by an owner prop is missing"
+       "does": "decodes a lay-off answer and moves the card to the top or bottom of the meld",
+       "closest": "cards.move",
+       "whyNot": "glue"
+      },
+      "kind": "component handling",
+      "signals": [
+       "moves components"
+      ]
+     }
+    ]
+   },
+   {
+    "helper": "counters.marks",
+    "menu": {
+     "group": "Counters, tokens and tracks",
+     "name": "Tokens on a component",
+     "built": true
+    },
+    "count": 1,
+    "games": [
+     "local-agents-quests"
+    ],
+    "entries": [
+     {
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "startRound",
+      "note": {
+       "rule": "R7",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "counters.marks",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     }
+    ]
+   },
+   {
+    "helper": "deck-order",
+    "menu": {
+     "group": "Cards and decks",
+     "name": "Put a card anywhere in a deck, and draw when it runs out",
+     "built": true
+    },
+    "count": 1,
+    "games": [
+     "seven-columns"
+    ],
+    "entries": [
+     {
+      "source": "pack:seven-columns",
+      "game": "seven-columns",
+      "tier": "hand",
+      "block": "apply",
+      "note": {
+       "rule": "R3",
+       "kind": "component handling",
+       "does": "carries out a move code, moving a run of cards from a position in a column",
+       "closest": "deck-order",
+       "whyNot": "the run move itself is deckOrder.moveTop, but which run moves comes packed in a patience move code (one option list for every kind of move), so decoding it stays script"
       },
       "kind": "component handling",
       "signals": [
@@ -28388,8 +33661,8 @@
     "helper": "hand",
     "menu": {
      "group": "Cards and decks",
-     "name": "Hand limits and passing",
-     "built": false
+     "name": "Hands: who holds what, pairs and sets, limits, passing, drafting",
+     "built": true
     },
     "count": 1,
     "games": [
@@ -28412,6 +33685,72 @@
       "signals": [
        "reads where components are"
       ]
+     }
+    ]
+   },
+   {
+    "helper": "market",
+    "menu": {
+     "group": "Markets and displays",
+     "name": "Supply piles",
+     "built": true
+    },
+    "count": 1,
+    "games": [
+     "local-agents-quests"
+    ],
+    "entries": [
+     {
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "buy",
+      "note": {
+       "rule": "R13",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "market",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     }
+    ]
+   },
+   {
+    "helper": "resources",
+    "menu": {
+     "group": "Resources and money",
+     "name": "Costs, trades and limits",
+     "built": false
+    },
+    "count": 1,
+    "games": [
+     "local-agents-quests"
+    ],
+    "entries": [
+     {
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "give",
+      "note": {
+       "rule": "R11",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "resources",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
      }
     ]
    },
