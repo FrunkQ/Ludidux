@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { GamePack } from '@ludidux/core';
 import { lintPack } from '@ludidux/kit';
 import { simulate } from '@ludidux/referee';
-import { packs } from '../../../../packs/registry.js';
+import { allPacks } from '../../../../packs/local.js';
 import { fidelity } from '../fidelity.js';
 import { auditScripts } from '../scripts.js';
 
@@ -79,7 +79,7 @@ try {
   // What each script block the pack wrote itself does (component handling or game logic), checked from its code and a few playouts.
   out.scripts = auditScripts(pack, { games: 10 });
   if (goldName) {
-    const gold = packs[goldName];
+    const gold = (await allPacks())[goldName];
     out.fidelity = counts.map((seats) => {
       const f = fidelity(gold, pack, { seats, games: Math.max(10, Math.floor(games / 10)), seed: 'gate', ignoreCounters });
       return { seats, games: f.games, agreed: f.agreed, divergences: f.divergences.slice(0, 3).map((d) => ({ seed: d.seed, at: d.at, what: d.what, gold: d.gold, candidate: d.candidate })) };
