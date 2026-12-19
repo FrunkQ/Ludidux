@@ -35,12 +35,22 @@ export interface FidelityOptions {
 }
 
 /** Meaning mode: leave out what is only layout (the options on offer; zones named after a component's id, such as agents on a space, whose count still shows in the pools). */
-function meaningOf(o: Record<string, Json>, s: GameState, meaning: boolean): Record<string, Json> {
+function meaningOf(o: Record<string, Json>, s: GameState, meaning: boolean, pieces: ReadonlySet<string> = new Set()): Record<string, Json> {
   if (!meaning) return o;
   delete o.asking;
   const zones = o.zones as Record<string, Json>;
   for (const k of Object.keys(zones)) if (s.components[k.split('@')[1]]) delete zones[k];
+  // Pieces and tokens that differ only by a copy number (agent-3-1, agent-3-2) are one kind: which copy sits where is layout.
+  for (const [k, items] of Object.entries(zones)) {
+    if (!Array.isArray(items) || !items.some((x) => pieces.has(String(x)))) continue;
+    zones[k] = items.map((x) => (pieces.has(String(x)) ? String(x).replace(/-\d+$/, '') : x)).sort();
+  }
   return o;
+}
+
+/** Slots of pieces and tokens, in either pack. */
+function pieceSlots(...packs: GamePack[]): Set<string> {
+  return new Set(packs.flatMap((p) => p.components.filter((c) => c.shape === 'piece' || c.shape === 'token').map((c) => c.slot)));
 }
 
 /** Lay the candidate's components out as the gold's, by slot, in every gold zone the candidate also has. */
@@ -190,8 +200,9 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
     const replay: Json[] = [];
     let diverged: Divergence | null = null;
     const meaning = !!opts.meaning;
-    const seeG = (s: GameState) => meaningOf(observe(rtG, s, {}, unorderedG, shared), s, meaning);
-    const seeC = (s: GameState) => meaningOf(observe(rtC, s, names, unorderedG, shared), s, meaning);
+    const pieces = pieceSlots(gold, candidate);
+    const seeG = (s: GameState) => meaningOf(observe(rtG, s, {}, unorderedG, shared), s, meaning, pieces);
+    const seeC = (s: GameState) => meaningOf(observe(rtC, s, names, unorderedG, shared), s, meaning, pieces);
     const compare = () => {
       report.positions++;
       const d = firstDiff(seeG(sg), seeC(sc));
