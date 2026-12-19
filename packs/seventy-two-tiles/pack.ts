@@ -15,6 +15,7 @@ import {
   move, ne, not, nth, place, prompt, scriptValue, script, seats, seq, shuffle, top, when, zone, lit, list,
   tiles as T,
   type Comp, type E, type EdgeDef, type List, type Seat,
+  deckSetup, typeOf, eq,
 } from '@ludidux/kit';
 
 // ---------------------------------------------------------------- tiles
@@ -185,15 +186,6 @@ const hooks = {
   },
 
   /** Each seat takes the 7 followers of its colour. */
-  dealFollowers: (api: HookApi) => {
-    const out: Stmt[] = [];
-    for (const id of api.zoneItems('box')) {
-      if (api.state.components[id].type !== 'follower') continue;
-      const seat = `s${api.prop(id, 'owner')}`;
-      if (api.state.seats.includes(seat)) out.push({ k: 'move', comps: lit_(id), to: lit_(`supply@${seat}`) });
-    }
-    return out;
-  },
 };
 
 // ---------------------------------------------------------------- flow
@@ -239,7 +231,7 @@ const flow = seq(
   R('R1', seq(
     place(top(zone('start')), zone('board'), lit([0, 0]) as never),
     shuffle(bag),
-    script('dealFollowers'),
+    deckSetup.dealByOwner(zone('box'), 'supply', 'owner', (c) => eq(typeOf(c), 'follower')),
   )),
   loop(eachSeat(clockwise(), turn), { label: 'game' }),
 );
@@ -286,7 +278,6 @@ export default definePack({
     claimable: { rule: 'R3', kind: 'game logic', does: 'features of the new tile a follower may stand on: areas nobody holds yet', closest: 'tiles', whyNot: 'tiles finds regions but not who holds them (regions and claims are missing)' },
     scoreCompleted: { rule: 'R4', kind: 'component handling', does: 'scores roads, walled areas and cloisters the new tile finished, and sends followers home', closest: 'tiles', whyNot: 'scoring by majority of followers in a region is missing' },
     finalScoring: { rule: 'R8', kind: 'game logic', does: 'end of game scoring for unfinished areas and fields', closest: 'tiles', whyNot: 'scoring by majority of followers in a region is missing' },
-    dealFollowers: { rule: 'R1', kind: 'component handling', does: 'gives each seat the followers of its colour', closest: 'deck-setup', whyNot: 'dealing components to seats by an owner prop is missing' },
   },
 });
 

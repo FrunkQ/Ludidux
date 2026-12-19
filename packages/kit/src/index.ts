@@ -8,5 +8,14 @@ export * as playingcards from './modules/playingcards.js';
 export { rummy } from './modules/rummy.js';
 export { tricks } from './modules/tricks.js';
 export * as board from './modules/board/index.js';
+// Card and deck helpers: several small ones a builder picks and combines. They
+// check what a component can do, never its type, so tiles, boards and dice in a
+// stack, hand or bag work the same.
+export * as deckSetup from './modules/cards/setup.js';
+export * as deckOrder from './modules/cards/order.js';
+export * as shuffling from './modules/cards/shuffle.js';
+export * as hands from './modules/cards/hand.js';
+export * as gaining from './modules/cards/gain.js';
+export * as bag from './modules/cards/bag.js';
 export { HELPER_MENU, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type MenuGroup, type MenuRow } from './menu.js';
 export { helperHooks, helperOf, noteProblems, scriptSignals, checkedKind, signalWords, type ScriptSignals } from './scripts.js';

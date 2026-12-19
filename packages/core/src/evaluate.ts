@@ -247,6 +247,20 @@ export function evaluate(rt: Runtime, s: GameState, e: Expr, chain?: Chain): Jso
     }
     case 'has':
       return asList(ev(e.list), 'has').some((x) => eq(x, ev(e.item)));
+    case 'distinct': {
+      const seen = new Set<string>();
+      return asList(ev(e.list), 'distinct').filter((x) => {
+        const k = canonical(x);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+    case 'typeOf': {
+      const id = ev(e.comp);
+      if (id === null) return null;
+      return s.components[id as string]?.type ?? null;
+    }
     case 'scriptValue': {
       const hook = rt.hooks[e.name] as ExprHook | undefined;
       if (!hook) throw new EngineError(`unknown script block "${e.name}"`, e.id);

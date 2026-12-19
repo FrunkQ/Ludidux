@@ -17,8 +17,9 @@ export type ZoneShape = 'stack' | 'set' | 'row' | 'grid' | 'hex' | 'graph' | 'tr
 /**
  * public: everyone. owner: only the owning seat. hidden: nobody (decks).
  * countOnly: owner sees contents, others only the count. topPublic: top item public, rest hidden.
+ * others: every seat but the owner (a hand held facing away from its owner).
  */
-export type Visibility = 'public' | 'owner' | 'hidden' | 'countOnly' | 'topPublic';
+export type Visibility = 'public' | 'owner' | 'hidden' | 'countOnly' | 'topPublic' | 'others';
 
 export interface ZoneDef {
   name: string;
@@ -260,6 +261,10 @@ export type Expr =
   | (BlockBase & { k: 'last'; list: Expr })
   | (BlockBase & { k: 'has'; list: Expr; item: Expr })
   | (BlockBase & { k: 'any'; list: Expr; as: string; where: Expr })
+  /** The list with repeats taken out (first one kept). */
+  | (BlockBase & { k: 'distinct'; list: Expr })
+  /** A component's type, as declared on its row. */
+  | (BlockBase & { k: 'typeOf'; comp: Expr })
   | (BlockBase & { k: 'scriptValue'; name: string; args?: Expr[] });
 
 export type Op =
@@ -297,7 +302,13 @@ export type Stmt =
   | (BlockBase & { k: 'let'; name: string; value: Expr })
   | (BlockBase & { k: 'forEach'; list: Expr; as: string; body: Stmt })
   // effects
-  | (BlockBase & { k: 'move'; comps: Expr; to: Expr; at?: 'top' | 'bottom' })
+  /**
+   * Move components to a zone: on top (default) or at the bottom; or at a depth
+   * counted from the top (`index`: 0 = on top, past the bottom = at the
+   * bottom); or at a random depth from lo to hi, both counted from the top
+   * (`between`, one keyed draw per component).
+   */
+  | (BlockBase & { k: 'move'; comps: Expr; to: Expr; at?: 'top' | 'bottom'; index?: Expr; between?: Expr[] })
   | (BlockBase & { k: 'moveAll'; from: Expr; to: Expr; at?: 'top' | 'bottom' })
   /** Put a component in a zone at a position (a list of integers, e.g. [x, y]), optionally turned (a tile's rotation). */
   | (BlockBase & { k: 'place'; comp: Expr; to: Expr; pos: Expr; turn?: Expr })
@@ -310,7 +321,8 @@ export type Stmt =
   /** Add (or with a negative number take) tokens of a kind on components. Never below zero. */
   | (BlockBase & { k: 'mark'; comps: Expr; name: string; by: Expr })
   | (BlockBase & { k: 'gather'; zones: string[]; to: Expr })
-  | (BlockBase & { k: 'shuffle'; zone: Expr })
+  /** Shuffle a zone; or only `top` items of it, starting `skip` items down from the top. */
+  | (BlockBase & { k: 'shuffle'; zone: Expr; top?: Expr; skip?: Expr })
   | (BlockBase & { k: 'reveal'; comps: Expr })
   | (BlockBase & { k: 'peek'; comps: Expr; seats: Expr })
   | (BlockBase & { k: 'adjust'; counter: string; seat?: Expr; by: Expr })

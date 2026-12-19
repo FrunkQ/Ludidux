@@ -20,7 +20,6 @@ const hooks = {
   trickWinner: (api: HookApi) => tricks.trickWinner(api, api.eval({ k: 'var', name: 'trump' }) as number),
   append: tricks.appendHook,
   /** The dealer's last card (dealt last, so last in the hand). */
-  lastDealt: (api: HookApi) => api.zoneItems('hand@s4').at(-1)!,
   suitOf: (api: HookApi, id: Json) => tricks.card(api, id as string).suit,
 };
 
@@ -30,7 +29,7 @@ const ab = team('s1', 's3'), cd = team('s2', 's4');
 const flow: Stmt = seq(
   R('R1', shuffle(zone('stock'))),
   R('R1', repeat(13, forEach(list(S('s1'), S('s2'), S('s3'), S('s4')), (s) => move(top(zone('stock')), zone('hand', s))))),
-  R('R2', seq(reveal(scriptValue('lastDealt') as never), setVar('trump', null, scriptValue('suitOf', scriptValue('lastDealt'))))),
+  R('R2', seq(reveal(top(zone('hand', S('s4')))), setVar('trump', null, scriptValue('suitOf', top(zone('hand', S('s4'))))))),
   R('R3', setVar('leader', null, S('s1'))),
   R('R3', loop(tricks.playTrick(), { label: 'tricks', until: eq(add(ab, cd), lit(13)) })),
   R('R4', when(
@@ -73,7 +72,6 @@ export default definePack({
   scriptNotes: {
     legal: { rule: 'glue', kind: 'game logic', does: 'one-line call to tricks.legal for playTrick', closest: 'tricks', whyNot: 'glue' },
     trickWinner: { rule: 'glue', kind: 'game logic', does: 'one-line call to tricks.trickWinner for playTrick', closest: 'tricks', whyNot: 'glue' },
-    lastDealt: { rule: 'R2', kind: 'component handling', does: 'the dealer\'s last dealt card (turned up for trumps)', closest: 'cards.move', whyNot: 'no helper names the last card dealt to a seat' },
-    suitOf: { rule: 'glue', kind: 'game logic', does: 'reads a card\'s suit by id', closest: 'none', whyNot: 'glue' },
+      suitOf: { rule: 'glue', kind: 'game logic', does: 'reads a card\'s suit by id', closest: 'none', whyNot: 'glue' },
   },
 });

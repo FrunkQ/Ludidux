@@ -11,6 +11,7 @@ import {
   list, loop, move, playingcards, prompt, repeat, script, scriptValue, seats, seq, setCounter, setVar, top, when, zone, shuffle,
   brk, sum, neg,
   type Comp, type List, type Seat, type Stmt,
+  deckOrder,
 } from '@ludidux/kit';
 
 const { standardDeck } = playingcards;
@@ -92,10 +93,6 @@ const hooks = {
   slot: (api: HookApi, id: Json) => api.state.components[id as string].slot,
   handValue: (api: HookApi, seat: Json) => api.zoneItems(`hand@${seat}`).reduce((t, id) => t + value(pc(api, id).rank), 0),
   /** Turn the discard pile, all but its top card, over into the stock (same order reversed, not shuffled). */
-  restock: (api: HookApi) => {
-    const pile = [...api.zoneItems('discard')];
-    return pile.slice(0, -1).reverse().map((id) => move(lit(id) as never, zone('stock')));
-  },
 };
 
 const me = $<Seat>('player');
@@ -115,7 +112,7 @@ const blocked: Stmt = R('R5', seq(
 const turn = (s: ReturnType<typeof $<Seat>>): Stmt =>
   seq(
     let_('player', s),
-    R('R5', when(isEmpty(cards(zone('stock'))), seq(adjust('restocks', null, 1), when(gt(counter('restocks'), lit(1)), blocked, script('restock'))))),
+    R('R5', when(isEmpty(cards(zone('stock'))), seq(adjust('restocks', null, 1), when(gt(counter('restocks'), lit(1)), blocked, deckOrder.turnOver(zone('discard'), zone('stock'), { keepTop: 1 }))))),
     R('R3', prompt(me, chooseOption(scriptValue<List<Json>>('drawFrom')), 'd', { label: 'draw' })),
     R('R3', when(
       eq($<string>('d'), lit('discard')),
@@ -184,6 +181,5 @@ export default definePack({
     discards: { rule: 'R3', kind: 'component handling', does: 'any card but the one just taken from the discard pile', closest: 'hand', whyNot: '"not the card just taken" is a rule of this game' },
     slot: { rule: 'glue', kind: 'game logic', does: 'a card\'s slot, so it can be kept in a var without leaking (pitfall 9)', closest: 'none', whyNot: 'glue' },
     handValue: { rule: 'R6', kind: 'component handling', does: 'card points left in a hand', closest: 'counters', whyNot: 'card values by rank need a table' },
-    restock: { rule: 'R5', kind: 'component handling', does: 'turns the discard pile, all but its top card, over into the stock, not shuffled', closest: 'deck-order', whyNot: 'what happens when the deck runs out (turn the discards over, keep the top) is missing' },
   },
 });

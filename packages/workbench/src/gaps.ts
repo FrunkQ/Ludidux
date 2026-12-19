@@ -7,9 +7,11 @@
 // counted, never listed. Sources: model runs (runs/<id>/scripts.json) and, with
 // --packs, our own hand-built packs (their notes are the baseline).
 //
-//   npx tsx packages/workbench/src/gaps.ts [--packs] [--runs runs] [--json out.json]
+//   npx tsx packages/workbench/src/gaps.ts [--packs] [--runs runs] [--json out.json] [--judge jev|fake|<claude id>]
+// --judge runs the double check on our own packs' component-handling blocks (with --packs; Jev needs
+// OPENROUTER_API_KEY, its cost goes in runs/ledger.jsonl).
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ScriptNote } from '@ludidux/core';
@@ -103,7 +105,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (argv.includes('--packs')) {
     const { packs } = await import('../../../packs/registry.js');
     const { auditScripts } = await import('./scripts.js');
-    for (const [name, pack] of Object.entries(packs)) sources.push({ source: `pack:${name}`, game: name, tier: 'hand', scripts: auditScripts(pack, { games: 5 }) });
+    const j = opt('judge');
+    let judge: import('./pipeline/helper-check.js').HelperJudge | undefined;
+    if (j) {
+      const hc = await import('./pipeline/helper-check.js');
+      const m = await import('./pipeline/model.js');
+      const ledger = new m.Ledger(join(root, 'runs', 'ledger.jsonl'), Number(opt('cap', '100')));
+      judge = j === 'fake' ? new hc.FakeJudge() : j === 'jev' || j.startsWith('typesafe/') ? new hc.JevJudge(j === 'jev' ? undefined : j, { ledger, run: 'helper-check-packs' }) : new hc.ClientJudge(new m.AnthropicModel(j), ledger, 'helper-check-packs');
+    }
+    for (const [name, pack] of Object.entries(packs)) {
+      const audited = auditScripts(pack, { games: 5 });
+      const scripts = judge ? await (await import('./pipeline/helper-check.js')).doubleCheck(audited, judge) : audited;
+      sources.push({ source: `pack:${name}`, game: name, tier: 'hand', scripts });
+      if (judge) for (const c of scripts as CheckedScript[]) if (c.verdict) console.log(`${name} ${c.name}: ${c.verdict.how?.startsWith('judge failed') ? `JUDGE FAILED (${c.verdict.how})` : c.verdict.answer}${c.verdict.helper ? ` ${c.verdict.helper}` : ''}${c.verdict.confidence !== undefined ? ` (p ${c.verdict.confidence.toFixed(2)})` : ''}; note says closest ${c.note?.closest ?? '-'}; $${c.verdict.usd.toFixed(5)}`);
+    }
   }
   const runsDir = resolve(root, opt('runs', 'runs')!);
   for (const d of existsSync(runsDir) ? readdirSync(runsDir).sort() : []) {
@@ -115,5 +130,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const report = gapReport(sources);
   console.log(gapText(report));
   const out = opt('json');
-  if (out) writeFileSync(resolve(out), JSON.stringify(report, null, 1));
+  if (out) {
+    mkdirSync(dirname(resolve(out)), { recursive: true });
+    writeFileSync(resolve(out), JSON.stringify(report, null, 1));
+  }
+  // A judge that failed is counted as "I don't know"; say so loudly rather than let it pass as an answer.
+  const failed = sources.flatMap((x) => x.scripts as CheckedScript[]).filter((c) => c.verdict?.how?.startsWith('judge failed'));
+  if (failed.length) {
+    console.error(`\n${failed.length} double-check calls FAILED (counted as "I don't know"). First: ${failed[0].verdict!.how}`);
+    process.exitCode = 1;
+  }
 }

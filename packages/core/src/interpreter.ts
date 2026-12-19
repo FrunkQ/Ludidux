@@ -383,7 +383,18 @@ function applyEffect(ctx: Ctx, n: Stmt, chain: Chain, c: ops.Cause, stack: Frame
   switch (n.k) {
     case 'move': {
       const to = ev(n.to) as ZoneId;
-      for (const comp of asComps(ev(n.comps))) ops.moveComponent(rt, s, comp, to, n.at ?? 'top', c);
+      if (n.between) {
+        const [lo, hi] = n.between.map((e) => ev(e) as number);
+        for (const comp of asComps(ev(n.comps))) {
+          // The depth is drawn after the component leaves its zone, so "anywhere" counts the zone without it.
+          const size = s.zones[to]?.items.filter((x) => x !== comp).length ?? 0;
+          const depth = ops.randomDepth(rt, s, to, Math.min(lo, size), Math.min(hi, size), c);
+          ops.moveComponent(rt, s, comp, to, depth, c);
+        }
+        return;
+      }
+      const at = n.index ? (ev(n.index) as number) : (n.at ?? 'top');
+      for (const comp of asComps(ev(n.comps))) ops.moveComponent(rt, s, comp, to, at, c);
       return;
     }
     case 'place': {
@@ -432,8 +443,12 @@ function applyEffect(ctx: Ctx, n: Stmt, chain: Chain, c: ops.Cause, stack: Frame
       }
       return;
     }
-    case 'shuffle':
-      return ops.shuffleZone(rt, s, ev(n.zone) as ZoneId, c);
+    case 'shuffle': {
+      const zid = ev(n.zone) as ZoneId;
+      if (n.top === undefined && n.skip === undefined) return ops.shuffleZone(rt, s, zid, c);
+      const size = s.zones[zid]?.items.length ?? 0;
+      return ops.shuffleZone(rt, s, zid, c, { skip: n.skip ? (ev(n.skip) as number) : 0, n: n.top ? (ev(n.top) as number) : size });
+    }
     case 'reveal':
       for (const comp of asComps(ev(n.comps))) ops.reveal(rt, s, comp, c);
       return;

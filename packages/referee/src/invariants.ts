@@ -23,6 +23,7 @@ function mayKnow(s: GameState, viewer: Viewer, id: string): boolean {
   if (zone.visibility === 'public') return true;
   if (zone.visibility === 'topPublic') return zone.items[zone.items.length - 1] === id;
   if (zone.visibility === 'owner' || zone.visibility === 'countOnly') return viewer !== TABLE && (zone.owner === viewer || (zone.owners ?? []).includes(viewer));
+  if (zone.visibility === 'others') return viewer !== TABLE && zone.owner !== viewer && !(zone.owners ?? []).includes(viewer);
   return false;
 }
 
