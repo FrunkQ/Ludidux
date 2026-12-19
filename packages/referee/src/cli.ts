@@ -1,10 +1,10 @@
 // ludidux referee: run playouts for one or more packs and player counts.
-//   npm run referee -- --pack eight-ranks --games 1000 [--seats 2,3,4] [--bots random|greedy] [--json reports/x.json]
+//   npm run referee -- --pack eight-ranks (or a private local-* pack on this machine) --games 1000 [--seats 2,3,4] [--bots random|greedy] [--json reports/x.json]
 // Exits with code 1 if any game breaks an invariant.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { packs } from '../../../packs/registry.js';
+import { allPacks } from '../../../packs/local.js';
 import { formatReport } from './format.js';
 import { simulate, type SimReport } from './simulate.js';
 import type { BotKind } from './bots.js';
@@ -14,6 +14,8 @@ function arg(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
+// Registered packs, plus private packs/local-* ones on this machine.
+const packs = await allPacks();
 const names = (arg('pack') ?? Object.keys(packs).join(',')).split(',');
 const games = Number(arg('games') ?? 1000);
 const bots = (arg('bots') ?? 'random') as BotKind;

@@ -16,7 +16,7 @@
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { packs } from '../../../../packs/registry.js';
+import { allPacks } from '../../../../packs/local.js';
 import type { AnswerKey } from '../formats.js';
 import { buildContextPack } from './context.js';
 import { AnthropicModel, FakeModel, Ledger, pdfPages, type Attachment, type ModelClient } from './model.js';
@@ -32,6 +32,8 @@ const opt = (name: string, dflt?: string) => {
 const flag = (name: string) => argv.includes(`--${name}`);
 const many = (name: string) => argv.flatMap((a, i) => (a === `--${name}` ? [argv[i + 1]] : []));
 
+// Registered packs, plus private packs/local-* ones on this machine.
+const packs = await allPacks();
 const game = opt('game');
 if (!game || !packs[game]) {
   console.error(`--game must be one of: ${Object.keys(packs).join(', ')}`);
