@@ -18,6 +18,8 @@ let packId = '';
 let viewerId = '';
 /** The viewer's open prompts (set by renderView). */
 let viewPrompts: Prompt[] = [];
+/** Zones that belong to a component (agents on a space, cards tucked under a card), by host id: drawn inside the host (set by renderView). */
+let riders = new Map<string, ZoneView[]>();
 const standard = (c: CompView | HiddenView) => isStandardCardType(packId, c.type) && ('hidden' in c || isStandardCardSlot(c.slot));
 function svgIn(el: HTMLElement, svg: string): HTMLElement {
   el.innerHTML = svg;
@@ -101,8 +103,9 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
   }
   const main = Object.values(c.props)[0];
   const art = standard(c) ? undefined : faceSvg(packId, c.props);
+  const size = art ? bundled(packId)?.faceSize?.(c.props) : undefined;
   const el = art
-    ? svgIn(h('div', { class: `comp ${c.type} lib-piece`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: describeComponent(c) }), art)
+    ? svgIn(h('div', { class: `comp ${c.type} lib-piece`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: describeComponent(c), ...(size ? { style: `width:${size[0]}rem;height:${size[1]}rem` } : {}) }), art)
     : standard(c)
     ? svgIn(h('div', { class: `comp ${c.type} pcard${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: cardName(c.slot) }), cardFaceSvg(c.slot))
     : h(
@@ -113,6 +116,8 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
     h('span', { class: 'slot' }, c.slot),
   );
   lie(el, c);
+  const on = (riders.get(c.id) ?? []).filter((z) => z.items?.length);
+  if (on.length) el.append(h('div', { class: 'riders' }, ...on.flatMap((z) => z.items!.map((i) => componentEl(i, legal, o)))));
   const hit = legal.get(c.id);
   if (hit) {
     const { p, choice } = hit;
@@ -278,7 +283,15 @@ export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
     if (p.kind === 'chooseZone') for (const opt of p.options) if (typeof opt === 'string') legalZones.set(opt, p);
   }
   const mine = (z: ZoneView) => z.owner !== null && z.owner === view.viewer;
-  const entries = Object.entries(view.zones);
+  // A zone named name@<component id> belongs to that component: draw it inside the component, not as a zone of its own.
+  const ids = new Set(Object.values(view.zones).flatMap((z) => (z.items ?? []).flatMap((i) => ('hidden' in i ? [] : [i.id]))));
+  riders = new Map();
+  for (const [id, z] of Object.entries(view.zones)) {
+    const host = id.split('@')[1];
+    if (host && ids.has(host)) riders.set(host, [...(riders.get(host) ?? []), z]);
+  }
+  const riding = new Set([...riders.values()].flat());
+  const entries = Object.entries(view.zones).filter(([, z]) => !riding.has(z));
   const hideEmpty = new Set(bundled(packId)?.hideWhenEmpty ?? []);
   const shared = entries.filter(([id, z]) => z.owner === null && (z.count > 0 || (z.shape === 'row' && !hideEmpty.has(id))));
   const own = entries.filter(([, z]) => mine(z));
