@@ -1,0 +1,29 @@
+/* Workbench (working designer tool) */
+.wb-progress { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+.wb-progress progress { width: 16rem; }
+.seat-row { gap: 0.5rem 1rem; }
+.seat-pick { white-space: nowrap; }
+.player-notes { margin: 0.25rem 0 0.75rem; padding-left: 1rem; }
+button.primary { font-weight: 700; }
+table.stat td, table.stat th { padding: 0.15rem 0.5rem; text-align: left; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.bar { position: relative; display: inline-block; width: 14rem; height: 0.8rem; background: #8882; border-radius: 0.2rem; vertical-align: middle; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #4a8af4aa; border-radius: 0.2rem; }
+.bar .fair { position: absolute; top: -0.15rem; bottom: -0.15rem; width: 2px; background: #000a; }
+.watch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .watch { grid-template-columns: 1fr; } }
+.watch-moves { max-height: 75vh; overflow: auto; border: 1px solid #8885; border-radius: 0.5rem; }
+.moves { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
+.move { padding: 0.3rem 0.5rem; border-bottom: 1px solid #8883; cursor: pointer; }
+.move:hover { background: #4a8af411; }
+.move.current { background: #4a8af42a; }
+.move-line { display: flex; gap: 0.4rem; align-items: baseline; }
+.move-line .n { opacity: 0.6; min-width: 2rem; text-align: right; font-variant-numeric: tabular-nums; }
+.move-line > span:nth-child(2) { flex: 1; }
+.why-btn { font-size: 0.75rem; padding: 0.05rem 0.4rem; }
+.why { margin: 0.35rem 0 0.2rem 2.4rem; padding: 0.4rem 0.6rem; border-left: 3px solid #2a2a; background: #2a22; border-radius: 0.25rem; }
+.why .considered { margin-top: 0.3rem; font-size: 0.8rem; }
+.why .considered tr.chosen { font-weight: 700; }
+.why-notes { white-space: pre-wrap; font-size: 0.8rem; margin: 0.3rem 0; }
+.last-move .why { margin-left: 0; }
+.ambiguities li.chosen { font-weight: 600; }

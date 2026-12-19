@@ -3,3 +3,5 @@ export * from './bots.js';
 export * from './simulate.js';
 export * from './scenario.js';
 export { formatReport } from './format.js';
+export * from './players.js';
+export * from './match.js';
