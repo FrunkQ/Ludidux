@@ -65,7 +65,7 @@ console.log(`${found.length} pipeline runs added; ${data.gaps.totals.gaps} helpe
 
 // Rulebook file names become a placeholder; web links are left as they are.
 function hideFileNames(v: unknown): unknown {
-  if (typeof v === 'string') return /^https?:\/\//i.test(v) ? v : v.replace(/[^\s"\\/:]+\.pdf\b/gi, 'rulebook.pdf');
+  if (typeof v === 'string') return /^https?:\/\//i.test(v) ? v : v.replace(/[^\s"\\/:]+\.pdf\b/gi, 'rulebook.pdf').replace(/[^\s"\\/:]+\.(txt|md|csv|docx?|json)\b/gi, 'source.$1');
   if (Array.isArray(v)) return v.map(hideFileNames);
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, hideFileNames(x)]));
   return v;
