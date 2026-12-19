@@ -82,10 +82,29 @@ export interface EdgeDef {
   borders?: number[];
 }
 
-/** One face of a component (its back, or a die's face). Props here replace the base props of the same name; edges replace the base edges. */
+/**
+ * One space printed on a component: a square or hex of a map tile, a room, a
+ * board section. Spaces on placed components are stitched into one map by the
+ * Kit's maps helper; within a component, neighbouring spaces join unless a side
+ * says otherwise, and across components they join where the sides allow it
+ * (doorways). Sides are numbered clockwise: on squares 0 north, 1 east, 2 south,
+ * 3 west; on hexes (pointy top) 0 north-east, 1 east, 2 south-east, 3 south-west,
+ * 4 west, 5 north-west.
+ */
+export interface SpaceDef {
+  /** Cell on the component's own grid, before any turn: [x, y] on squares (y grows towards the bottom edge), axial [q, r] on hexes. */
+  at: [number, number];
+  /** Integer props of the space: terrain, cost, obstacle, trap, a start marker. */
+  props?: Record<string, number>;
+  /** What is on a side, by side number: 'wall', 'door', 'doorway', or any kind the pack names. Unlisted sides are open inside the component and plain edge on its border. */
+  sides?: Record<number, string>;
+}
+
+/** One face of a component (its back, or a die's face). Props here replace the base props of the same name; edges replace the base edges; spaces replace the base spaces. */
 export interface SideDef {
   props?: Record<string, number | string>;
   edges?: EdgeDef[];
+  spaces?: SpaceDef[];
 }
 
 export interface ComponentDef {
@@ -105,6 +124,10 @@ export interface ComponentDef {
   cells?: [number, number][];
   /** Edges and inner features on the front, for edge matching (any shape with sides). */
   edges?: EdgeDef[];
+  /** Spaces printed on the front (map tiles, rooms, board sections), for the maps helper. */
+  spaces?: SpaceDef[];
+  /** The grid the spaces sit on (default square; hex for a component of hex spaces). */
+  grid?: 'square' | 'hex';
   /** The back, for components with two playable sides. Only components with a back or faces can be flipped. */
   back?: SideDef;
   /**
@@ -163,6 +186,8 @@ export interface PackGraph {
   scoreCounter?: string;
   /** Lower score wins (for reporting only; winners come from endGame). */
   lowScoreWins?: boolean;
+  /** Players win or lose together against the game: endGame(list()) is a shared loss, not a missing winner. */
+  cooperative?: boolean;
   /** Seat evaluation for greedy bots, with $seat bound. Higher is better. */
   evaluate?: Expr;
 }

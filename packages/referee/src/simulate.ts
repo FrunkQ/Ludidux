@@ -149,7 +149,7 @@ export function simulate(pack: GamePack, opts: SimOptions): SimReport {
         step++;
         check();
       }
-      add(checkEnding(s));
+      add(checkEnding(s, !!pack.cooperative));
       if (s.result && violations.length === 0) {
         const again = replay(rt, seed, opts.seats, answers);
         if (hashOf(again) !== hashOf(s)) add([{ invariant: 'determinism', message: 'replaying the answers from the seed gave a different final state' }]);

@@ -41,6 +41,7 @@ export interface MenuGroup {
 
 const CORE = 'packages/kit/src/builders.ts';
 const CARDS = (f: string) => `packages/kit/src/modules/cards/${f}.ts`;
+const MAPS = ['packages/kit/src/modules/maps/index.ts', 'packages/kit/src/modules/maps/layout.ts', 'packages/kit/src/modules/maps/sight.ts', 'packages/kit/src/modules/maps/moves.ts', 'packages/kit/src/modules/maps/game.ts'];
 const BOARD = ['packages/kit/src/modules/board/index.ts', 'packages/kit/src/modules/board/spaces.ts', 'packages/kit/src/modules/board/pieces.ts', 'packages/kit/src/modules/board/lines.ts', 'packages/kit/src/modules/board/game.ts'];
 
 export const HELPER_MENU: MenuGroup[] = [
@@ -94,6 +95,17 @@ export const HELPER_MENU: MenuGroup[] = [
     ],
   },
   {
+    name: 'Map tiles, rooms and dungeons',
+    rows: [
+      { id: 'maps.tiles', name: 'Map tiles with spaces, joined at doorways', how: "component spaces: [{ at: [x, y], props, sides: { 1: 'door' } }] (grid: 'hex' for hexes; back.spaces for the other side); import { maps } from '@ludidux/kit': maps.define({ zone, figures, overlays, layout, border, kinds })", useWhen: 'the board is built from tiles, rooms or sections that carry their own squares or hexes and join at doorways (dungeon crawlers, modular boards, a scenario map)', dontUseWhen: 'one fixed board (board.spaces), or tiles matched by what runs to their edges (tiles)', tips: ['Sides: squares 0 n, 1 e, 2 s, 3 w; hexes 0 ne round to 5 nw. Unlisted sides are open inside a tile and plain edge on its border.', "Tiles join where a doorway or door is on either facing side; border: 'open' joins plain edges too.", "Kinds: wall, door (closed until M.openDoor), doorway, window (sight only); add your own with kinds: { rubble: { move: true, sight: true, cost: 1 } }.", 'A tile is a component like any other: placed with a turn, flipped to its back, tokens on it.'], seeAlso: ['Tiles: a map tile is a thick card', 'Boards: the stitched map gives cells like board.spaces'], files: MAPS },
+      { id: 'maps.layout', name: 'Scenario layouts (the map layout editor)', how: 'maps.define({ layout: { tiles: [{ slot, at, turn, side }], pieces: [{ slot, at, players, group }] } }); M.setup(), M.reveal(group); lay it out at /maps.html', useWhen: 'a scenario says which tiles go where, which figures and overlays start where at each player count, and which rooms fill when a door opens', tips: ['Scenario layouts of published games go in a private asset pack, not the rule pack.', 'maps.check(map) finds overlaps, doorways to nowhere or into a wall, and spaces nobody can reach.'], files: MAPS },
+      { id: 'maps.figures', name: 'Figures moving on a map', how: 'M.move(seat, figure, allowance), M.moves(figure, n), M.placeOn(figure, cell), M.cellOf(figure); maps.moves(map, figures, from, { max, open, over, passFriends, canEnter, cost })', useWhen: 'figures move space to space through rooms: walls and closed doors stop them, obstacles cannot be entered, costly terrain costs more, friends can be passed, enemies cannot', tips: ["Overlays (traps, rubble, obstacles) are components in an overlays zone: their props add to the space's (cost, obstacle, blocksSight).", 'over: true for jumping or flying.'], seeAlso: ['Pieces and workers: board.pieces for pieces that move by a pattern'], files: MAPS },
+      { id: 'maps.sight', name: 'Line of sight and range', how: "M.sees(a, b), M.steps(a, b), M.targets(figure, list, { range, sight }); maps.sight(map, { from: 'centre' | 'corners', grazing, blocks }), maps.steps(map, a, b, { through })", useWhen: 'an attack or ability needs the target in sight or within range: walls, closed doors and blocking spaces stop a line, range counts round walls', tips: ["Corner-to-corner lines (from: 'corners') are the usual hex dungeon rule; centre lines the usual square-grid rule. Whether touching a wall blocks is grazing: 'blocks'.", "Range through walls (straight grid count) is steps(..., { through: 'walls' })."], files: MAPS },
+      { id: 'maps.focus', name: 'Automatic opponents: who they go for and where they move', how: 'M.focus(figure, targets, { range, sight }), M.approach(figure, targets, attack, allowance)', useWhen: 'monsters or other automatic figures pick a target and move towards it: the target they can attack after the fewest moves, then the nearest, then list order', dontUseWhen: 'the game has its own targeting order beyond that: write script around it and name this row', tips: ['Order the targets list by the game\'s last tie-break (initiative, seat order).'], files: MAPS },
+      { id: 'maps.monsters', name: 'Fuller monster rules', how: 'not built', useWhen: 'monsters avoid traps when they can, ranged monsters step away from point-blank, attacks on several targets, area shapes that turn, summons', built: false },
+    ],
+  },
+  {
     name: 'Pieces and workers',
     rows: [
       { id: 'board.pieces', name: 'Pieces that move', how: 'piece patterns as data in board.define: step, slide, leap, jump chains, capture may/only/never, first move, capture in passing, royal, must capture, castling, promotion', useWhen: 'pieces move cell to cell by a pattern', dontUseWhen: 'never write move generation, attack tests or path finding in script', files: BOARD },
@@ -128,6 +140,7 @@ export const HELPER_MENU: MenuGroup[] = [
     name: 'Turns and flow (not a component helper)',
     rows: [
       { id: 'flow', name: 'Turns, rounds, simultaneous choices', how: 'seq, loop, repeat, eachSeat(clockwise()), allSeats, byKey, prompt with choose*, when, race', useWhen: 'every game: everything a player does is a prompt', files: [CORE] },
+      { id: 'actors', name: 'Turn order that includes monsters and other actors', how: "import { actors } from '@ludidux/kit': actors.round(list, { key, tieKeys, skip, seatTurn: (seat, a) => ..., autoTurn: (a) => ... }), actors.order, actors.seatOf(a), actors.playedBy, actors.automatic", useWhen: 'one turn order runs over players and things no seat plays (monster groups, a boss, a timer), sorted by initiative or another key', dontUseWhen: 'only seats take turns (eachSeat with byKey)', tips: ['An actor is a component; prop seat (1 = first seat) says which seat plays it, 0 or none = automatic.', 'The order is fixed when the round starts; skip passes over actors defeated before their turn.'], files: ['packages/kit/src/modules/maps/actors.ts'] },
       { id: 'flow.auction', name: 'Auctions, action selection, reactions, chains', how: 'not built', useWhen: 'bidding, role picking, a rondel, playing a card in another player\'s turn, effects that set off others', built: false },
     ],
   },

@@ -16,6 +16,7 @@ import sevenColumns from './seven-columns/pack.js';
 import seventeenPiles from './seventeen-piles/pack.js';
 import seventyTwoTiles from './seventy-two-tiles/pack.js';
 import wildEights from './wild-eights/pack.js';
+import threeRooms from './three-rooms/pack.js';
 import type { GamePack } from '@ludidux/core';
 
 export const packs: Record<string, GamePack> = {
@@ -37,5 +38,6 @@ export const packs: Record<string, GamePack> = {
   'spade-trumps': spadeTrumps,
   'seventeen-piles': seventeenPiles,
   'seventy-two-tiles': seventyTwoTiles,
+  'three-rooms': threeRooms,
   'wild-eights': wildEights,
 };

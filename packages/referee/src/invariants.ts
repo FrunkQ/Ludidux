@@ -62,12 +62,13 @@ export function checkProgress(s: GameState): Violation[] {
   return empty.map((p) => ({ invariant: 'progress' as const, message: `prompt ${p.id} for ${p.seat} has no legal choice (block ${p.block})` }));
 }
 
-export function checkEnding(s: GameState): Violation[] {
+export function checkEnding(s: GameState, cooperative = false): Violation[] {
   if (!s.result) return [];
   const out: Violation[] = [];
   const { winners, scores } = s.result;
-  // A one-player game (patience) may simply be lost; with more players someone wins or all tie.
-  if (!winners.length && s.seats.length > 1) out.push({ invariant: 'ending', message: 'the game ended with no winner and no declared tie' });
+  // A one-player game (patience) may simply be lost, and so may a co-operative one (everyone loses together);
+  // otherwise someone wins or all tie.
+  if (!winners.length && s.seats.length > 1 && !cooperative) out.push({ invariant: 'ending', message: 'the game ended with no winner and no declared tie' });
   for (const w of winners) if (!s.seats.includes(w)) out.push({ invariant: 'ending', message: `winner ${w} is not a seat` });
   for (const seat of s.seats) if (typeof scores[seat] !== 'number') out.push({ invariant: 'ending', message: `no final score for ${seat}` });
   return out;

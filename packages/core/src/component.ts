@@ -2,7 +2,7 @@
 // thick card. These helpers read that data (shape, sides, edges) for the Core,
 // the Kit helpers and the screen.
 
-import type { ComponentDef, ComponentShape, EdgeDef, SideDef } from './types.js';
+import type { ComponentDef, ComponentShape, EdgeDef, SideDef, SpaceDef } from './types.js';
 
 export function shapeOf(def: ComponentDef | undefined): ComponentShape {
   return def?.shape ?? 'card';
@@ -53,4 +53,10 @@ export function sideProps(def: ComponentDef, side: number | undefined): Record<s
 export function sideEdges(def: ComponentDef | undefined, side: number | undefined): EdgeDef[] {
   if (!def) return [];
   return face(def, side)?.edges ?? def.edges ?? [];
+}
+
+/** Spaces on the face showing (map tiles, rooms). */
+export function sideSpaces(def: ComponentDef | undefined, side: number | undefined): SpaceDef[] {
+  if (!def) return [];
+  return face(def, side)?.spaces ?? def.spaces ?? [];
 }

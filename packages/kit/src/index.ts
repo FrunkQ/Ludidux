@@ -1,6 +1,6 @@
 export * from './builders.js';
 export { lintPack, definePack, PackLintError, type LintIssue } from './lint.js';
-export type { GamePack, ScriptNote, ZoneDef, ComponentDef, ComponentShape, EdgeDef, SideDef, CounterDef, VarDef, RuleRef, TriggerDef, Stmt, Expr } from '@ludidux/core';
+export type { GamePack, ScriptNote, ZoneDef, ComponentDef, ComponentShape, EdgeDef, SideDef, SpaceDef, CounterDef, VarDef, RuleRef, TriggerDef, Stmt, Expr } from '@ludidux/core';
 export * as deckbuilding from './modules/deckbuilding.js';
 export * as market from './modules/market.js';
 export * as tiles from './modules/tiles.js';
@@ -8,6 +8,8 @@ export * as playingcards from './modules/playingcards.js';
 export { rummy } from './modules/rummy.js';
 export { tricks } from './modules/tricks.js';
 export * as board from './modules/board/index.js';
+export * as maps from './modules/maps/index.js';
+export * as actors from './modules/maps/actors.js';
 // Card and deck helpers: several small ones a builder picks and combines. They
 // check what a component can do, never its type, so tiles, boards and dice in a
 // stack, hand or bag work the same.

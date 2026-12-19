@@ -203,6 +203,43 @@ position test is a script block). Tag each pattern with its rule (`rule: 'R4'`);
 are cell names run together (`e2e4`, `e7e8q`, `c3e5g7`). Inside your own script
 blocks, `B.read(api).cells` gives the board for the lines and groups helpers.
 
+## Map tiles, rooms and dungeons: the `maps` helpers
+
+When the board is built from tiles or rooms that carry their own squares or
+hexes (dungeon crawlers, modular boards, a scenario map), put the spaces on the
+tile and let the `maps` helpers stitch them (`import { maps, actors } from
+'@ludidux/kit'`). A map tile is a component like any other (placed with a turn,
+flipped, tokens on it):
+
+```ts
+{ slot: 'tile-2', type: 'tile', count: 1, shape: 'polyomino',
+  spaces: [{ at: [0, 0] }, { at: [1, 0] }, { at: [2, 0], sides: { 1: 'door' } }, ...] }
+```
+
+- Sides: squares 0 n, 1 e, 2 s, 3 w; hexes (`grid: 'hex'`) 0 ne round to 5 nw.
+  Unlisted sides are open inside the tile and plain edge on its border. Tiles join
+  where a `doorway` or `door` is on either facing side (`border: 'open'` joins
+  plain edges too). `wall` blocks; `door` blocks until opened; `window` lets sight
+  through; packs add kinds with `kinds: { rubble: { move: true, sight: true, cost: 1 } }`.
+- Space props (`props: { obstacle: 1, blocksSight: 1, cost: 2 }`) and overlays
+  (components in an `overlays` zone, whose props add to the space's) are terrain.
+- `const M = maps.define({ zone: 'map', figures: ['figures'], overlays: ['overlays'], layout })`
+  gives `vars`, `hooks` and blocks: `M.setup()` (tiles and starting pieces for the
+  seat count), `M.reveal(group)` (a room filling when its door opens), `M.move(seat,
+  figure, allowance)`, `M.targets(figure, list, { range, sight })`, `M.sees`,
+  `M.steps`, `M.doorsNear`, `M.openDoor`, and for automatic opponents `M.focus` and
+  `M.approach` (fewest moves to an attack spot, then nearest, then list order).
+- The layout is what the map layout editor (`/maps.html`) saves: tiles with
+  position, turn and side; pieces with a space, player counts and a group.
+  Scenario layouts of published games go in a private asset pack, not the rule pack.
+- One turn order over players and monsters: `actors.round(list, { key, tieKeys,
+  skip, seatTurn, autoTurn })`. An actor is a component; its `seat` prop (1 = the
+  first seat) says who plays it, 0 = automatic.
+- A co-operative game sets `cooperative: true` on the pack: `endGame(list())` is
+  then a shared loss.
+
+See `packs/three-rooms` (our own small dungeon game).
+
 ## Pitfalls (each one has bitten a past attempt)
 
 1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The
