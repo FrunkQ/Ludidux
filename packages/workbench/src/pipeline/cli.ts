@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { allPacks } from '../../../../packs/local.js';
 import type { AnswerKey } from '../formats.js';
 import { buildContextPack } from './context.js';
-import { AnthropicModel, FakeModel, Ledger, pdfPages, type Attachment, type ModelClient } from './model.js';
+import { AnthropicModel, FakeModel, Ledger, pdfPages, type Attachment, type ModelClient, type SourceRole } from './model.js';
 import { componentSheet, runPipeline } from './pipeline.js';
 import { ClientJudge, FakeJudge, JevJudge, type HelperJudge } from './helper-check.js';
 
@@ -73,7 +73,9 @@ if (fake) {
     console.error('--rulebook <file> is required for a real run (pdf or text; it is sent to the model, never copied into the repo)');
     process.exit(2);
   }
-  rulebook = files.map((f) => (f.toLowerCase().endsWith('.pdf') ? { kind: 'pdf', name: basename(f), data: readFileSync(f).toString('base64'), pages: pdfPages(readFileSync(f)) } : { kind: 'text', name: basename(f), data: readFileSync(f, 'utf8') }));
+  // --faq / --errata / --cards / --house (repeatable): further sources, labelled for the model. FAQ, errata (official or fan) and house rules override the rulebook.
+  const load = (f: string, role: SourceRole): Attachment => (f.toLowerCase().endsWith('.pdf') ? { kind: 'pdf', name: basename(f), data: readFileSync(f).toString('base64'), pages: pdfPages(readFileSync(f)), role } : { kind: 'text', name: basename(f), data: readFileSync(f, 'utf8'), role });
+  rulebook = [...files.map((f) => load(f, 'rulebook')), ...many('cards').map((f) => load(f, 'cards')), ...many('faq').map((f) => load(f, 'faq')), ...many('errata').map((f) => load(f, 'errata')), ...many('house').map((f) => load(f, 'house'))];
   model = new AnthropicModel(modelId);
 }
 
@@ -84,7 +86,7 @@ const helperJudge: HelperJudge | undefined = !hc ? undefined : hc === 'fake' ? n
 // --hide-pack <name> (repeatable) leaves another worked example pack out too, to measure a helper on its own.
 const context = buildContextPack(root, [game, ...many('hide-pack')], many('hide-module'));
 console.log(`run ${runId}: ${modelId}, context ${context.id} (${context.files.length} files, ${context.text.length} chars), spent so far $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);
-for (const a of rulebook) if (a.kind === 'pdf') console.log(`rulebook ${a.name}: ${a.pages} pages`);
+for (const a of rulebook) console.log(`${a.role ?? 'rulebook'} ${a.name}${a.kind === 'pdf' ? `: ${a.pages} pages` : ''}`);
 const run = await runPipeline({
   root,
   runId,

@@ -143,16 +143,18 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     pack: { id: o.gold ? `${o.gold.pack.id}.candidate` : 'candidate', version: '0.0.0', hash: '' },
     game: o.gold?.name,
     tier: o.tier,
-    config: { model: o.model.model, effort: o.effort ?? 'medium', context: o.context.id, repairRounds: o.repairRounds ?? 4, unaided: !!o.unaided, settle: !!o.settle },
+    config: { model: o.model.model, effort: o.effort ?? 'medium', context: o.context.id, repairRounds: o.repairRounds ?? 4, unaided: !!o.unaided, settle: !!o.settle, sources: o.rulebook.map((a) => ({ name: a.name, role: a.role ?? 'rulebook' })) },
     stages,
     findings: [],
     ambiguities: [],
   };
   const save = () => writeFileSync(join(dir, 'run.json'), JSON.stringify(run, null, 1));
+  const extra = o.rulebook.filter((a) => (a.role ?? 'rulebook') !== 'rulebook');
+  const sourcesNote = !extra.length ? '' : `\n\nSources attached besides the rulebook: ${extra.map((a) => `${a.name} (${a.role})`).join(', ')}. The pack follows the rules this table plays by, not only the printed rulebook. Where a FAQ or errata (official or fan-compiled; the person knows its provenance) answers a question or differs from the rulebook, follow it and give it as the ref (for example "FAQ: Ambassador"). House rules from the person override everything else (ref "House: ..."). Note each such point in the ambiguity list with the source that settled it. A card list gives card values and copy counts.`;
   let total = 0;
 
   const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0, webSearch?: ModelRequest['webSearch']): Promise<{ text: string; job: JobRecord; sources: string[]; searches: number }> => {
-    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}\n\n${o.context.text}`, prompt, attachments: o.rulebook, maxTokens, effort: o.effort, webSearch };
+    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${o.context.text}`, prompt, attachments: o.rulebook, maxTokens, effort: o.effort, webSearch };
     o.ledger.check(o.model.model, req);
     const reply = await o.model.call(req);
     const e = o.ledger.record(o.runId, req, reply);
