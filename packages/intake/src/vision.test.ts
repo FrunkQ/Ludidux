@@ -132,3 +132,30 @@ describe('lining up read text with a list', () => {
     expect(a.map((x) => x.sure)).toEqual([true, true, false]);
   });
 });
+
+describe('scanned sheets', () => {
+  it('cuts every card off a sheet, flags one at the edge, and works from Node files', async () => {
+    const { cutSheet } = await import('./sheet.js');
+    const { decodeImage, encodePng, cutFolder } = await import('./node.js');
+    const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const r = table(500, 360);
+    paint(r, rectAt(90, 120, 126, 176, 7), [235, 230, 220]);
+    paint(r, rectAt(260, 120, 126, 176, -15), [230, 220, 200]);
+    paint(r, rectAt(420, 200, 126, 176, 3), [240, 240, 240]);
+    paint(r, rectAt(80, 330, 126, 176, 0), [240, 235, 230]); // runs off the bottom
+    const res = cutSheet(r, { type: 'quest' });
+    expect(res.crops).toHaveLength(4);
+    expect(res.crops.every((c) => c.type === 'quest' && c.face.height > c.face.width)).toBe(true);
+    expect(res.crops.filter((c) => c.check.some((x) => x.includes('edge')))).toHaveLength(1);
+    const dir = mkdtempSync(join(tmpdir(), 'sheets-'));
+    mkdirSync(join(dir, 'in', 'quest'), { recursive: true });
+    writeFileSync(join(dir, 'in', 'quest', 'scan1.png'), encodePng(r));
+    expect(decodeImage(readFileSync(join(dir, 'in', 'quest', 'scan1.png'))).width).toBe(500);
+    const recs = cutFolder(join(dir, 'in'), join(dir, 'out'));
+    expect(recs).toHaveLength(4);
+    expect(recs[0]).toMatchObject({ sheet: 'quest/scan1.png', type: 'quest', file: 'quest_scan1-01.jpg' });
+    expect(cutFolder(join(dir, 'in'), join(dir, 'out'))).toHaveLength(4); // second run skips, keeps records
+  });
+});

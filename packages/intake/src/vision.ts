@@ -88,8 +88,15 @@ export function foregroundMask(r: Raster, rim = 0.03): Uint8Array {
     counts.set(k, (counts.get(k) ?? 0) + 1);
     total++;
   }
+  // The table is the colours that make up most of the rim. Rarer rim colours
+  // are items that reach the edge, and must not count as background.
   const bg = new Set<number>();
-  for (const [k, n] of counts) if (n >= total * 0.004) bg.add(k);
+  let covered = 0;
+  for (const [k, n] of [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])) {
+    if (covered >= total * 0.85 || n < total * 0.004) break;
+    bg.add(k);
+    covered += n;
+  }
   // Spread by one step in each axis, so slight shading of the table stays background.
   const grown = new Set<number>();
   for (const k of bg) {
@@ -113,7 +120,7 @@ function morph(m: Uint8Array, w: number, h: number, dilate: boolean): Uint8Array
     let v = dilate ? 0 : 1;
     for (let dy = -1; dy <= 1 && v === (dilate ? 0 : 1); dy++) for (let dx = -1; dx <= 1; dx++) {
       const xx = x + dx, yy = y + dy;
-      const p = xx < 0 || yy < 0 || xx >= w || yy >= h ? 0 : m[yy * w + xx]!;
+      const p = m[Math.min(h - 1, Math.max(0, yy)) * w + Math.min(w - 1, Math.max(0, xx))]!; // edges repeat, so items at the edge keep touching it
       if (dilate && p) { v = 1; break; }
       if (!dilate && !p) { v = 0; break; }
     }

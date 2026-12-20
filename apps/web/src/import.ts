@@ -7,7 +7,7 @@
 // sharpened, then lined up with the list by reading its text in the browser.
 
 import {
-  ITEM_KINDS, assignByText, backSvg, colourStats, findGrid, findItems, gridCells, readingOrder, sharpness, tidyFace, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
+  ITEM_KINDS, assignByText, cutSheet, backSvg, colourStats, findGrid, findItems, gridCells, readingOrder, sharpness, tidyFace, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
   inventory, isImagePath, itemsFromPictures, listZip, matchPictures, mimeOf, parseList, readEntry, readPackFile,
   rowsToItems, suggestSlots, textFaceSvg, writePackFile,
   type AssetItem, type AssetPack, type BackDef, type ByteSource, type ColumnMap, type ImageRef, type ItemKind, type PictureMatch, type ReadCandidate, type Table, type ZipEntry, type Found, type Grid, type Point, type Raster,
@@ -27,7 +27,7 @@ let known = new Set<string>();
 const urls = new Map<string, string>();
 
 /** Pictures waiting to be placed: from loose files or a zip. */
-interface Pending { path: string; bytes: () => Promise<Uint8Array>; match?: PictureMatch; blob?: Blob; candidates?: ReadCandidate[]; sure?: boolean }
+interface Pending { path: string; bytes: () => Promise<Uint8Array>; match?: PictureMatch; blob?: Blob; candidates?: ReadCandidate[]; sure?: boolean; type?: string; notes?: string[] }
 let pending: Pending[] = [];
 let pendingNote = '';
 let table: Table | null = null;
@@ -174,7 +174,11 @@ async function addPending(list: Pending[], note: string) {
 
 /** Read the text on pictures and line them up with list items that have no face yet. */
 async function readAndAssign(list: Pending[]) {
-  const open = pack!.items.filter((i) => !i.face && (i.name || i.number));
+  const type = list.find((x) => x.type)?.type;
+  const all = pack!.items.filter((i) => !i.face && (i.name || i.number));
+  // Sheets are grouped by type, so only that type's list items can match (when the list has types).
+  const sameType = type ? all.filter((i) => i.group && i.group.toLowerCase() === type.toLowerCase()) : [];
+  const open = sameType.length ? sameType : all;
   if (!open.length) { status('Every list item already has a picture (or the list has no names or numbers to read for).'); return; }
   warmUp();
   const texts: string[] = [];
@@ -204,6 +208,7 @@ let tidyOn = true;
 let matchColours = false;
 let readText = true;
 let photoKind: ItemKind = 'card';
+let sheetType = '';
 
 function detect(raster: Raster, name: string): Photo {
   const found = readingOrder(findItems(raster).filter((f) => !f.cutOff || findItems(raster).length === 1));
@@ -252,7 +257,48 @@ function photoPanel(): HTMLElement {
     status('');
     render();
   };
-  p.append(h('div', { class: 'row' }, button('Take a photo', () => take(true)), button('Photo or scan from a file…', () => take(false))));
+  p.append(h('details', { class: 'howto', ...(pack!.items.some((i) => i.face) ? {} : { open: '' }) },
+    h('summary', {}, 'Best way in: a flatbed scanner (how to scan)'),
+    h('ol', {},
+      h('li', {}, h('strong', {}, 'Group the cards by type first'), ' (all quests, then all intrigue, and so on): one type per scan. Say the type below before you cut out, so every card lands in the right group and only that type\'s list entries are matched.'),
+      h('li', {}, 'Take the cards out of their sleeves and lay them on the glass in any arrangement and any rotation, not overlapping, with a small gap between them. Keep them clear of the edge of the glass.'),
+      h('li', {}, 'Leave the lid open in a dim room, or put a black cloth or sheet over the cards, so the background is dark and the card edges stand out.'),
+      h('li', {}, 'Scan in colour at 300 DPI or more and save as PNG or JPEG. Load several scans at once below.'),
+      h('li', {}, 'No scanner? A phone photo works too: straight down from above, even light, no glare, cards on a plain surface.')),
+    h('p', { class: 'muted' }, 'The tool finds every card on each scan, straightens it, evens the colour, reads its text to match your list, and lists anything it is unsure of for you to check.')));
+  const typeIn = h('input', { list: 'types', placeholder: 'e.g. quest', value: sheetType, size: '16' });
+  typeIn.oninput = () => { sheetType = typeIn.value.trim(); };
+  const groups = [...new Set(pack!.items.map((i) => i.group).filter((g): g is string => !!g))];
+  p.append(h('div', { class: 'row' },
+    h('label', {}, h('strong', {}, 'Card type on these scans '), typeIn),
+    h('datalist', { id: 'types' }, ...groups.map((g) => h('option', { value: g })))));
+  const needType = () => { if (!sheetType && photoKind === 'card') { status('Say which type of card is on these scans first (one type per scan).'); typeIn.focus(); return true; } return false; };
+  p.append(h('div', { class: 'row' },
+    button('Scans from files (several at once)…', async () => {
+      if (needType()) return;
+      const files = await pickFiles({ accept: 'image/*', multiple: true });
+      const list: Pending[] = [];
+      let ref: ReturnType<typeof colourStats> | undefined;
+      for (const [n, f] of files.entries()) {
+        status(`Cutting out scan ${n + 1} of ${files.length}…`);
+        const res = cutSheet(await rasterFromBlob(f, 4200), { type: sheetType || undefined, portrait: photoKind === 'card', tidy: tidyOn, reference: ref });
+        for (const note of res.notes) list.push({ path: f.name, bytes: async () => new Uint8Array(), notes: [note] });
+        for (const c of res.crops) {
+          if (matchColours && !ref) ref = colourStats(c.face);
+          const blob = await blobFromRaster(c.face, c.shape !== 'rect');
+          list.push({ path: `${f.name.replace(/\.[a-z0-9]+$/i, '')}-${c.index}.${c.shape !== 'rect' ? 'png' : 'jpg'}`, blob, bytes: async () => new Uint8Array(await blob.arrayBuffer()), type: sheetType || undefined, notes: c.check });
+        }
+      }
+      const good = list.filter((x) => x.blob);
+      const canRead = readText && pack!.items.some((i) => !i.face && (i.name || i.number));
+      if (canRead) { try { await readAndAssign(good); } catch (e) { status(`Could not read the text (${String((e as Error)?.message ?? e)}); give each picture to an item by hand.`); } }
+      else status(`Cut out ${good.length} cards from ${files.length} scans.`);
+      pending = [...pending, ...list.filter((x) => x.blob || x.notes?.length)];
+      pendingNote = `${files.length} scans`;
+      render();
+    }),
+    button('Take a photo', () => { if (!needType()) void take(true); }),
+    button('One photo or scan, with a preview…', () => { if (!needType()) void take(false); })));
   if (!photo) return p;
   const n = outlines().length;
   const how = photo.mode === 'grid' ? `a sheet of ${photo.grid!.rows} rows by ${photo.grid!.cols} columns` : photo.mode === 'loose' ? `${n} separate item${n === 1 ? '' : 's'}` : 'one item filling the picture';
@@ -287,7 +333,7 @@ function photoPanel(): HTMLElement {
         if (matchColours && !ref) ref = colourStats(face);
         const blob = await blobFromRaster(face, o.shape !== 'rect');
         const soft = sharpness(face) < 3 ? ' (looks blurred)' : '';
-        list.push({ path: `${photo!.name.replace(/\.[a-z0-9]+$/i, '')}${soft ? '-blurred' : ''}-${i + 1}.${o.shape !== 'rect' ? 'png' : 'jpg'}`, blob, bytes: async () => new Uint8Array(await blob.arrayBuffer()) });
+        list.push({ type: sheetType || undefined, notes: soft ? ['looks blurred'] : o.warn ? [o.warn] : [], path: `${photo!.name.replace(/\.[a-z0-9]+$/i, '')}${soft ? '-blurred' : ''}-${i + 1}.${o.shape !== 'rect' ? 'png' : 'jpg'}`, blob, bytes: async () => new Uint8Array(await blob.arrayBuffer()) });
       }
       photo = null;
       const canRead = readText && pack!.items.some((i) => !i.face && (i.name || i.number));
@@ -302,20 +348,21 @@ function photoPanel(): HTMLElement {
 }
 
 function checkPanel(): HTMLElement | null {
-  const unsure = pending.filter((x) => x.candidates && !x.sure);
+  const unsure = pending.filter((x) => (x.candidates && !x.sure) || (x.notes?.length && !(x.match?.itemId && x.sure)));
   if (!unsure.length) return null;
   const p = h('div', { class: 'panel' }, h('h2', {}, `Check ${unsure.length} unsure match${unsure.length === 1 ? '' : 'es'}`),
-    h('p', { class: 'muted' }, 'The reader was not sure about these. Pick the right item, or leave them.'));
+    h('p', { class: 'muted' }, 'The reader was not sure about these, or the cut-out needs a look. Pick the right item, or leave them.'));
   const open = pack!.items.filter((i) => !i.face);
   const label = (it: AssetItem) => `${it.number ? `${it.number} ` : ''}${it.name ?? it.id}`;
   for (const x of unsure.slice(0, 40)) {
+    if (!x.blob) { p.append(h('p', { class: 'problems' }, `${x.path}: ${(x.notes ?? []).join('; ')}`)); continue; }
     const img = h('img', { alt: x.path, style: 'height:7rem' });
     void (async () => { img.src = URL.createObjectURL(x.blob ?? new Blob([(await x.bytes()) as BlobPart], { type: mimeOf(x.path) })); })();
     const guesses = (x.candidates ?? []).map((c) => [c.itemId, `${label(pack!.items.find((i) => i.id === c.itemId)!)} (${c.why.join(', ')})`] as [string, string]);
     const rest = open.filter((i) => !guesses.some(([id]) => id === i.id)).map((i) => [i.id, label(i)] as [string, string]);
     let choice = x.match?.itemId ?? '';
     const s = sel(choice, [['', '(not in the list)'], ...guesses, ...rest], (v) => { choice = v; });
-    p.append(h('div', { class: 'row' }, img, s, button('Accept', async () => {
+    p.append(h('div', { class: 'row' }, img, x.notes?.length ? h('span', { class: 'pill' }, x.notes.join('; ')) : null, s, button('Accept', async () => {
       const it = pack!.items.find((i) => i.id === choice);
       if (!it) return;
       it.face = await storePicture(await x.bytes(), x.path); it.faceOk = faceGoodEnough(it.face);
@@ -351,7 +398,7 @@ function picturesPanel(): HTMLElement {
   if (!pending.length) return p;
   const matched = pending.filter((x) => x.match?.itemId && (x.match.reason !== 'text' || x.sure));
   const backs = pending.filter((x) => x.match?.back);
-  const rest = pending.filter((x) => !x.match?.itemId && !x.match?.back);
+  const rest = pending.filter((x) => x.blob !== undefined || !x.notes?.length).filter((x) => !x.match?.itemId && !x.match?.back);
   const unsureN = pending.filter((x) => x.match?.itemId && !matched.includes(x)).length;
   const why = (r: string) => matched.filter((x) => x.match!.reason === r).length;
   p.append(h('p', {}, `From ${pendingNote}: ${pending.length} pictures. Matched ${matched.length} (by number ${why('number')}, by name ${why('name')}, by reading ${why('text')}, by order ${why('order')}); ${unsureN} to check; ${backs.length} look like backs; ${rest.length} unmatched.`));
@@ -378,6 +425,7 @@ function picturesPanel(): HTMLElement {
     rest.length ? h('span', {}, kindSel, button(`Make ${rest.length} new items from the unmatched pictures`, async () => {
       const start = pack!.items.filter((i) => i.kind === newKind).length + 1;
       const items = itemsFromPictures(rest.map((x) => x.path), newKind, start);
+      items.forEach((it, i) => { const t = [...rest].sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }))[i]!.type; if (t) it.group = t; });
       const byPath = new Map(rest.map((x) => [x.path, x]));
       const sorted = [...rest].sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
       for (let i = 0; i < items.length; i++) {

@@ -1,6 +1,9 @@
 // Look inside a big archive without unpacking it, on the person's own machine:
 //   npm run intake -- zip <file.zip>      what the zip holds (pictures, lists, folders)
 //   npm run intake -- list <file>         how a list file reads (columns guessed)
+//   npm run intake -- cut <folder> --out <dir> [--type quest] [--again]
+//                                         cut every item out of every scanned sheet
+//                                         (type from each sheet's subfolder)
 // Prints counts and file names only; nothing is copied anywhere.
 
 import { open } from 'node:fs/promises';
@@ -8,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { listZip, readEntry, type ByteSource } from './zip.js';
 import { guessColumns, parseList } from './list.js';
 import { isImagePath } from './match.js';
+import { cutFolder } from './node.js';
 
 async function fileSource(path: string): Promise<ByteSource & { close(): Promise<void> }> {
   const fh = await open(path, 'r');
@@ -48,6 +52,15 @@ if (cmd === 'zip' && path) {
   const t = parseList(path, readFileSync(path, 'utf8'));
   console.log(`${t.rows.length} rows; columns ${JSON.stringify(guessColumns(t))}`);
   console.log(t.rows.slice(0, 3));
+} else if (cmd === 'cut' && path) {
+  const args = process.argv.slice(4);
+  const flag = (n: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
+  const out = flag('--out');
+  if (!out) throw new Error('give --out <dir> for the crops');
+  const recs = cutFolder(path, out, { type: flag('--type'), again: args.includes('--again'), log: (s) => console.log(s) });
+  const check = recs.filter((r) => r.check.length);
+  console.log(`\n${recs.length} items in ${out}/crops.json; ${check.length} to check:`);
+  for (const r of check) console.log(`  ${r.file}: ${r.check.join('; ')}`);
 } else {
-  console.log('usage: npm run intake -- zip <file.zip> | list <file>');
+  console.log('usage: npm run intake -- zip <file.zip> | list <file> | cut <folder> --out <dir> [--type t] [--again]');
 }

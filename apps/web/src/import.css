@@ -19,3 +19,7 @@ body.wide main { max-width: 80rem; }
 .problems li { color: #c33; }
 .pill { display: inline-block; padding: 0 0.5rem; border-radius: 1rem; font-size: 0.8rem; background: #8883; }
 .photo { max-width: 100%; max-height: 28rem; border-radius: 6px; display: block; margin: 0.5rem 0; }
+.howto { margin: 0.5rem 0; }
+.howto summary { cursor: pointer; font-weight: 600; }
+.howto ol { margin: 0.4rem 0; padding-left: 1.3rem; }
+.howto li { margin: 0.25rem 0; }

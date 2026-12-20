@@ -103,24 +103,23 @@ export function colourStats(r: Raster): ColourStats {
   return { mean, sd };
 }
 
-/**
- * Even out colour: stretch each channel between its 1st and 99th percentile
- * (removes a colour cast from lamp or scanner light, and dullness from a
- * phone's processing), done in place.
- */
+/** Even out brightness and contrast: stretch between the 1st and 99th percentile, in place. */
 export function normalise(r: Raster, clip = 0.01): Raster {
+  // One stretch for all three channels, so colours keep their hue (a separate
+  // stretch per channel would shift every colour on the card).
+  let lo = 255, hi = 0;
   for (let c = 0; c < 3; c++) {
     const hist = new Uint32Array(256);
     let n = 0;
     for (let i = 0; i < r.data.length; i += 4) if (r.data[i + 3]! >= 128) { hist[r.data[i + c]!]++; n++; }
-    let lo = 0, hi = 255, acc = 0;
-    for (let v = 0; v < 256; v++) { acc += hist[v]!; if (acc >= n * clip) { lo = v; break; } }
+    let acc = 0;
+    for (let v = 0; v < 256; v++) { acc += hist[v]!; if (acc >= n * clip) { lo = Math.min(lo, v); break; } }
     acc = 0;
-    for (let v = 255; v >= 0; v--) { acc += hist[v]!; if (acc >= n * clip) { hi = v; break; } }
-    if (hi - lo < 10) continue;
-    const k = 255 / (hi - lo);
-    for (let i = c; i < r.data.length; i += 4) r.data[i] = (r.data[i]! - lo) * k;
+    for (let v = 255; v >= 0; v--) { acc += hist[v]!; if (acc >= n * clip) { hi = Math.max(hi, v); break; } }
   }
+  if (hi - lo < 10) return r;
+  const k = 255 / (hi - lo);
+  for (let i = 0; i < r.data.length; i += 4) for (let c = 0; c < 3; c++) r.data[i + c] = (r.data[i + c]! - lo) * k;
   return r;
 }
 
