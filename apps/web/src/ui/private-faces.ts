@@ -9,7 +9,7 @@ import { backSvg, type AssetPack } from '@ludidux/intake';
 import { getImage, listPacks } from '@ludidux/intake/store';
 import { packs } from '../packs.js';
 
-interface Faces { faces: Map<string, string>; backs: Map<string, string>; defaultBack?: string; /** Component types that have private pictures (backs apply only to these). */ types: Set<string> }
+interface Faces { faces: Map<string, string>; backs: Map<string, string>; defaultBack?: string; /** Back per component type, from the backs of that type's items. */ typeBacks: Map<string, string>; /** Component types that have private pictures (backs apply only to these). */ types: Set<string> }
 
 const loaded = new Map<string, Faces | null>();
 const pending = new Set<string>();
@@ -32,7 +32,7 @@ async function load(packId: string): Promise<Faces | null> {
   const all = await listPacks().catch(() => [] as AssetPack[]);
   const mine = all.filter((p) => p.rulePack === packId);
   if (!mine.length) return null;
-  const out: Faces = { faces: new Map(), backs: new Map(), types: new Set() };
+  const out: Faces = { faces: new Map(), backs: new Map(), typeBacks: new Map(), types: new Set() };
   const rule = Object.values(packs).find((p) => p.id === packId);
   const typeOf = new Map((rule?.components ?? []).map((c) => [c.slot, c.type]));
   for (const pack of mine) {
@@ -52,7 +52,7 @@ async function load(packId: string): Promise<Faces | null> {
         if (u) out.faces.set(it.slot, u);
       }
       const back = it.backImage ? await urlOf(it.backImage.key) : it.back ? backUrl.get(it.back) : undefined;
-      if (back) out.backs.set(it.slot, back);
+      if (back) { out.backs.set(it.slot, back); if (t && !out.typeBacks.has(t)) out.typeBacks.set(t, back); }
     }
   }
   return out.faces.size || out.defaultBack ? out : null;
@@ -75,10 +75,10 @@ export function privateFace(packId: string, slot: string): string | undefined {
   return get(packId)?.faces.get(slot);
 }
 
-/** Picture for a face-down component of a type that has private faces. Hidden components carry no slot, so this is the pack's default back. */
+/** Picture for a face-down component of a type that has private faces. Hidden components carry no slot, so this is that type's own back, else the pack's default back. */
 export function privateBack(packId: string, type: string): string | undefined {
   const f = get(packId);
-  return f?.types.has(type) ? f.defaultBack : undefined;
+  return f?.types.has(type) ? f.typeBacks.get(type) ?? f.defaultBack : undefined;
 }
 
 /** Forget loaded faces (after the person changes their asset pack). */

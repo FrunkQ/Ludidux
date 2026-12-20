@@ -44,6 +44,8 @@ export interface BackDef {
   image?: ImageRef;
   /** Used to draw a default back when there is no good picture. */
   generated?: { colour: string; pattern: 'plain' | 'stripes' | 'dots' | 'diamonds'; label?: string };
+  /** The card type (item group) this back belongs to, e.g. "intrigue". */
+  group?: string;
 }
 
 export interface AssetItem {

@@ -7,7 +7,7 @@
 // sharpened, then lined up with the list by reading its text in the browser.
 
 import {
-  ITEM_KINDS, assignByText, cutSheet, backSvg, colourStats, findGrid, findItems, gridCells, readingOrder, sharpness, tidyFace, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
+  ITEM_KINDS, assignByText, cutSheet, fingerprint, likelyBack, backSvg, colourStats, findGrid, findItems, gridCells, readingOrder, sharpness, tidyFace, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
   inventory, isImagePath, itemsFromPictures, listZip, matchPictures, mimeOf, parseList, readEntry, readPackFile,
   rowsToItems, suggestSlots, textFaceSvg, writePackFile,
   type AssetItem, type AssetPack, type BackDef, type ByteSource, type ColumnMap, type ImageRef, type ItemKind, type PictureMatch, type ReadCandidate, type Table, type ZipEntry, type Found, type Grid, type Point, type Raster,
@@ -99,7 +99,16 @@ async function storePicture(bytes: Uint8Array, path: string): Promise<ImageRef> 
   return { key, mime: blob.type || 'image/jpeg', w, h: hh, source: path };
 }
 
-function touch() { dirty = true; render(); }
+/** Items of a type that has its own back (from a face-down scan) use it. */
+function applyTypeBacks() {
+  for (const b of pack?.backs ?? []) {
+    if (!b.group) continue;
+    for (const i of pack!.items) if (!i.back && i.group?.toLowerCase() === b.group.toLowerCase()) i.back = b.id;
+  }
+}
+const hasBackFor = (type: string) => !!pack?.backs.some((b) => b.group?.toLowerCase() === type.toLowerCase());
+
+function touch() { applyTypeBacks(); dirty = true; render(); }
 
 // ---------------------------------------------------------------- panels
 
@@ -261,6 +270,7 @@ function photoPanel(): HTMLElement {
     h('summary', {}, 'Best way in: a flatbed scanner (how to scan)'),
     h('ol', {},
       h('li', {}, h('strong', {}, 'Group the cards by type first'), ' (all quests, then all intrigue, and so on): one type per scan. Say the type below before you cut out, so every card lands in the right group and only that type\'s list entries are matched.'),
+      h('li', {}, h('strong', {}, 'Add one card face down for each type'), ', showing its back, as the last card of that type (on the last scan, or a scan of its own). The tool spots it and uses it as the back for that type. If every type has the same back, one is enough.'),
       h('li', {}, 'Take the cards out of their sleeves and lay them on the glass in any arrangement and any rotation, not overlapping, with a small gap between them. Keep them clear of the edge of the glass.'),
       h('li', {}, 'Pick a background that contrasts with the card edges. Most cards have dark or black edges: close the lid or lay a plain white sheet over them, so the background is white. Only for pale-edged cards, leave the lid open in a dim room or use a black cloth.'),
       h('li', {}, 'Scan in colour at 300 DPI or more and save as PNG or JPEG. Load several scans at once below.'),
@@ -271,13 +281,15 @@ function photoPanel(): HTMLElement {
   const groups = [...new Set(pack!.items.map((i) => i.group).filter((g): g is string => !!g))];
   p.append(h('div', { class: 'row' },
     h('label', {}, h('strong', {}, 'Card type on these scans '), typeIn),
-    h('datalist', { id: 'types' }, ...groups.map((g) => h('option', { value: g })))));
+    h('datalist', { id: 'types' }, ...groups.map((g) => h('option', { value: g }))),
+    h('span', { class: 'muted' }, 'Include one card of this type face down, for its back.')));
   const needType = () => { if (!sheetType && photoKind === 'card') { status('Say which type of card is on these scans first (one type per scan).'); typeIn.focus(); return true; } return false; };
   p.append(h('div', { class: 'row' },
     button('Scans from files (several at once)…', async () => {
       if (needType()) return;
       const files = await pickFiles({ accept: 'image/*', multiple: true });
       const list: Pending[] = [];
+      const prints: { item: Pending; print: number[] }[] = [];
       let ref: ReturnType<typeof colourStats> | undefined;
       for (const [n, f] of files.entries()) {
         status(`Cutting out scan ${n + 1} of ${files.length}…`);
@@ -286,13 +298,24 @@ function photoPanel(): HTMLElement {
         for (const c of res.crops) {
           if (matchColours && !ref) ref = colourStats(c.face);
           const blob = await blobFromRaster(c.face, c.shape !== 'rect');
-          list.push({ path: `${f.name.replace(/\.[a-z0-9]+$/i, '')}-${c.index}.${c.shape !== 'rect' ? 'png' : 'jpg'}`, blob, bytes: async () => new Uint8Array(await blob.arrayBuffer()), type: sheetType || undefined, notes: c.check });
+          const item: Pending = { path: `${f.name.replace(/\.[a-z0-9]+$/i, '')}-${c.index}.${c.shape !== 'rect' ? 'png' : 'jpg'}`, blob, bytes: async () => new Uint8Array(await blob.arrayBuffer()), type: sheetType || undefined, notes: c.check };
+          list.push(item);
+          prints.push({ item, print: fingerprint(c.face) });
+          if (/back/i.test(f.name)) item.match = { path: item.path, reason: 'none', back: true };
         }
       }
-      const good = list.filter((x) => x.blob);
+      // The card shown face down is the odd one out among one type's crops.
+      let backNote = '';
+      if (sheetType && !hasBackFor(sheetType) && !list.some((x) => x.match?.back)) {
+        const b = likelyBack(prints.map((x) => x.print));
+        if (b >= 0) { const it = prints[b]!.item; it.match = { path: it.path, reason: 'none', back: true }; it.notes = [...(it.notes ?? []), 'looks like the card back']; backNote = ` One looks like the ${sheetType} back: check it under step 3.`; }
+        else backNote = ` No ${sheetType} back found: scan one ${sheetType} card face down (on its own is fine) to get its back.`;
+      }
+      const good = list.filter((x) => x.blob && !x.match?.back);
       const canRead = readText && pack!.items.some((i) => !i.face && (i.name || i.number));
       if (canRead) { try { await readAndAssign(good); } catch (e) { status(`Could not read the text (${String((e as Error)?.message ?? e)}); give each picture to an item by hand.`); } }
       else status(`Cut out ${good.length} cards from ${files.length} scans.`);
+      if (backNote) status(statusMsg + backNote);
       pending = [...pending, ...list.filter((x) => x.blob || x.notes?.length)];
       pendingNote = `${files.length} scans`;
       render();
@@ -417,11 +440,6 @@ function picturesPanel(): HTMLElement {
       pending = pending.filter((x) => !matched.includes(x));
       status(`Stored ${n} pictures.`); touch();
     }) : null,
-    backs.length ? button(`Use "${backs[0]!.path.split('/').pop()}" as the default back`, async () => {
-      const img = await storePicture(await backs[0]!.bytes(), backs[0]!.path);
-      const b: BackDef = { id: `back-${uid()}`, image: img };
-      pack!.backs.push(b); pack!.defaultBack = b.id; pending = pending.filter((x) => x !== backs[0]); touch();
-    }) : null,
     rest.length ? h('span', {}, kindSel, button(`Make ${rest.length} new items from the unmatched pictures`, async () => {
       const start = pack!.items.filter((i) => i.kind === newKind).length + 1;
       const items = itemsFromPictures(rest.map((x) => x.path), newKind, start);
@@ -441,6 +459,22 @@ function picturesPanel(): HTMLElement {
     })) : null,
     rest.length && pack!.items.some((i) => !i.face && (i.name || i.number)) ? button(`Read the text on the ${rest.length} unmatched`, async () => { await readAndAssign(rest); render(); }) : null,
     button('Clear', () => { pending = []; render(); })));
+  if (backs.length) {
+    const row = h('div', { class: 'pockets' });
+    for (const x of backs) {
+      const art = h('div', { class: 'art' });
+      if (x.blob) art.append(h('img', { src: URL.createObjectURL(x.blob), alt: 'back' }));
+      const label = x.type ? `the ${x.type} back` : pack!.backs.length ? 'a back' : 'the default back';
+      row.append(h('div', { class: 'pocket filled' }, art, h('div', { class: 'cap' }, `Looks like ${label}`),
+        button(x.type ? `Use as the ${x.type} back` : 'Use as a back', async () => {
+          const b: BackDef = { id: `back-${uid()}`, image: await storePicture(await x.bytes(), x.path), ...(x.type ? { group: x.type } : {}) };
+          pack!.backs.push(b); pack!.defaultBack ??= b.id;
+          pending = pending.filter((y) => y !== x); status(`Saved ${label}.`); touch();
+        }),
+        button('Not a back', () => { x.match = undefined; x.notes = (x.notes ?? []).filter((n) => n !== 'looks like the card back'); render(); })));
+    }
+    p.append(h('p', {}, 'Card backs found:'), row);
+  }
   if (rest.length) p.append(h('p', { class: 'muted' }, `Unmatched: ${rest.slice(0, 8).map((x) => x.path).join(', ')}${rest.length > 8 ? '…' : ''}. You can also give one to an item from the item's own panel.`));
   return p;
 }
@@ -468,9 +502,9 @@ function backsPanel(): HTMLElement {
     const isDefault = pack!.defaultBack === b.id;
     const groups = [...new Set(pack!.items.map((i) => i.group ?? ''))].filter(Boolean);
     row.append(h('div', { class: `pocket filled${isDefault ? ' sel' : ''}` }, art,
-      h('div', { class: 'cap' }, isDefault ? 'default back' : b.id),
+      h('div', { class: 'cap' }, [isDefault ? 'default back' : '', b.group ? `${b.group} back` : ''].filter(Boolean).join(', ') || b.id),
       isDefault ? null : button('Make default', () => { pack!.defaultBack = b.id; touch(); }),
-      groups.length ? sel('', [['', 'use for group…'], ...groups.map((g) => [g, g] as [string, string])], (g) => { for (const i of pack!.items) if (i.group === g) i.back = b.id; touch(); }) : null,
+      groups.length ? sel('', [['', 'use for group…'], ...groups.map((g) => [g, g] as [string, string])], (g) => { b.group = g; for (const i of pack!.items) if (i.group === g) i.back = b.id; touch(); }) : null,
       button('Remove', () => { pack!.backs = pack!.backs.filter((x) => x !== b); if (pack!.defaultBack === b.id) pack!.defaultBack = pack!.backs[0]?.id; for (const i of pack!.items) if (i.back === b.id) delete i.back; touch(); })));
   }
   if (pack!.backs.length) p.append(row);

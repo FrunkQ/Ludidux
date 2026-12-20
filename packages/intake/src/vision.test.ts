@@ -181,6 +181,27 @@ describe('scanned sheets', () => {
     expect(res.crops.every((c) => c.face.height > c.face.width)).toBe(true);
     expect(res.crops.filter((c) => c.check.some((x) => x.includes('edge')))).toHaveLength(1);
   });
+  it('spots the one card laid face down among a type\'s faces, and finds none when there is none', async () => {
+    const { fingerprint, likelyBack } = await import('./sheet.js');
+    // Faces share a frame: black edge, gold title band, cream body with lines of text that differ per card.
+    const face = (seed: number) => {
+      const r = makeRaster(140, 196);
+      for (let y = 0; y < 196; y++) for (let x = 0; x < 140; x++) {
+        const o = (y * 140 + x) * 4, edge = x < 6 || y < 6 || x > 133 || y > 189;
+        const text = y > 100 && y < 180 && (y >> 3) % 2 === 0 && x > 14 && x < 126 && noise(seed * 977 + (x >> 2) + y * 31) > 0.45;
+        const c = edge ? [15, 15, 15] : y < 34 ? [200, 160, 60] : text ? [40, 35, 30] : [235, 225, 200];
+        r.data[o] = c[0]!; r.data[o + 1] = c[1]!; r.data[o + 2] = c[2]!; r.data[o + 3] = 255;
+      }
+      return r;
+    };
+    const back = makeRaster(140, 196);
+    for (let i = 0; i < 140 * 196; i++) { const x = i % 140, y = Math.floor(i / 140), d = ((x + y) >> 4) % 2; back.data[i * 4] = d ? 120 : 90; back.data[i * 4 + 1] = d ? 30 : 20; back.data[i * 4 + 2] = d ? 40 : 30; back.data[i * 4 + 3] = 255; }
+    const faces = Array.from({ length: 8 }, (_, i) => fingerprint(face(i + 1)));
+    expect(likelyBack([...faces, fingerprint(back)])).toBe(8);
+    expect(likelyBack([faces[0]!, fingerprint(back), ...faces.slice(1)])).toBe(1);
+    expect(likelyBack(faces)).toBe(-1);
+    expect(likelyBack([faces[0]!, fingerprint(back)])).toBe(-1); // too few to tell
+  });
   it('cards laid almost touching: a few odd outlines give way to a grid that sees more', async () => {
     const { preferGrid } = await import('./sheet.js');
     // A real 3 by 3 flatbed scan with hairline gaps came out as 4 odd outlines; the grid saw all 9.

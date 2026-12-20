@@ -88,3 +88,50 @@ export function cutSheet(src: Raster, o: SheetOptions = {}): SheetResult {
   });
   return { layout, crops, notes };
 }
+
+// ---------------------------------------------------------------- card backs
+
+/**
+ * A small summary of a crop for comparing crops with one another: mean colour
+ * and amount of fine detail (text, icons) in each cell of a 4 by 6 grid.
+ */
+export function fingerprint(r: Raster): number[] {
+  const C = 4, R = 6, out: number[] = [];
+  const { width: w, height: h, data } = r;
+  for (let gy = 0; gy < R; gy++) for (let gx = 0; gx < C; gx++) {
+    const x0 = Math.floor((gx * w) / C), x1 = Math.floor(((gx + 1) * w) / C), y0 = Math.floor((gy * h) / R), y1 = Math.floor(((gy + 1) * h) / R);
+    const step = Math.max(1, Math.floor(Math.min(x1 - x0, y1 - y0) / 24));
+    let sr = 0, sg = 0, sb = 0, edge = 0, n = 0;
+    for (let y = y0; y < y1 - step; y += step) for (let x = x0; x < x1 - step; x += step) {
+      const o = (y * w + x) * 4, ox = o + step * 4, oy = o + step * w * 4;
+      sr += data[o]!; sg += data[o + 1]!; sb += data[o + 2]!;
+      const l = data[o]! + data[o + 1]! + data[o + 2]!;
+      edge += Math.abs(l - (data[ox]! + data[ox + 1]! + data[ox + 2]!)) + Math.abs(l - (data[oy]! + data[oy + 1]! + data[oy + 2]!));
+      n++;
+    }
+    n = Math.max(1, n);
+    out.push(sr / n, sg / n, sb / n, edge / n / 2);
+  }
+  return out;
+}
+
+const fpDistance = (a: number[], b: number[]) => a.reduce((s, v, i) => s + Math.abs(v - b[i]!), 0) / a.length;
+
+/**
+ * Which crop of one card type shows the back? Faces of one type share a frame
+ * and layout; the back is the odd one out. People are asked to add one card
+ * face down per type (usually the last one), so ties go to the later crop.
+ * Returns the index into `prints`, or -1 when no crop stands out clearly.
+ */
+export function likelyBack(prints: number[][]): number {
+  if (prints.length < 3) return -1;
+  const typical = prints.map((p, i) => {
+    const d = prints.filter((_, j) => j !== i).map((q) => fpDistance(p, q)).sort((a, b) => a - b);
+    return d[Math.floor(d.length / 2)]!;
+  });
+  let best = -1;
+  typical.forEach((t, i) => { if (best < 0 || t >= typical[best]!) best = i; });
+  const others = typical.filter((_, i) => i !== best).sort((a, b) => a - b);
+  const usual = others[Math.floor(others.length / 2)]!;
+  return typical[best]! > Math.max(usual * 1.6, usual + 12) ? best : -1;
+}

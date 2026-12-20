@@ -7,7 +7,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { basename, extname, join, relative, sep } from 'node:path';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
-import { cutSheet, type SheetOptions } from './sheet.js';
+import { cutSheet, fingerprint, likelyBack, type SheetOptions } from './sheet.js';
 import type { Point, Raster } from './vision.js';
 
 export function decodeImage(bytes: Uint8Array): Raster {
@@ -44,6 +44,8 @@ export interface CutRecord {
   width: number;
   height: number;
   check: string[];
+  /** This crop shows the card back for its type: a sheet named "back…", or the odd one out among the type's crops. */
+  back?: boolean;
 }
 
 function sheetsIn(dir: string): string[] {
@@ -67,6 +69,7 @@ export function cutFolder(inDir: string, outDir: string, o: SheetOptions & { aga
   let records: CutRecord[] = [];
   try { records = JSON.parse(readFileSync(indexFile, 'utf8')) as CutRecord[]; } catch { /* first run */ }
   const done = new Set(records.map((r) => r.sheet));
+  const prints = new Map<string, { rec: CutRecord; print: number[] }[]>();
   for (const path of sheetsIn(inDir)) {
     const sheet = relative(inDir, path).split(sep).join('/');
     if (done.has(sheet) && !o.again) continue;
@@ -79,9 +82,20 @@ export function cutFolder(inDir: string, outDir: string, o: SheetOptions & { aga
     for (const c of res.crops) {
       const file = `${stem}-${String(c.index).padStart(2, '0')}.${c.shape === 'rect' ? 'jpg' : 'png'}`;
       writeFileSync(join(outDir, file), c.shape === 'rect' ? encodeJpeg(c.face) : encodePng(c.face));
-      records.push({ file, sheet, index: c.index, ...(c.type ? { type: c.type } : {}), corners: c.corners.map(([x, y]) => [Math.round(x), Math.round(y)] as Point), shape: c.shape, width: c.face.width, height: c.face.height, check: c.check });
+      const rec: CutRecord = { file, sheet, index: c.index, ...(c.type ? { type: c.type } : {}), corners: c.corners.map(([x, y]) => [Math.round(x), Math.round(y)] as Point), shape: c.shape, width: c.face.width, height: c.face.height, check: c.check };
+      if (/back/i.test(basename(sheet))) rec.back = true;
+      records.push(rec);
+      const key = type ?? '';
+      prints.set(key, [...(prints.get(key) ?? []), { rec, print: fingerprint(c.face) }]);
     }
     o.log?.(`${sheet}: ${res.crops.length} items (${res.layout})${type ? `, type ${type}` : ''}${res.crops.some((c) => c.check.length) ? `, ${res.crops.filter((c) => c.check.length).length} to check` : ''}`);
+  }
+  // One card face down per type gives that type's back: find it if no sheet was named for it.
+  for (const [type, list] of prints) {
+    if (records.some((r) => r.back && (r.type ?? '') === type)) continue;
+    const i = likelyBack(list.map((x) => x.print));
+    if (i >= 0) { list[i]!.rec.back = true; o.log?.(`${type || 'untyped'}: ${list[i]!.rec.file} looks like the card back`); }
+    else o.log?.(`${type || 'untyped'}: no card back found; scan one card face down with this type to get its back`);
   }
   writeFileSync(indexFile, JSON.stringify(records, null, 1));
   return records;
