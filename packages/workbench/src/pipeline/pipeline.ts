@@ -16,7 +16,7 @@
 // never fed back to the model.
 
 import { execFile } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { hashOf, type Json } from '@ludidux/graph';
 import type { GamePack } from '@ludidux/core';
@@ -27,6 +27,7 @@ import type { ScriptAudit } from '../scripts.js';
 import { doubleCheck, helperRepairPrompt, type CheckedScript, type HelperJudge } from './helper-check.js';
 import { brokenFiles, unchanged } from './repair.js';
 import { checkCards, type CardJudge } from './cardcheck.js';
+import { checkPlayouts, checkQuotes, doubtsFinding, itemTestsAsk, parseQuotes, quotesAsk, testDoubts, type Doubt } from './linecheck.js';
 import { BRIEF_ASK, fixAsk, itemBatches, itemsAsk, parseItems, renderItem, validateItems, type ItemJudge, type ItemLine } from './items.js';
 import { isGap } from '../gaps.js';
 
@@ -72,6 +73,12 @@ export interface PipelineOptions {
   cardJudge?: CardJudge;
   /** Checks each item's structured line against its words before encoding (items.ts); off when unset. */
   itemJudge?: ItemJudge;
+  /**
+   * Line-to-code checks once the pack passes (linecheck.ts): code quotes, item tests, playout summaries, each
+   * against the item's line. `model` writes the quotes and tests (a cheap one will do); `judge` compares.
+   * Items doubted by at least `minAgree` checks go into one repair round.
+   */
+  lineChecks?: { checks: ('quote' | 'tests' | 'playout')[]; model: ModelClient; judge: CardJudge; minAgree?: number };
   log?: (line: string) => void;
   /** Live viewing (the local workbench): called whenever run.json is saved. */
   onUpdate?: (run: Run) => void;
@@ -264,6 +271,20 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     }
     return { text: reply.text, job, sources: reply.sources ?? [], searches: reply.tokens.searches ?? 0 };
   };
+  /** A call to the line-check model (quotes, item tests): no rulebook, no context pack, through the same ledger. */
+  const askLine = async (role: string, prompt: string, maxTokens: number, round: number): Promise<{ text: string; job: JobRecord }> => {
+    const m = o.lineChecks!.model;
+    const req: ModelRequest = { job: `referee.${role}.${round}`, system: 'You read and test board game rule code written with the Ludidux Kit.', prompt, maxTokens, effort: 'low' };
+    if (o.signal?.aborted) throw new Error('stopped by the person');
+    o.ledger.check(m.model, req);
+    const reply = await m.call(req);
+    const e = o.ledger.record(o.runId, req, reply);
+    total += e.usd;
+    writeFileSync(join(dir, 'replies', `${req.job}.txt`), reply.text);
+    log(`${req.job}: ${reply.tokens.in}+${reply.tokens.cacheRead} in, ${reply.tokens.out} out, $${e.usd.toFixed(4)}, ${(reply.ms / 1000).toFixed(0)}s (${m.model})`);
+    const job = { id: req.job, stage: 'referee', role, model: reply.model, contextPack: o.context.id, inputs: [], outputs: [], tokens: { in: reply.tokens.in + reply.tokens.cacheRead + reply.tokens.cacheWrite, out: reply.tokens.out }, costUsd: e.usd, ms: reply.ms, round } as JobRecord;
+    return { text: reply.text, job };
+  };
   const stage = (name: StageName): Stage => {
     const s: Stage = { name, status: 'pending', gates: [], jobs: [] };
     stages.push(s);
@@ -335,6 +356,8 @@ Approved component sheet (use these zone names and slots): ${JSON.stringify(shee
     // 3b-3c items: a game systems brief, then every noted item as a structured line read with the brief in view,
     // each checked against the item's own words (judge optional). See items.ts.
     let itemRules = '';
+    /** Each noted item's checked line (or its note when it has none): what the line-to-code checks hold the code to. */
+    const itemLines: Record<string, string> = {};
     const itemAsks: { slot: string; note: string; ours: string }[] = [];
     if (noted.length) {
       const rb = await ask('spec', 'brief', `Stage 3b, game systems brief.\nCore rules:\n${spec}\n\n${BRIEF_ASK}\nApproved component sheet: ${JSON.stringify(sheet)}`, 16000);
@@ -365,6 +388,7 @@ Approved component sheet (use these zone names and slots): ${JSON.stringify(shee
       itemAsks.push(...checks.filter((c) => c.status === 'ask'));
       s3.gates.push({ gate: 'item-lines', pass: !still.length, metrics: { items: items.length, written: Object.keys(lines).length, failedFirst: first.fix, missingFirst: first.missing, stillWrong: still.length, forThePerson: itemAsks.length }, findings: still.map((c) => `${c.slot}: ${c.status === 'missing' ? 'no line' : `failed ${c.failed.join(', ')}`}`) } as GateResult);
       const ok = checks.filter((c) => c.ours);
+      for (const c of checks) itemLines[c.slot] = c.ours || c.note;
       if (ok.length) itemRules = `\nItem rules (one per noted item, checked against its words; encode each exactly):\n${ok.map((c) => `- ${c.slot}: ${c.ours}`).join('\n')}\n`;
       if (still.length) itemRules += `Still unchecked or wrong, follow the item's own words: ${still.map((c) => c.slot).join(', ')}\n`;
       log(`items: ${Object.keys(lines).length} of ${items.length} written; first check ${first.fix} wrong, ${first.missing} missing; after one fix ${still.length} wrong; ${itemAsks.length} for the person${o.itemJudge ? ` (${o.itemJudge.model})` : ' (no judge)'}`);
@@ -466,6 +490,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
     let scripts: ScriptAudit[] = [];
     let checked: CheckedScript[] | undefined;
     let passing: string | undefined; // the last pack that passed every gate (kept if a helper rewrite fails)
+    let lineRounds = 0;
     writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../tsconfig.json', include: ['candidate/**/*.ts'] }));
     writeFileSync(join(dir, 'vitest.config.mjs'), `export default { test: { root: ${JSON.stringify(o.root)}, testTimeout: 120000, include: [${JSON.stringify(cand.replace(/\\/g, '/') + '/tests/**/*.test.ts')}] } };\n`);
     const tsc = join(o.root, 'node_modules', 'typescript', 'bin', 'tsc');
@@ -522,6 +547,73 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
         const mm = await checkCards(sheet as { components?: { slot: string; note?: string }[] }, does, o.cardJudge);
         metrics.cardsToLookAt = mm.length;
         if (mm.length) s6.gates.push({ gate: 'cards-from-playouts', pass: true, metrics: { flagged: mm.length }, findings: mm.map((m) => `${m.slot}: ${m.does}`) } as GateResult);
+      }
+      // Line-to-code checks, once everything else passes, for one repair round at most (linecheck.ts).
+      if (!failures.length && o.lineChecks && Object.keys(itemLines).length && lineRounds < 1) {
+        const lc = o.lineChecks;
+        const items = Object.entries(itemLines).map(([slot, line]) => ({ slot, line }));
+        const doubts: Doubt[] = [];
+        if (lc.checks.includes('quote')) {
+          const quotes: Record<string, string> = {};
+          for (const part of itemBatches(items, 30)) {
+            const rq = await askLine('quotes', `pack.ts:\n\`\`\`ts\n${packTs}\n\`\`\`\n\n${quotesAsk(part)}`, 16000, round);
+            s6.jobs.push(rq.job);
+            Object.assign(quotes, parseQuotes(rq.text));
+          }
+          writeFileSync(join(dir, 'quotes.json'), JSON.stringify(quotes, null, 1));
+          doubts.push(...(await checkQuotes(items, quotes, lc.judge)));
+        }
+        if (lc.checks.includes('tests')) {
+          // Written once from the lines alone (the model never sees the pack), with the run's own passing tests as the API example.
+          // Kept outside candidate/ so a bad generated test never fails the pack's own type check.
+          const cdir = join(dir, 'cand-items');
+          const tdir = join(cdir, 'itemtests');
+          mkdirSync(cdir, { recursive: true });
+          writeFileSync(join(cdir, 'pack.ts'), `export { default } from ${JSON.stringify(join(cand, 'pack.js').replace(/\\/g, '/'))};\n`);
+          if (!existsSync(tdir)) {
+            mkdirSync(tdir, { recursive: true });
+            const batches = itemBatches(items, 10);
+            for (let k = 0; k < batches.length; k++) {
+              const rt = await askLine(`itemtests-${k}`, itemTestsAsk(batches[k], tests, sheet), 12000, round);
+              s6.jobs.push(rt.job);
+              writeFileSync(join(tdir, `items-${k}.test.ts`), namedBlocks(rt.text)['items.test.ts'] ?? fenced(rt.text, 'ts')[0] ?? '');
+            }
+          }
+          const run = async (packDir: string) => {
+            const cfg = join(dir, `vitest.items-${packDir === cdir ? 'cand' : 'gold'}.mjs`);
+            const outFile = join(dir, `items-${packDir === cdir ? 'cand' : 'gold'}.json`);
+            writeFileSync(cfg, `export default { test: { root: ${JSON.stringify(o.root)}, testTimeout: 60000, include: [${JSON.stringify(packDir.replace(/\\/g, '/') + '/itemtests/*.test.ts')}] } };\n`);
+            await sh(process.execPath, [vitest, 'run', '--config', cfg, '--reporter=json', `--outputFile=${outFile}`], o.root, 600_000);
+            if (!existsSync(outFile)) return [{ name: 'item tests', error: 'did not run' }];
+            const j = JSON.parse(readFileSync(outFile, 'utf8')) as { testResults: { assertionResults: { title: string; status: string; failureMessages: string[] }[] }[] };
+            return j.testResults.flatMap((f) => f.assertionResults.filter((a) => a.status !== 'passed').map((a) => ({ name: a.title, error: a.failureMessages.join(' ') })));
+          };
+          let goldFailed: Set<string> | null = null;
+          if (o.gold) {
+            // The gold pack takes the same tests: a test it fails is a bad test, not a fault of the candidate.
+            const gdir = join(dir, 'gold');
+            mkdirSync(join(gdir, 'itemtests'), { recursive: true });
+            writeFileSync(join(gdir, 'pack.ts'), `export { default } from ${JSON.stringify(join(o.root, 'packs', o.gold.name, 'pack.js').replace(/\\/g, '/'))};\n`);
+            for (const f of readdirSync(tdir)) copyFileSync(join(tdir, f), join(gdir, 'itemtests', f));
+            goldFailed = new Set((await run(gdir)).map((f) => f.name));
+          }
+          const td = testDoubts(await run(cdir), goldFailed);
+          if (td.dropped.length) log(`item tests: ${td.dropped.length} dropped as bad tests (the gold pack fails them too)`);
+          doubts.push(...td.doubts);
+        }
+        if (lc.checks.includes('playout') && does) doubts.push(...(await checkPlayouts(items, does, lc.judge)));
+        const per = new Map<string, Set<string>>();
+        for (const d of doubts) per.set(d.slot, new Set([...(per.get(d.slot) ?? []), d.check]));
+        // A failed item test counts double: measured on four saved packs it was nearly always right (9 false of 139),
+        // while quote and playout each doubt many right cards; together, or with a test, they are worth a repair.
+        const weight = (s: string) => [...(per.get(s) ?? [])].reduce((n, k) => n + (k === 'test' ? 2 : 1), 0);
+        const sure = doubts.filter((d) => weight(d.slot) >= (lc.minAgree ?? 1));
+        lineRounds++;
+        metrics.lineDoubts = new Set(sure.map((d) => d.slot)).size;
+        s6.gates.push({ gate: 'line-to-code', pass: !sure.length, metrics: { items: items.length, doubted: per.size, quote: doubts.filter((d) => d.check === 'quote').length, tests: doubts.filter((d) => d.check === 'test').length, playout: doubts.filter((d) => d.check === 'playout').length, sent: metrics.lineDoubts }, findings: sure.map((d) => `${d.slot} ${d.check}: ${d.reason.slice(0, 200)}`) } as GateResult);
+        writeFileSync(join(dir, 'linecheck.json'), JSON.stringify({ doubts, sent: sure }, null, 1));
+        log(`line-to-code: ${doubts.length} doubts (quote ${doubts.filter((d) => d.check === 'quote').length}, tests ${doubts.filter((d) => d.check === 'test').length}, playout ${doubts.filter((d) => d.check === 'playout').length}); ${metrics.lineDoubts} items sent to repair`);
+        if (sure.length) failures.push(doubtsFinding(sure, itemLines));
       }
       const pass = failures.length === 0;
       scripts = check.scripts ?? [];

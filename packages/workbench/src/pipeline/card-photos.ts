@@ -112,7 +112,7 @@ if (isMain) {
   for (const call of cropCalls(crops.filter((c) => !records.has(c.file)), Number(arg('per-call') ?? 6))) {
     const type = call[0].type;
     const attachments: Attachment[] = call.map((c) => ({ kind: 'image', name: c.file, data: readFileSync(join(dir, c.file)).toString('base64'), mediaType: MEDIA[extname(c.file).toLowerCase()] ?? 'image/jpeg' }));
-    const req = { job: `card-photos.${call[0].file}`, system: 'You transcribe board game components exactly.', prompt: cropsPrompt(call.length, type, arg('legend')), attachments, maxTokens: 1500 * call.length };
+    const req = { job: `card-photos.${call[0].file}`, system: 'You transcribe board game components exactly.', prompt: cropsPrompt(call.length, type, arg('legend')), attachments, maxTokens: 3000 * call.length };
     ledger.check(model.model, req);
     const reply = await model.call(req);
     const e = ledger.record('card-photos', req, reply);

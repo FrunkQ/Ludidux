@@ -90,6 +90,16 @@ const helperJudge: HelperJudge | undefined = !hc ? undefined : hc === 'fake' ? n
 const cc = opt('card-check');
 const cardJudge: CardJudge | undefined = !cc ? undefined : cc === 'fake' ? new FakeCardJudge() : cc === 'jev' || cc.startsWith('typesafe/') ? new JevCardJudge(cc === 'jev' ? undefined : cc, { ledger, run: runId }) : new ClientCardJudge(new AnthropicModel(cc), ledger, runId);
 const itemJudge: ItemJudge | undefined = !cc ? undefined : cc === 'fake' ? new FakeItemJudge() : cc === 'jev' || cc.startsWith('typesafe/') ? new JevItemJudge(cc === 'jev' ? undefined : cc, { ledger, run: runId }) : new ClientItemJudge(new AnthropicModel(cc), ledger, runId);
+// --line-checks quote,tests,playout: line-to-code checks once the pack passes (linecheck.ts), judged by --card-check's
+// judge (Jev by default); --line-model writes the quotes and item tests (default claude-haiku-5-5); --line-agree N:
+// items must be doubted by N checks to go into repair (default 1). Off by default; paid calls go in the ledger.
+const lcs = opt('line-checks');
+const lineChecks = !lcs ? undefined : {
+  checks: lcs.split(',').map((x) => x.trim()) as ('quote' | 'tests' | 'playout')[],
+  model: fake ? model : (new AnthropicModel(opt('line-model', 'claude-haiku-5-5')!) as ModelClient),
+  judge: cardJudge ?? (fake ? new FakeCardJudge() : new JevCardJudge(undefined, { ledger, run: runId })),
+  minAgree: Number(opt('line-agree', '1')),
+};
 // --hide-module <name> (repeatable) leaves a Kit module out of the context pack, for runs without the mechanism library.
 // --hide-pack <name> (repeatable) leaves another worked example pack out too, to measure a helper on its own.
 const context = buildContextPack(root, [game, ...many('hide-pack')], many('hide-module'));
@@ -114,6 +124,7 @@ const run = await runPipeline({
   helperJudge,
   cardJudge,
   itemJudge,
+  lineChecks,
   log: (l) => console.log(`  ${l}`),
 });
 console.log(`done: ${run.stages.map((s) => `${s.name} ${s.status}`).join(', ')}; this run $${run.config.costUsd}; total $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);

@@ -1,0 +1,103 @@
+// Line-to-code checks, for any game whose items (cards, tiles, spaces) have a checked line each (items.ts).
+// The item check makes sure a line says what the card says; these make sure the code does what the line says.
+//
+//   (a) Code quote: the encoding model quotes, per item, the lines of pack.ts that carry it out; a judge
+//       compares each quote with the item's line.
+//   (b) Item tests: a model writes one small scenario test per item from its line alone (it never sees
+//       the pack's code); the tests run against the pack. In calibration a test the gold pack also fails is
+//       a bad test: it is dropped and logged.
+//   (c) Playout summary: what each item changed in random playouts (cardcheck.ts), against its line.
+//
+// Each check names the items it doubts; the pipeline sends those into a repair round with the reason.
+
+import { fenced } from './model.js';
+import { checkCards, type CardJudge } from './cardcheck.js';
+
+export interface ItemLineRef {
+  slot: string;
+  /** The item's checked line (items.ts renderItem), or its text on the sheet when there is no line. */
+  line: string;
+}
+export interface Doubt {
+  slot: string;
+  check: 'quote' | 'test' | 'playout';
+  reason: string;
+}
+
+// ---------------------------------------------------------------- (a) code quote
+
+export function quotesAsk(items: ItemLineRef[]): string {
+  return `For each item below, quote the exact lines of your pack.ts that carry out that item: its data (row, props, counts) and the code that runs its effect, verbatim, joined with " | ". Leave nothing out; if nothing in the pack carries it out, give "".
+Return JSON in one \`\`\`quotes block: {"slot": "quoted code", ...}
+Items:
+${items.map((i) => `- ${i.slot}: ${i.line}`).join('\n')}`;
+}
+
+/** Quotes from a reply (a ```quotes block of slot -> code), or {}. */
+export function parseQuotes(text: string): Record<string, string> {
+  const b = fenced(text, 'quotes')[0] ?? fenced(text, 'json')[0];
+  if (!b) return {};
+  try {
+    const j = JSON.parse(b) as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(j).filter(([, v]) => typeof v === 'string')) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+/** Items whose quoted code does not carry out their line (or that have no code at all). */
+export async function checkQuotes(items: ItemLineRef[], quotes: Record<string, string>, judge: CardJudge): Promise<Doubt[]> {
+  const out: Doubt[] = items.filter((i) => !(quotes[i.slot] ?? '').trim()).map((i) => ({ slot: i.slot, check: 'quote' as const, reason: 'no code carries this item out' }));
+  const have = items.filter((i) => (quotes[i.slot] ?? '').trim());
+  const mm = await checkCards({ components: have.map((i) => ({ slot: i.slot, note: i.line })) }, Object.fromEntries(have.map((i) => [i.slot, `Code: ${quotes[i.slot]}`])), judge);
+  for (const m of mm) out.push({ slot: m.slot, check: 'quote', reason: `the code quoted for it does not carry out "${m.note}"` });
+  return out;
+}
+
+// ---------------------------------------------------------------- (b) item tests
+
+/** The ask for one batch of item tests: from each line alone, with a passing test file as the example of the API. */
+export function itemTestsAsk(items: ItemLineRef[], example: string, sheet: unknown): string {
+  return `Write one small scenario test per item below, from its line alone, in the same style and with the same imports as this test file:
+\`\`\`ts
+${example}
+\`\`\`
+Each test: arrange the least state the item needs (use the approved sheet's zones, slots and counters), play or use the item, then expect the changes its line says (what the player gains or pays, what opponents get or lose). Name each test with the item's slot first, e.g. it('intrigue-07: ...'). Do not test anything the line does not say.
+Return the file in one block that starts with \`\`\`ts items.test.ts
+Approved component sheet: ${JSON.stringify(sheet)}
+Items:
+${items.map((i) => `- ${i.slot}: ${i.line}`).join('\n')}`;
+}
+
+/** The slot a test is about, from its name ("intrigue-07: ..."), or null. */
+export const testSlot = (name: string): string | null => /\b([a-z]+-\d+)\s*:/.exec(name)?.[1] ?? null;
+
+/**
+ * Failed item tests as doubts. `goldFailed`: test names the gold pack also fails (bad tests, dropped);
+ * pass null when there is no gold pack.
+ */
+export function testDoubts(failed: { name: string; error: string }[], goldFailed: Set<string> | null): { doubts: Doubt[]; dropped: string[] } {
+  const doubts: Doubt[] = [];
+  const dropped: string[] = [];
+  for (const f of failed) {
+    if (goldFailed?.has(f.name)) { dropped.push(f.name); continue; }
+    const slot = testSlot(f.name);
+    if (slot) doubts.push({ slot, check: 'test', reason: `its test "${f.name}" fails: ${f.error.slice(0, 200)}` });
+  }
+  return { doubts, dropped };
+}
+
+// ---------------------------------------------------------------- (c) playout summary
+
+/** Items whose summary from random playouts does not match their line. */
+export async function checkPlayouts(items: ItemLineRef[], does: Record<string, string>, judge: CardJudge): Promise<Doubt[]> {
+  const mm = await checkCards({ components: items.map((i) => ({ slot: i.slot, note: i.line })) }, does, judge);
+  return mm.map((m) => ({ slot: m.slot, check: 'playout' as const, reason: `in random games it did: ${m.does}` }));
+}
+
+/** The repair finding for doubted items: one line each, grouped by item, with every reason. */
+export function doubtsFinding(doubts: Doubt[], lines: Record<string, string>): string {
+  const by = new Map<string, Doubt[]>();
+  for (const d of doubts) by.set(d.slot, [...(by.get(d.slot) ?? []), d]);
+  return `Items whose code may not do what their line says (check each against its line and fix the code):\n${[...by].map(([s, ds]) => `- ${s} (${lines[s] ?? ''}): ${ds.map((d) => `${d.check}: ${d.reason}`).join('; ')}`).join('\n')}`;
+}
