@@ -35,13 +35,28 @@ export interface SheetOptions {
   max?: number;
 }
 
+/** Cards close together run into one another: when most loose outlines are odd shapes and a grid sees more items, use the grid. */
+export function preferGrid(found: { shape: string }[], gridCells: number): boolean {
+  return found.length > 0 && found.filter((f) => f.shape === 'free').length * 2 >= found.length && gridCells > found.length;
+}
+
 export function cutSheet(src: Raster, o: SheetOptions = {}): SheetResult {
   const notes: string[] = [];
   let found = findItems(src);
   let layout: SheetResult['layout'] = 'loose';
   let outlines: { corners: Point[]; shape: Crop['shape']; check: string[] }[] = [];
   const whole = found.length === 1 && found[0]!.area > src.width * src.height * 0.6;
-  if (!found.length || whole) {
+  // Cards laid close together on a pale background run into one another: the loose finder then
+  // returns a few odd outlines. Try the grid as well, and keep it when it sees more items.
+  if (!whole && found.length) {
+    const g = findGrid(src);
+    if (g && preferGrid(found, g.cols * g.rows)) {
+      layout = 'grid';
+      outlines = gridCells(g, 2).map((c) => ({ corners: c, shape: 'rect', check: [] }));
+      notes.push('cards were too close to split one by one, so they were cut as a grid: leave a finger-width gap between cards and a dark background (lid open in a dim room) for the best crops');
+    }
+  }
+  if (layout === 'loose' && (!found.length || whole)) {
     const g = findGrid(src);
     if (g && g.cols * g.rows > 1) { layout = 'grid'; outlines = gridCells(g, 2).map((c) => ({ corners: c, shape: 'rect', check: [] })); }
     else if (!found.length) { layout = 'none'; notes.push('no items found: use a plain background that differs from the card edges (a black cloth or the scanner lid open in a dim room), and leave space between items'); }

@@ -158,4 +158,12 @@ describe('scanned sheets', () => {
     expect(recs[0]).toMatchObject({ sheet: 'quest/scan1.png', type: 'quest', file: 'quest_scan1-01.jpg' });
     expect(cutFolder(join(dir, 'in'), join(dir, 'out'))).toHaveLength(4); // second run skips, keeps records
   });
+  it('cards laid almost touching: a few odd outlines give way to a grid that sees more', async () => {
+    const { preferGrid } = await import('./sheet.js');
+    // A real 3 by 3 flatbed scan with hairline gaps came out as 4 odd outlines; the grid saw all 9.
+    expect(preferGrid([{ shape: 'free' }, { shape: 'free' }, { shape: 'free' }, { shape: 'free' }], 9)).toBe(true);
+    expect(preferGrid([{ shape: 'rect' }, { shape: 'rect' }, { shape: 'rect' }, { shape: 'free' }], 9)).toBe(false);
+    expect(preferGrid([{ shape: 'free' }, { shape: 'free' }], 2)).toBe(false);
+    expect(preferGrid([], 9)).toBe(false);
+  });
 });

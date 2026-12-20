@@ -4,7 +4,8 @@
 // time (default a small one); every call goes through the spending ledger and its cap. Each record
 // keeps its sheet, index and crop file; items that could not be read cleanly are listed.
 //
-//   npx tsx packages/workbench/src/pipeline/card-photos.ts --crops <crops dir> [--model claude-haiku-5-5] [--cap 150] [--per-call 6] [--out <file>]
+//   npx tsx packages/workbench/src/pipeline/card-photos.ts --crops <crops dir> [--model claude-haiku-5-5] [--cap 150] [--per-call 6] [--out <file>] [--legend "<icon key>"]
+// --legend: what the game's icons mean (cube colours, coin, VP marks). Without one a small model misreads colours.
 //
 // The records are the game's own words: keep them outside the repo (the default output is
 // cards.json in the crops folder).
@@ -48,9 +49,10 @@ export interface CropInfo {
 const MEDIA: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
 /** The ask for one call: n crops of one type, numbered in the order attached. */
-export function cropsPrompt(n: number, type?: string): string {
+export function cropsPrompt(n: number, type?: string, legend?: string): string {
   return `The ${n} images attached are ${n === 1 ? 'one item' : `${n} separate items`}${type ? ` of type "${type}"` : ''} from a board game, each straightened from a scan, numbered 1 to ${n} in the order attached. An image may be turned sideways or upside down.
 For each image give the item's name and every word printed on it exactly as printed, and all its details: costs, requirements, rewards, victory points, icons, where it is played or used.
+Write icons and symbols inside the text where they stand, in square brackets, as what they mean, for example [1 card], [2 coins], [1 worker], [3 red cubes], [score 2 VP]. Ignore a strip of a neighbouring card at an edge.${legend ? `\nIcon key for this game (count every icon: several of the same icon mean that many): ${legend}` : ''}
 If any part is cut off, blurred or hidden, say exactly what in "legible"; otherwise "yes". Do not fill gaps from memory.
 Return JSON in one \`\`\`json block, one entry per image: [{"image": 1, "name": "...", "subtype": "...", "playedFrom": "...", "text": "...", "cost": "...", "requires": "...", "rewards": "...", "vp": "...", "icons": "...", "legible": "yes | what is unclear"}]`;
 }
@@ -100,7 +102,7 @@ if (isMain) {
   for (const call of cropCalls(crops.filter((c) => !records.has(c.file)), Number(arg('per-call') ?? 6))) {
     const type = call[0].type;
     const attachments: Attachment[] = call.map((c) => ({ kind: 'image', name: c.file, data: readFileSync(join(dir, c.file)).toString('base64'), mediaType: MEDIA[extname(c.file).toLowerCase()] ?? 'image/jpeg' }));
-    const req = { job: `card-photos.${call[0].file}`, system: 'You transcribe board game components exactly.', prompt: cropsPrompt(call.length, type), attachments, maxTokens: 1500 * call.length };
+    const req = { job: `card-photos.${call[0].file}`, system: 'You transcribe board game components exactly.', prompt: cropsPrompt(call.length, type, arg('legend')), attachments, maxTokens: 1500 * call.length };
     ledger.check(model.model, req);
     const reply = await model.call(req);
     const e = ledger.record('card-photos', req, reply);

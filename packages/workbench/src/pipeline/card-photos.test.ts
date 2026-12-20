@@ -10,6 +10,9 @@ describe('reading cut cards', () => {
     expect(p).toContain('of type "intrigue"');
     expect(p).toContain('exactly as printed');
     expect(p).toContain('Do not fill gaps from memory');
+    expect(p).toContain('[score 2 VP]');
+    expect(cropsPrompt(1, 'tile', 'KEY TEXT')).toContain('Icon key for this game (count every icon: several of the same icon mean that many): KEY TEXT');
+    expect(cropsPrompt(1)).not.toContain('Icon key');
   });
   it('one call holds crops of one type only, a few at a time', () => {
     const calls = cropCalls([crop('a1', 'quest'), crop('a2', 'quest'), crop('b1', 'lord'), crop('a3', 'quest')], 2);
