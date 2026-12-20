@@ -12,6 +12,7 @@ import { packs } from './packs.js';
 import { shelfName } from './shelf.js';
 import { forgetCampaign, forgetGame, keepAwake, loadCampaign, loadGame, saveCampaign, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
+import { onPrivateFaces } from './ui/private-faces.js';
 import { registerStandardDecks } from './ui/cards.js';
 import { RulesHelper } from './ui/manual.js';
 
@@ -203,6 +204,8 @@ function qrSvg(text: string): string {
   q.make();
   return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
+
+onPrivateFaces(() => render());
 
 function render() {
   if (!host) return;

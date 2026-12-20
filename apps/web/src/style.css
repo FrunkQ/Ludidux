@@ -53,3 +53,7 @@ th { font-weight: 600; white-space: nowrap; }
 .sp-card.held, .sp-cell.held .sp-card { outline: 3px solid #f3c64a; outline-offset: -1px; }
 .campaign-log li { margin: 0.25rem 0; }
 .campaign-log button { font-size: 0.8em; padding: 0.1rem 0.4rem; }
+/* The person's own card pictures (from /import.html, kept on this device). */
+.comp.own-art img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 0.3rem; }
+.comp.own-art { transition: transform 0.12s; }
+.comp.own-art:hover { transform: scale(2.4); z-index: 20; position: relative; }

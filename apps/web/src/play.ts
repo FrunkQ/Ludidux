@@ -13,6 +13,7 @@ import { packs } from './packs.js';
 import { ChoiceNavigator, detectCapabilities, gamepadPlugin, keyboardPlugin, scanPlugin } from './ui/input.js';
 import { keepAwake } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
+import { onPrivateFaces } from './ui/private-faces.js';
 import { registerStandardDecks } from './ui/cards.js';
 import { HandArranger } from './ui/hand.js';
 import { RulesHelper } from './ui/manual.js';
@@ -163,6 +164,7 @@ function join(code: string, name: string) {
   gamepadPlugin.start(dispatch);
   let scanning = localStorage.getItem(SCAN_KEY) === '1';
   let stopScan = scanning ? scanPlugin().start(dispatch) : null;
+  onPrivateFaces(() => render());
 
   function render() {
     // Mid-drag the hand must stay put; the drop redraws with the latest view.

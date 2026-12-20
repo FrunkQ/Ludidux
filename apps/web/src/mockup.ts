@@ -10,6 +10,7 @@ import { shelfName } from './shelf.js';
 import { ChoiceNavigator, gamepadPlugin, keyboardPlugin } from './ui/input.js';
 import { forgetGame, keepAwake, loadGame, saveGame } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
+import { onPrivateFaces } from './ui/private-faces.js';
 import { HandArranger } from './ui/hand.js';
 import { registerStandardDecks } from './ui/cards.js';
 import { RulesHelper } from './ui/manual.js';
@@ -78,6 +79,8 @@ function arrangerFor(seat: string): HandArranger {
   }
   return arrangers[seat];
 }
+
+onPrivateFaces(() => render());
 
 function render() {
   if (Object.values(arrangers).some((a) => a.dragging)) return;

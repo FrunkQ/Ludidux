@@ -11,6 +11,7 @@ import { cardBackSvg, cardFaceSvg, cardName, deckIndex, isStandardCardSlot, isSt
 import { boardEl } from './board.js';
 import { spreadEl, spreadZones } from './spread.js';
 import { bundled, faceSvg } from '@ludidux/library';
+import { privateBack, privateFace } from './private-faces.js';
 
 /** The pack being drawn (set by renderView; rendering is synchronous). */
 let packId = '';
@@ -94,6 +95,8 @@ function lie(el: HTMLElement, c: CompView | HiddenView): HTMLElement {
 
 function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: RenderOptions): HTMLElement {
   if ('hidden' in c) {
+    const mineBack = privateBack(packId, c.type);
+    if (mineBack) return lie(h('div', { class: `comp ${c.type} back pcard own-art`, role: 'img', 'aria-label': describeComponent(c) }, h('img', { src: mineBack, alt: '' })), c);
     const back = h('div', { class: `comp ${c.type} back`, role: 'img', 'aria-label': describeComponent(c) });
     if (standard(c)) {
       back.classList.add('pcard');
@@ -102,9 +105,13 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
     return lie(back, c);
   }
   const main = Object.values(c.props)[0];
-  const art = standard(c) ? undefined : faceSvg(packId, c.props);
+  // The person's own picture of this card (from /import.html, on this device) comes first.
+  const own = privateFace(packId, c.slot);
+  const art = own || standard(c) ? undefined : faceSvg(packId, c.props);
   const size = art ? bundled(packId)?.faceSize?.(c.props) : undefined;
-  const el = art
+  const el = own
+    ? h('div', { class: `comp ${c.type} pcard own-art${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: describeComponent(c) }, h('img', { src: own, alt: '' }))
+    : art
     ? svgIn(h('div', { class: `comp ${c.type} lib-piece`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: describeComponent(c), ...(size ? { style: `width:${size[0]}rem;height:${size[1]}rem` } : {}) }), art)
     : standard(c)
     ? svgIn(h('div', { class: `comp ${c.type} pcard${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: cardName(c.slot) }), cardFaceSvg(c.slot))
