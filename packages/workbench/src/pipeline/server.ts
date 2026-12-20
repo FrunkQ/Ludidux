@@ -24,6 +24,7 @@ import { PROVIDERS, chainKeys, envKeys, joinOvid, linkReady, type Household, typ
 import { cleanLink, fileKeys, loadHousehold, loadLinks, saveHousehold, saveLinks } from '@ludidux/links/node';
 import { clientFor } from './link-model.js';
 import { FakeModel, Ledger, PRICES, attachmentTokens, priceOf, registerPrice, pdfPages, type Attachment, type ModelClient, type ModelRequest, type SourceRole } from './model.js';
+import { dryRunItems } from './items.js';
 import { componentSheet, runPipeline, type PersonHooks } from './pipeline.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -156,6 +157,8 @@ function fakeModel(game: string, key: AnswerKey): ModelClient {
     if (stage === 'intake') return '```json\n' + JSON.stringify({ players: gold.players, sections: gold.rules.map((r) => ({ ref: r.ref, topic: r.id })), examples: [] }) + '\n```';
     if (stage === 'components') return '```json\n' + JSON.stringify(componentSheet(gold)) + '\n```';
     if (req.job.startsWith('spec.settle')) return '```json\n' + JSON.stringify(key.rulings.map((r) => ({ id: r.ambiguity, chosen: r.reading, confidence: 'high', sources: ['https://example.org/dry-run'], reason: 'dry run' }))) + '\n```';
+    if (req.job.startsWith('spec.brief')) return '```markdown\nDry run: no brief.\n```';
+    if (req.job.startsWith('spec.items')) return dryRunItems(req.prompt);
     if (stage === 'spec') return '```markdown\n' + gold.rules.map((r) => `${r.id} (${r.ref}): see rulebook`).join('\n') + '\n```\n```json\n' + JSON.stringify((key.ambiguities ?? []).map((a) => ({ ...a, ref: '', chosen: a.readings[0].id, reason: 'dry run' }))) + '\n```';
     if (stage === 'scenarios') return '```ts rules.test.ts\n' + tests + '```';
     // The dry run's first pack is broken on purpose, so a repair round (and its checkpoint) happens.

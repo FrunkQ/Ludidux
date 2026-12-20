@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import eightRanks from '../../../../packs/eight-ranks/pack.js';
-import { cardActivity, cardPlan, checkCards, describeCard, FakeCardJudge, inertCards } from './cardcheck.js';
+import { cardActivity, checkCards, describeCard, FakeCardJudge, inertCards } from './cardcheck.js';
 import { readJsonLoose } from './pipeline.js';
 
 describe('card checks', () => {
@@ -27,10 +27,6 @@ describe('card checks', () => {
     const mm = await checkCards(sheet, { a: 'your fighter +2', b: 'your gold +4', c: 'nothing' }, judge);
     expect(mm).toEqual([{ slot: 'a', note: 'You take 2 fighters; one opponent takes 1.', does: 'your fighter +2' }]);
     expect(await checkCards(sheet, { a: 'When chosen (3 times): nothing changed besides the card itself.' }, new FakeCardJudge())).toHaveLength(1);
-  });
-  it('reads the card plan a spec reply gives', () => {
-    expect(cardPlan('Spec...\n```cards\n{"intrigue-12": "take 2 fighters; one opponent takes 1", "x": 3}\n```\n')).toEqual({ 'intrigue-12': 'take 2 fighters; one opponent takes 1' });
-    expect(cardPlan('no plan')).toEqual({});
   });
   it('a component sheet written as one object per line is read as one sheet', () => {
     const text = '{"players":{"min":2,"max":5},"zones":[{"name":"deck"}]}\n{"slot":"agent-1","type":"agent","count":5}\n{"slot":"agent-2","type":"agent","count":5}\n{"counters":[{"name":"vp"}]}';

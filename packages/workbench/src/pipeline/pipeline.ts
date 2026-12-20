@@ -26,7 +26,8 @@ import { fenced, namedBlocks, type Attachment, type Ledger, type ModelClient, ty
 import type { ScriptAudit } from '../scripts.js';
 import { doubleCheck, helperRepairPrompt, type CheckedScript, type HelperJudge } from './helper-check.js';
 import { brokenFiles, unchanged } from './repair.js';
-import { cardPlan, checkCards, type CardJudge } from './cardcheck.js';
+import { checkCards, type CardJudge } from './cardcheck.js';
+import { BRIEF_ASK, fixAsk, itemBatches, itemsAsk, parseItems, renderItem, validateItems, type ItemJudge, type ItemLine } from './items.js';
 import { isGap } from '../gaps.js';
 
 export interface PipelineOptions {
@@ -69,6 +70,8 @@ export interface PipelineOptions {
   helperJudge?: HelperJudge;
   /** Checks cards against their text on the sheet: the card plan before encoding, and what each card does in playouts once the pack passes. */
   cardJudge?: CardJudge;
+  /** Checks each item's structured line against its words before encoding (items.ts); off when unset. */
+  itemJudge?: ItemJudge;
   log?: (line: string) => void;
   /** Live viewing (the local workbench): called whenever run.json is saved. */
   onUpdate?: (run: Run) => void;
@@ -325,27 +328,55 @@ Section outline from stage 1: ${JSON.stringify(intake)}`, 32000);
 Then list every place where the rulebook could reasonably be read more than one way, as JSON in one \`\`\`json block:
 [{"id": "A1", "ref": "...", "question": "...", "readings": [{"id": "short-id", "text": "..."}], "chosen": "reading id", "reason": "...", "search": "a short web search query in the game's own terms (its title and card or action names) that would find a ruling"}]
 The search queries are kept with this run only, never in the rule pack.${noted.length ? `
-Then, in one \`\`\`cards block, a JSON object with one entry per component that has a note on the sheet: slot -> one line saying exactly what that component will do in your pack, every part of it (what the player gets or pays, what other players get or lose, any choice, when it happens).` : ''}
+The items with a note on the sheet (cards, tiles, board spaces) are read one by one in the next steps: here give only the rules around them (how they are gained, held, played, scored).` : ''}
 Approved component sheet (use these zone names and slots): ${JSON.stringify(sheet)}`, 48000);
     s3.jobs.push(r3.job);
-    // Reverse check before encoding: the model's one line per card against the card's text on the sheet.
-    // Missing lines are listed; with a card judge, lines that leave out part of a card are asked back in the next prompts.
-    let cardFix = '';
-    if (noted.length) {
-      const plan = cardPlan(r3.text);
-      writeFileSync(join(dir, 'card-plan.json'), JSON.stringify(plan, null, 1));
-      const missing = noted.filter((c) => !plan[c.slot]).map((c) => c.slot);
-      const differs = o.cardJudge ? await checkCards(sheet as { components?: { slot: string; note?: string }[] }, plan, o.cardJudge) : [];
-      s3.gates.push({ gate: 'card-plan', pass: !missing.length && !differs.length, metrics: { cards: noted.length, planned: Object.keys(plan).length, missing: missing.length, differs: differs.length }, findings: differs.map((d) => `${d.slot}: planned "${d.does}"`) } as GateResult);
-      const lines = [...differs.map((d) => `- ${d.slot}: the card says "${d.note}"; your plan says "${d.does}". Which part did you leave out? Follow the card.`), ...(missing.length ? [`- No plan line for: ${missing.join(', ')}. Each of these must do what its note says.`] : [])];
-      if (lines.length) cardFix = `\nCheck your card plan against the cards before you go on:\n${lines.join('\n')}\n`;
-      log(`card plan: ${Object.keys(plan).length} of ${noted.length} cards planned; ${missing.length} missing; ${differs.length} differ from the card text${o.cardJudge ? ` (${o.cardJudge.model})` : ' (no judge)'}`);
-    }
     const spec = fenced(r3.text, 'markdown')[0] ?? fenced(r3.text, 'md')[0] ?? r3.text;
+    // 3b-3c items: a game systems brief, then every noted item as a structured line read with the brief in view,
+    // each checked against the item's own words (judge optional). See items.ts.
+    let itemRules = '';
+    const itemAsks: { slot: string; note: string; ours: string }[] = [];
+    if (noted.length) {
+      const rb = await ask('spec', 'brief', `Stage 3b, game systems brief.\nCore rules:\n${spec}\n\n${BRIEF_ASK}\nApproved component sheet: ${JSON.stringify(sheet)}`, 16000);
+      s3.jobs.push(rb.job);
+      const brief = fenced(rb.text, 'markdown')[0] ?? fenced(rb.text, 'md')[0] ?? rb.text;
+      writeFileSync(join(dir, 'brief.md'), brief);
+      const items = noted.map((c) => ({ slot: c.slot, note: c.note! }));
+      const lines: Record<string, ItemLine> = {};
+      const batches = itemBatches(items);
+      for (let i = 0; i < batches.length; i++) {
+        const ri = await ask('spec', 'items', `Stage 3c, item rules (batch ${i + 1} of ${batches.length}).\n${itemsAsk(brief, batches[i])}`, 16000, i);
+        s3.jobs.push(ri.job);
+        for (const l of parseItems(ri.text)) lines[l.slot] = l;
+      }
+      const rendered = () => Object.fromEntries(Object.entries(lines).map(([s, l]) => [s, renderItem(l)]));
+      const check = async () => (o.itemJudge ? validateItems(items, rendered(), o.itemJudge) : items.map((it) => ({ slot: it.slot, note: it.note, ours: rendered()[it.slot] ?? '', status: rendered()[it.slot] ? ('ok' as const) : ('missing' as const), failed: [] })));
+      let checks = await check();
+      const first = { fix: checks.filter((c) => c.status === 'fix').length, missing: checks.filter((c) => c.status === 'missing').length };
+      // One round back to the model for lines that failed a question or were never written.
+      if (first.fix + first.missing) {
+        const rf = await ask('spec', 'items', `Stage 3c, item rules, corrections.\nGame systems brief:\n${brief}\n\n${fixAsk(checks)}`, 16000, batches.length);
+        s3.jobs.push(rf.job);
+        for (const l of parseItems(rf.text)) lines[l.slot] = l;
+        checks = await check();
+      }
+      writeFileSync(join(dir, 'items.json'), JSON.stringify({ lines, checks }, null, 1));
+      const still = checks.filter((c) => c.status === 'fix' || c.status === 'missing');
+      itemAsks.push(...checks.filter((c) => c.status === 'ask'));
+      s3.gates.push({ gate: 'item-lines', pass: !still.length, metrics: { items: items.length, written: Object.keys(lines).length, failedFirst: first.fix, missingFirst: first.missing, stillWrong: still.length, forThePerson: itemAsks.length }, findings: still.map((c) => `${c.slot}: ${c.status === 'missing' ? 'no line' : `failed ${c.failed.join(', ')}`}`) } as GateResult);
+      const ok = checks.filter((c) => c.ours);
+      if (ok.length) itemRules = `\nItem rules (one per noted item, checked against its words; encode each exactly):\n${ok.map((c) => `- ${c.slot}: ${c.ours}`).join('\n')}\n`;
+      if (still.length) itemRules += `Still unchecked or wrong, follow the item's own words: ${still.map((c) => c.slot).join(', ')}\n`;
+      log(`items: ${Object.keys(lines).length} of ${items.length} written; first check ${first.fix} wrong, ${first.missing} missing; after one fix ${still.length} wrong; ${itemAsks.length} for the person${o.itemJudge ? ` (${o.itemJudge.model})` : ' (no judge)'}`);
+    }
     const amb = (fenced(r3.text, 'json')[0] ? JSON.parse(fenced(r3.text, 'json')[0]) : []) as { id: string; ref: string; question: string; readings: { id: string; text: string }[]; chosen?: string; reason?: string; search?: string }[];
     writeFileSync(join(dir, 'spec.md'), spec);
     writeFileSync(join(dir, 'ambiguities.model.json'), JSON.stringify(amb, null, 1));
     run.ambiguities = amb.map((a) => ({ id: a.id, rules: [], ref: a.ref, question: a.question, readings: a.readings, search: a.search, decision: a.chosen ? { choice: a.chosen, by: 'agent', reason: a.reason ?? '' } : undefined })) as Run['ambiguities'];
+    // Items the judge could not settle go to the person, with our reading as the default.
+    for (const [i, c] of itemAsks.entries()) {
+      run.ambiguities.push({ id: `I${i + 1}`, rules: [], ref: c.slot, question: `What exactly does ${c.slot} do? Its words: "${c.note}"`, readings: [{ id: 'ours', text: c.ours }, { id: 'words', text: `Follow the words literally: ${c.note}` }], decision: { choice: 'ours', by: 'agent', reason: 'the item check could not settle it' } } as Run['ambiguities'][number]);
+    }
     let rulings = '';
     // 3b settle: a general web search per ambiguity; the model picks a reading and cites its sources.
     if (o.settle && amb.length) {
@@ -392,7 +423,7 @@ Ambiguities: ${JSON.stringify(amb)}`, 32000, 0, { maxUses: Math.min(o.settle.max
         log(`spec: the person gave ${lines.length} ruling${lines.length === 1 ? '' : 's'}`);
       }
     }
-    rulings += cardFix;
+    rulings += itemRules;
     s3.status = 'pass';
     save();
 

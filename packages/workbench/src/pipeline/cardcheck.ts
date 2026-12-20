@@ -9,7 +9,7 @@
 //   - inert cards: chosen several times, never changed anything (a repair finding);
 //   - a plain description per card ("you gain 4 gold; each other player loses 1
 //     cleric"), which a cheap judge compares with the card's text on the sheet;
-//   - the same judge compares a card plan written before encoding with the sheet.
+//   (item lines written before encoding are checked by items.ts).
 
 import { createHash } from 'node:crypto';
 import { Runtime, applyAnswer, newGame, run, type GamePack, type GameState } from '@ludidux/core';
@@ -282,14 +282,3 @@ export async function checkCards(sheet: { components?: SheetCard[] }, does: Reco
   return out;
 }
 
-/** The card plan a spec reply gives (a ```cards block holding JSON: slot -> one line), or {}. */
-export function cardPlan(text: string): Record<string, string> {
-  const m = /```cards\r?\n([\s\S]*?)```/.exec(text);
-  if (!m) return {};
-  try {
-    const j = JSON.parse(m[1]) as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(j).filter(([, v]) => typeof v === 'string')) as Record<string, string>;
-  } catch {
-    return {};
-  }
-}

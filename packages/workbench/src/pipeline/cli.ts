@@ -23,6 +23,7 @@ import { AnthropicModel, FakeModel, Ledger, pdfPages, type Attachment, type Mode
 import { componentSheet, runPipeline } from './pipeline.js';
 import { ClientJudge, FakeJudge, JevJudge, type HelperJudge } from './helper-check.js';
 import { ClientCardJudge, FakeCardJudge, JevCardJudge, type CardJudge } from './cardcheck.js';
+import { ClientItemJudge, dryRunItems, FakeItemJudge, JevItemJudge, type ItemJudge } from './items.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const argv = process.argv.slice(2);
@@ -59,6 +60,8 @@ if (fake) {
     if (stage === 'intake') return '```json\n' + JSON.stringify({ players: gold.players, sections: gold.rules.map((r) => ({ ref: r.ref, topic: r.id })), examples: [] }) + '\n```';
     if (stage === 'components') return '```json\n' + JSON.stringify(componentSheet(gold)) + '\n```';
     if (req.job.startsWith('spec.settle')) return '```json\n' + JSON.stringify(key.rulings.map((r) => ({ id: r.ambiguity, chosen: r.reading, confidence: 'high', sources: ['https://example.org/dry-run'], reason: 'dry run' }))) + '\n```';
+    if (req.job.startsWith('spec.brief')) return '```markdown\nDry run: no brief.\n```';
+    if (req.job.startsWith('spec.items')) return dryRunItems(req.prompt);
     if (stage === 'spec') return '```markdown\n' + gold.rules.map((r) => `${r.id} (${r.ref}): see rulebook`).join('\n') + '\n```\n```json\n' + JSON.stringify(key.ambiguities.map((a) => ({ ...a, ref: '', chosen: a.readings[0].id, reason: 'dry run' }))) + '\n```';
     if (stage === 'scenarios') return '```ts rules.test.ts\n' + tests + '```';
     if (stage === 'encode') return '```ts pack.ts\n' + (flag('fault') ? broken : packTs) + '```';
@@ -86,6 +89,7 @@ const helperJudge: HelperJudge | undefined = !hc ? undefined : hc === 'fake' ? n
 // --card-check jev|fake|<claude model id>: check cards against their text on the sheet (the plan before encoding, and what each card does in playouts once the pack passes). Off by default; paid calls go in the ledger.
 const cc = opt('card-check');
 const cardJudge: CardJudge | undefined = !cc ? undefined : cc === 'fake' ? new FakeCardJudge() : cc === 'jev' || cc.startsWith('typesafe/') ? new JevCardJudge(cc === 'jev' ? undefined : cc, { ledger, run: runId }) : new ClientCardJudge(new AnthropicModel(cc), ledger, runId);
+const itemJudge: ItemJudge | undefined = !cc ? undefined : cc === 'fake' ? new FakeItemJudge() : cc === 'jev' || cc.startsWith('typesafe/') ? new JevItemJudge(cc === 'jev' ? undefined : cc, { ledger, run: runId }) : new ClientItemJudge(new AnthropicModel(cc), ledger, runId);
 // --hide-module <name> (repeatable) leaves a Kit module out of the context pack, for runs without the mechanism library.
 // --hide-pack <name> (repeatable) leaves another worked example pack out too, to measure a helper on its own.
 const context = buildContextPack(root, [game, ...many('hide-pack')], many('hide-module'));
@@ -109,6 +113,7 @@ const run = await runPipeline({
   unaided: flag('unaided'),
   helperJudge,
   cardJudge,
+  itemJudge,
   log: (l) => console.log(`  ${l}`),
 });
 console.log(`done: ${run.stages.map((s) => `${s.name} ${s.status}`).join(', ')}; this run $${run.config.costUsd}; total $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);
