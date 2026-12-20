@@ -95,8 +95,10 @@ function align(sg: GameState, sc: GameState, names: Record<string, string>): voi
 }
 
 /** The candidate option whose result looks like the gold's result (meaning mode), or null. */
-function byEffect(rtC: Runtime, sc: GameState, seat: string, goldAfter: Record<string, Json>, see: (s: GameState) => Record<string, Json>): { p: Prompt; o: Json } | null {
+function byEffect(rtC: Runtime, sc: GameState, seat: string, goldAfter: Record<string, Json>, see: (s: GameState) => Record<string, Json>, goldChange?: string): { p: Prompt; o: Json } | null {
   const opts = sc.prompts.filter((p) => p.seat === seat).flatMap((p) => p.options.map((o) => ({ p, o }))).slice(0, 60);
+  const before = goldChange !== undefined ? see(sc) : null;
+  let sameChange: { p: Prompt; o: Json } | null = null;
   for (const x of opts) {
     const trial = structuredClone(sc);
     try {
@@ -104,9 +106,27 @@ function byEffect(rtC: Runtime, sc: GameState, seat: string, goldAfter: Record<s
     } catch {
       continue;
     }
-    if (!firstDiff(goldAfter, see(trial))) return x;
+    const after = see(trial);
+    if (!firstDiff(goldAfter, after)) return x;
+    // Second best: the same change, from a state that already differs by order (the other pack asked an owner first).
+    if (!sameChange && before && goldChange && change(before, after) === goldChange) sameChange = x;
   }
-  return null;
+  return sameChange;
+}
+
+/** What an answer changed, as one canonical string: counters by how much, zones by what came and went. */
+function change(a: Json, b: Json, path = '', out: string[] = []): string {
+  if (canonical(a) === canonical(b)) return out.join(';');
+  if (typeof a === 'number' && typeof b === 'number') out.push(`${path}${b - a > 0 ? '+' : ''}${b - a}`);
+  else if (Array.isArray(a) && Array.isArray(b)) {
+    const count = new Map<string, number>();
+    for (const x of b) count.set(canonical(x), (count.get(canonical(x)) ?? 0) + 1);
+    for (const x of a) count.set(canonical(x), (count.get(canonical(x)) ?? 0) - 1);
+    for (const [k, n] of [...count].sort(([x], [y]) => x.localeCompare(y))) if (n) out.push(`${path}${n > 0 ? '+' : ''}${n}x${k}`);
+  } else if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+    for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) change((a as Record<string, Json>)[k] ?? null, (b as Record<string, Json>)[k] ?? null, `${path}${k}.`, out);
+  } else out.push(`${path}=${canonical(b)}`);
+  return out.join(';');
 }
 
 export interface Divergence {
@@ -117,6 +137,12 @@ export interface Divergence {
   gold: Json;
   candidate: Json;
   replay: Json[];
+  /** Meaning mode, a refused answer: how the same-named option's result differed from the gold's (the first difference). */
+  why?: string;
+  /** A refused answer: what each game was asking at that point (seat, label or rule, option count). */
+  asks?: { gold: string[]; candidate: string[] };
+  /** The candidate's own last answers, in slot terms (meaning mode adds answers the gold has no question for). */
+  candidateSteps?: string[];
 }
 
 export interface FidelityReport {
@@ -154,6 +180,10 @@ function observe(rt: Runtime, s: GameState, names: Record<string, string>, unord
 }
 
 /** Each asked seat with its options in slot terms (sorted), merged over that seat's prompts. */
+function asked(s: GameState): string[] {
+  return s.prompts.map((p) => `${p.seat}: ${p.label ?? p.rule ?? p.block} (${p.options.length} options)`);
+}
+
 function asking(s: GameState): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const p of s.prompts) out[p.seat] = [...(out[p.seat] ?? []), ...p.options.map((o) => optionKey(s, o))].sort();
@@ -207,7 +237,14 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
     const sg = newGame(rtG, seed, opts.seats);
     const sc = newGame(rtC, seed, opts.seats);
     const replay: Json[] = [];
+    const replayC: string[] = [];
+    const answerC = (x: { seat: string; prompt: string; choice: Json }) => {
+      const p = sc.prompts.find((y) => y.id === x.prompt);
+      replayC.push(`${x.seat} ${p?.label ?? p?.rule ?? p?.block ?? x.prompt} -> ${optionKey(sc, x.choice)}`);
+      applyAnswer(rtC, sc, x);
+    };
     let diverged: Divergence | null = null;
+    let pending: Divergence | null = null;
     const meaning = !!opts.meaning;
     const pieces = pieceSlots(gold, candidate);
     const seeG = (s: GameState) => meaningOf(observe(rtG, s, {}, unorderedG, shared), s, meaning, pieces);
@@ -215,7 +252,15 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
     const compare = () => {
       report.positions++;
       const d = firstDiff(seeG(sg), seeC(sc));
-      if (d) diverged = { seed, at: replay.length, ...d, replay: [...replay] };
+      if (!meaning) {
+        if (d) diverged = { seed, at: replay.length, ...d, replay: [...replay] };
+        return;
+      }
+      // Meaning mode: a difference that heals within a few answers is order (an opponent asked mid-card in one pack,
+      // after it in the other), not a rule. Only one that lasts, or is still there when the game ends, counts.
+      if (!d) pending = null;
+      else if (!pending) pending = { seed, at: replay.length, ...d, replay: [...replay] };
+      else if (replay.length - pending.at >= 4 || sg.result) diverged = pending;
     };
     try {
       run(rtG, sg);
@@ -226,6 +271,7 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
       }
       compare();
       const bots = Object.fromEntries(sg.seats.map((x) => [x, makeBot(opts.bots ?? 'random', `${seed}:${x}`)]));
+      let whyNot = '';
       while (!diverged && !sg.result && replay.length < (opts.maxAnswers ?? 3000)) {
         const seat = sg.prompts[0].seat;
         const a = bots[seat].choose(rtG, sg, seat);
@@ -234,7 +280,7 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
         if (meaning) for (let extra = 0; extra < 3 && !sc.prompts.some((p) => p.seat === seat) && sc.prompts.length; extra++) {
           const next = byEffect(rtCT, sc, sc.prompts[0].seat, seeG(sg), seeC);
           if (!next) break;
-          applyAnswer(rtC, sc, { seat: next.p.seat, prompt: next.p.id, choice: next.o });
+          answerC({ seat: next.p.seat, prompt: next.p.id, choice: next.o });
         }
         // Copies of the same card share a key: take the same copy by order (k-th of that key).
         const nth = sg.prompts
@@ -253,29 +299,49 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
           applyAnswer(rtGT, after, a);
           const want = seeG(after);
           let same = false;
+          whyNot = '';
           if (match) {
             const trial = structuredClone(sc);
             try {
               applyAnswer(rtCT, trial, { seat, prompt: match.p.id, choice: match.o });
-              same = !firstDiff(want, seeC(trial));
+              const d = firstDiff(want, seeC(trial));
+              same = !d;
+              if (d) whyNot = `after the same-named option: ${d.what}: reference ${JSON.stringify(d.gold)} | model ${JSON.stringify(d.candidate)}`;
             } catch {
               same = false;
             }
           }
-          if (!same) match = byEffect(rtCT, sc, seat, want, seeC) ?? match;
+          if (!same) {
+            // A gold answer that changes nothing yet ("complete a quest" before "which quest", "discard" before "which one",
+            // which agent before where) is half of a question the candidate may ask in one go: let the gold go on alone,
+            // rather than answering the candidate with whatever else changes nothing (its "pass").
+            if (!firstDiff(seeG(sg), want)) {
+              applyAnswer(rtG, sg, a);
+              replay.push(a.choice);
+              continue;
+            }
+            match = byEffect(rtCT, sc, seat, want, seeC, change(seeG(sg), want)) ?? match;
+          }
+        }
+        if (!match && meaning && !sc.prompts.some((p) => p.seat === seat)) {
+          // The candidate is not asking this seat yet (it asks the acting player before the owner, or the other way round):
+          // let the gold run ahead. A difference that lasts still shows in the state compare.
+          applyAnswer(rtG, sg, a);
+          replay.push(a.choice);
+          continue;
         }
         if (!match) {
-          diverged = { seed, at: replay.length, what: `answer for ${seat}`, gold: key, candidate: asking(sc)[seat] ?? [], replay: [...replay] };
+          diverged = { seed, at: replay.length, what: `answer for ${seat}`, gold: key, candidate: asking(sc)[seat] ?? [], replay: [...replay], ...(whyNot ? { why: whyNot } : {}), asks: { gold: asked(sg), candidate: asked(sc) }, candidateSteps: replayC.slice(-10) };
           break;
         }
         applyAnswer(rtG, sg, a);
-        applyAnswer(rtC, sc, { seat, prompt: match.p.id, choice: match.o });
+        answerC({ seat, prompt: match.p.id, choice: match.o });
         // Meaning mode: the candidate may ask an extra question the gold does not (a pass when nothing can be done).
         const extraAsked = () => sc.prompts.some((p) => !sg.prompts.some((q) => q.seat === p.seat));
         if (meaning) for (let extra = 0; extra < 3 && extraAsked() && firstDiff(seeG(sg), seeC(sc)) && sc.prompts.length; extra++) {
           const next = byEffect(rtCT, sc, sc.prompts[0].seat, seeG(sg), seeC);
           if (!next) break;
-          applyAnswer(rtC, sc, { seat: next.p.seat, prompt: next.p.id, choice: next.o });
+          answerC({ seat: next.p.seat, prompt: next.p.id, choice: next.o });
         }
         replay.push(a.choice);
         // Meaning mode: compare only once the acting seat's turn has passed on; within one action the two packs
@@ -285,6 +351,7 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
     } catch (e) {
       diverged = { seed, at: replay.length, what: 'engine error', gold: null, candidate: String((e as Error).message), replay: [...replay] };
     }
+    if (!diverged && pending) diverged = pending;
     if (diverged) report.divergences.push(diverged);
     else report.agreed++;
   }
