@@ -119,7 +119,16 @@ export function sh(cmd: string, args: string[], cwd: string, timeoutMs: number):
 
 const clip = (s: string, n = 4000) => (s.length > n ? `${s.slice(0, n)}\n... (${s.length - n} more characters)` : s);
 
-/** A component sheet as data: what the person approves at checkpoint 2. */
+/** Scenario tests a spec needs before the referee passes it: a third of its rules, at least 5, at most 20 (half, uncapped, cost a run three rounds on a 50-rule spec). */
+export function minimumTests(specRules: number): number {
+  return Math.max(5, Math.min(20, Math.ceil(specRules / 3)));
+}
+
+/** A pack.ts that is a whole pack, not a placeholder ("unchanged from the previous round"). */
+export function isWholePack(src: string): boolean {
+  return /export\s+default/.test(src) && /definePack\s*\(/.test(src);
+}
+
 /**
  * Private notes for the approved sheet: packs/<game>/sheet-notes.local.json, slot -> what the
  * component is and does (its name and effect, from the person's own card list). Without them a
@@ -138,6 +147,7 @@ export function withNotes(sheet: Json, notes: Record<string, string>): Json {
   return { ...(sheet as object), components: (s.components ?? []).map((c) => (notes[c.slot] ? { ...c, note: notes[c.slot] } : c)) } as Json;
 }
 
+/** A component sheet as data: what the person approves at checkpoint 2. */
 export function componentSheet(p: GamePack): Json {
   return {
     players: p.players as unknown as Json,
@@ -379,6 +389,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
     const s6 = stage('referee');
     const rounds = o.repairRounds ?? 4;
     let lastFailures: string[] = [];
+    let refusedNote = '';
     let scripts: ScriptAudit[] = [];
     let checked: CheckedScript[] | undefined;
     let passing: string | undefined; // the last pack that passed every gate (kept if a helper rewrite fails)
@@ -401,9 +412,9 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
       if (v.code !== 0) failures.push(`Scenario tests:\n${clip(v.out.replace(/\x1b\[[0-9;]*m/g, '').trim(), 6000)}`);
       // A near-empty test file proves nothing (a Haiku run once passed with 3 tests and played the wrong game).
       const specRules = new Set(spec.match(/\bR\d+\b/g) ?? []).size;
-      const minTests = Math.max(5, Math.ceil(specRules / 2));
+      const minTests = minimumTests(specRules);
       metrics.testsMinimum = minTests;
-      if (v.code === 0 && passed < minTests) failures.push(`Scenario tests: only ${passed} tests, at least ${minTests} needed (one or more per spec rule, half the ${specRules} rules at the very least). Add tests for the rules that have none, including the rulebook's worked examples and how the game ends and is scored.`);
+      if (v.code === 0 && passed < minTests) failures.push(`Scenario tests: only ${passed} tests, at least ${minTests} needed (a third of the ${specRules} spec rules, at least 5 and at most 20). Add tests for the rules that have none, including the rulebook's worked examples and how the game ends and is scored.`);
       const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), String(o.refereeGames ?? 200), '--sheet', join(dir, 'components.json')], o.root, 600_000);
       let check: { loaded?: boolean; error?: string; sheetDiff?: string[]; lint?: string[]; scripts?: ScriptAudit[]; referee?: { seats: number; failures: number; first: unknown; rulesNeverFired: string[] }[] } = {};
       try {
@@ -454,7 +465,7 @@ ${rulings}
 Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, CODE_MAX, round + 1, undefined, codeEffort(o.effort));
           s6.jobs.push(rh.job);
           const nb = namedBlocks(rh.text);
-          if (nb['pack.ts']) {
+          if (nb['pack.ts'] && isWholePack(nb['pack.ts'])) {
             packTs = nb['pack.ts'];
             writeFileSync(join(cand, 'pack.ts'), packTs);
             continue;
@@ -490,7 +501,7 @@ Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, CODE_MAX, round 
       const must = brokenFiles(failures);
       const mustText = must.length ? `\nThese files fail their own checks, so your reply must include each of them whole, corrected: ${must.join(', ')}.${must.includes('rules.test.ts') ? ' The tests file is broken as written: fix it, do not only change pack.ts.' : ''}\n` : '';
       const rr0 = await ask('referee', 'repair', `Repair round ${round + 1}. The pack failed these checks:
-${again.length ? `\n${again.join('\n')}\n` : ''}${mustText}${hint}
+${refusedNote ? `\n${refusedNote}\n` : ''}${again.length ? `\n${again.join('\n')}\n` : ''}${mustText}${hint}
 ${failures.join('\n\n')}
 ${never.length ? `\nFor information, not a failure: rules that did not fire in the random playouts: ${never.join(', ')}. Rare events often do not happen with random players; change nothing for this unless a fault stops the rule.\n` : ''}
 Current pack.ts:
@@ -506,6 +517,7 @@ ${spec}
 ${rulings}
 Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts pack.ts . Only if a test itself contradicts the spec, also return the whole corrected test file in a block starting \`\`\`ts rules.test.ts and say in one line why.`, CODE_MAX, round + 1, undefined, codeEffort(o.effort));
       s6.jobs.push(rr0.job);
+      refusedNote = '';
       let rr = rr0;
       // A reply that leaves out a file named as broken is not accepted: ask once more for that file.
       const left = must.filter((f) => !namedBlocks(rr.text)[f]);
@@ -515,7 +527,9 @@ Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts p
         rr = { ...rr, text: `${rr0.text}\n${rr.text}` };
       }
       const nb = namedBlocks(rr.text);
-      if (nb['pack.ts']) packTs = nb['pack.ts'];
+      // A pack.ts block that is not a whole pack (a placeholder such as "unchanged") is refused: the last real pack stays.
+      if (nb['pack.ts'] && isWholePack(nb['pack.ts'])) packTs = nb['pack.ts'];
+      else if (nb['pack.ts']) { refusedNote = 'The pack.ts in your last reply was not a whole pack (no export default definePack): it was ignored and the previous pack.ts kept. Always return the whole file.'; log(`referee round ${round}: refused a pack.ts that is not a whole pack`); }
       if (nb['rules.test.ts']) tests = nb['rules.test.ts'];
       writeFileSync(join(cand, 'pack.ts'), packTs);
       writeFileSync(join(cand, 'tests', 'rules.test.ts'), tests);

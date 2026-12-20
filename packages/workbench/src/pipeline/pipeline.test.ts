@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { packs } from '../../../../packs/registry.js';
 import { costOf, FakeModel, isConnectionError, Ledger, namedBlocks, retryOnConnection, type ModelRequest } from './model.js';
-import { CODE_MAX, codeEffort, componentMatch, componentSheet, sh, sheetNotes, withNotes } from './pipeline.js';
+import { CODE_MAX, codeEffort, componentMatch, componentSheet, isWholePack, minimumTests, sh, sheetNotes, withNotes } from './pipeline.js';
 
 const req = (maxTokens: number): ModelRequest => ({ job: 'x', system: 's', prompt: 'p', maxTokens });
 
@@ -76,5 +76,15 @@ describe('private sheet notes', () => {
     expect(withNotes(sheet as never, { a: 'Name: does a thing' })).toEqual({ zones: [], components: [{ slot: 'a', count: 1, note: 'Name: does a thing' }, { slot: 'b', count: 2 }] });
     expect(withNotes(sheet as never, {})).toBe(sheet);
     expect(sheetNotes(mkdtempSync(join(tmpdir(), 'ldx-notes-')), 'no-such-game')).toEqual({});
+  });
+});
+
+describe('referee gate', () => {
+  it('needs a third of the spec rules in tests, at least 5 and at most 20', () => {
+    expect([minimumTests(6), minimumTests(30), minimumTests(50), minimumTests(105)]).toEqual([5, 10, 17, 20]);
+  });
+  it('refuses a placeholder pack.ts', () => {
+    expect(isWholePack('// Unchanged from the previous round: this repair only adds scenario tests.')).toBe(false);
+    expect(isWholePack(`import { definePack } from '@ludidux/kit';\nexport default definePack({ id: 'x' } as never);`)).toBe(true);
   });
 });

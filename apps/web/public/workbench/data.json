@@ -31471,6 +31471,1386 @@
    "ambiguities": []
   },
   {
+   "id": "local-agents-quests-haiku-b3-1-20261219-211251",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": "e25654dc0a30ad13f9e1985a90168ab0960f9f9fb02c1b2a6784b6eb02cbd40d"
+   },
+   "game": "local-agents-quests",
+   "tier": "haiku-b3-1",
+   "config": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "codeEffort": "low",
+    "context": "ctx-f02f578e",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "sources": [
+     {
+      "name": "rulebook.pdf",
+      "role": "rulebook"
+     },
+     {
+      "name": "rulebook.pdf",
+      "role": "cards"
+     },
+     {
+      "name": "source.txt",
+      "role": "faq"
+     }
+    ],
+    "costUsd": 0.1572
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 24
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 249776,
+        "out": 1698,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 0.032067075,
+       "ms": 13329,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 251435,
+        "out": 19747,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.012551290000000001,
+       "ms": 73260,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 20,
+        "inKey": 21
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 277297,
+        "out": 23251,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.01688949,
+       "ms": 97031,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 284648,
+        "out": 13070,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.01253409,
+       "ms": 57436,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 288257,
+        "out": 3479,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.00809949,
+       "ms": 16638,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 3,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "testsMinimum": 16,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 1,
+        "testsFailed": 17,
+        "testsMinimum": 16,
+        "sheetDifferences": 3,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": false,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "testsMinimum": 16,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-3",
+       "pass": false,
+       "metrics": {
+        "round": 3,
+        "typeErrors": 0,
+        "testsPassed": 15,
+        "testsFailed": 3,
+        "testsMinimum": 16,
+        "sheetDifferences": 5,
+        "refereeFailures": 0,
+        "rulesNeverFired": 1,
+        "rulesUntagged": 1,
+        "scripts": 16,
+        "componentScripts": 11
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-4",
+       "pass": false,
+       "metrics": {
+        "round": 4,
+        "typeErrors": 0,
+        "testsPassed": 17,
+        "testsFailed": 1,
+        "testsMinimum": 16,
+        "sheetDifferences": 3,
+        "refereeFailures": 17,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 16,
+        "componentScripts": 11
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "script-notes",
+       "pass": true,
+       "metrics": {
+        "scripts": 16,
+        "componentHandling": 11,
+        "labelDisagrees": 6,
+        "sentBack": 0,
+        "gaps": 12
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 265479,
+        "out": 2566,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.005365190000000001,
+       "ms": 13330,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 264994,
+        "out": 65923,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.036995190000000004,
+       "ms": 269698,
+       "round": 2,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.3",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 272627,
+        "out": 10689,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.010141490000000001,
+       "ms": 32029,
+       "round": 3,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.4",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 273484,
+        "out": 35434,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.022599690000000002,
+       "ms": 134115,
+       "round": 4,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 30,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 0,
+        "heldbackFailed": 5,
+        "modelCalls": 9
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "to-supply",
+       "text": "(private game)"
+      },
+      {
+       "id": "on-buildings",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "to-supply",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "faq-another-turn",
+       "text": "(private game)"
+      },
+      {
+       "id": "one-per-turn",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "faq-another-turn",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "round-ends",
+       "text": "(private game)"
+      },
+      {
+       "id": "seat-passes",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "round-ends",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "must-complete",
+       "text": "(private game)"
+      },
+      {
+       "id": "block-allowed",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "must-complete",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "faq-owned-then-opponent",
+       "text": "(private game)"
+      },
+      {
+       "id": "stays-owned",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "faq-owned-then-opponent",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "faq-no",
+       "text": "(private game)"
+      },
+      {
+       "id": "appendix",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "faq-no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "faq-not-counted",
+       "text": "(private game)"
+      },
+      {
+       "id": "counted",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "faq-not-counted",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "markers-cap",
+       "text": "(private game)"
+      },
+      {
+       "id": "no-cap",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "markers-cap",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "tavern-gold-shared",
+       "text": "(private game)"
+      },
+      {
+       "id": "gold-before-scoring",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "tavern-gold-shared",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "owner-chooses",
+       "text": "(private game)"
+      },
+      {
+       "id": "random",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "owner-chooses",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "owner-only",
+       "text": "(private game)"
+      },
+      {
+       "id": "any-seat",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "owner-only",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A12",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "faq-yes",
+       "text": "(private game)"
+      },
+      {
+       "id": "no",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "faq-yes",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A13",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "blocks",
+       "text": "(private game)"
+      },
+      {
+       "id": "allows",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "blocks",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A14",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "rulebook",
+       "text": "(private game)"
+      },
+      {
+       "id": "faq-all-mandatory",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "rulebook",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A15",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "faq-pool",
+       "text": "(private game)"
+      },
+      {
+       "id": "just-played",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "faq-pool",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A16",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no-limit",
+       "text": "(private game)"
+      },
+      {
+       "id": "limit",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no-limit",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A17",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "counts",
+       "text": "(private game)"
+      },
+      {
+       "id": "separate",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "counts",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A18",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "round5",
+       "text": "(private game)"
+      },
+      {
+       "id": "setup",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "round5",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A19",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "first",
+       "text": "(private game)"
+      },
+      {
+       "id": "normal",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "first",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A20",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "faq-yes",
+       "text": "(private game)"
+      },
+      {
+       "id": "no",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "faq-yes",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "local-agents-quests-haiku-b3-2-20261219-220002",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": "20b1db5e939bcda8b88e7ab9de2c1f6805680922f8016698901918e1370c480e"
+   },
+   "game": "local-agents-quests",
+   "tier": "haiku-b3-2",
+   "config": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "codeEffort": "low",
+    "context": "ctx-f02f578e",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "sources": [
+     {
+      "name": "rulebook.pdf",
+      "role": "rulebook"
+     },
+     {
+      "name": "rulebook.pdf",
+      "role": "cards"
+     },
+     {
+      "name": "source.txt",
+      "role": "faq"
+     }
+    ],
+    "costUsd": 0.1024
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 34
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 249776,
+        "out": 2150,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 0.032293075,
+       "ms": 15276,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 251860,
+        "out": 2544,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.003992290000000001,
+       "ms": 9662,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 0,
+        "inKey": 21
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 277297,
+        "out": 13325,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.011926490000000001,
+       "ms": 56413,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 283568,
+        "out": 23663,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.01772259,
+       "ms": 102266,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 288535,
+        "out": 6853,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.009814290000000002,
+       "ms": 24779,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 3,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "testsMinimum": 9,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "testsMinimum": 9,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": false,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 1,
+        "testsPassed": 0,
+        "testsFailed": 0,
+        "testsMinimum": 9,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-3",
+       "pass": false,
+       "metrics": {
+        "round": 3,
+        "typeErrors": 1,
+        "testsPassed": 4,
+        "testsFailed": 6,
+        "testsMinimum": 9,
+        "sheetDifferences": 6,
+        "refereeFailures": 0,
+        "rulesNeverFired": 3,
+        "rulesUntagged": 0,
+        "scripts": 6,
+        "componentScripts": 3
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-4",
+       "pass": false,
+       "metrics": {
+        "round": 4,
+        "typeErrors": 0,
+        "testsPassed": 4,
+        "testsFailed": 6,
+        "testsMinimum": 9,
+        "sheetDifferences": 4,
+        "refereeFailures": 0,
+        "rulesNeverFired": 3,
+        "rulesUntagged": 0,
+        "scripts": 6,
+        "componentScripts": 3
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "script-notes",
+       "pass": true,
+       "metrics": {
+        "scripts": 6,
+        "componentHandling": 3,
+        "labelDisagrees": 3,
+        "sentBack": 0,
+        "gaps": 3
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 270383,
+        "out": 5955,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.00755009,
+       "ms": 21022,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 263045,
+        "out": 4797,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.006237290000000001,
+       "ms": 16733,
+       "round": 2,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.3",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 262997,
+        "out": 4597,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.006132490000000001,
+       "ms": 15168,
+       "round": 3,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.4",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-haiku-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 265496,
+        "out": 5333,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.00675039,
+       "ms": 18600,
+       "round": 4,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 30,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 0,
+        "heldbackFailed": 5,
+        "modelCalls": 9
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": []
+  },
+  {
    "id": "local-agents-quests-opus-1-20261219-030332",
    "kind": "pipeline",
    "pack": {
@@ -33975,6 +35355,1256 @@
      "search": "(private game)",
      "decision": {
       "choice": "choice",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "local-agents-quests-opus-b3-ref-20261219-220546",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": "201e61447539112baf16b06415f2765a03ce905cd7d8724130296b64846c7446"
+   },
+   "game": "local-agents-quests",
+   "tier": "opus-b3-ref",
+   "config": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "codeEffort": "low",
+    "context": "ctx-f02f578e",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "sources": [
+     {
+      "name": "rulebook.pdf",
+      "role": "rulebook"
+     },
+     {
+      "name": "rulebook.pdf",
+      "role": "cards"
+     },
+     {
+      "name": "source.txt",
+      "role": "faq"
+     }
+    ],
+    "costUsd": 10.9736
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 75
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 249776,
+        "out": 7245,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 1.393623,
+       "ms": 61827,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 254444,
+        "out": 15771,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.4345676,
+       "ms": 122046,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 38,
+        "inKey": 21
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 277297,
+        "out": 22175,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.6540596,
+       "ms": 187769,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 286276,
+        "out": 12284,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.49215559999999997,
+       "ms": 100168,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 295404,
+        "out": 66503,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 1.6130476,
+       "ms": 548545,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 42,
+        "testsFailed": 2,
+        "testsMinimum": 53,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 29,
+        "rulesUntagged": 29,
+        "scripts": 4,
+        "componentScripts": 3
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 44,
+        "testsFailed": 0,
+        "testsMinimum": 53,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": false,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 57,
+        "testsFailed": 0,
+        "testsMinimum": 53,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 25,
+        "rulesUntagged": 25,
+        "scripts": 4,
+        "componentScripts": 3
+       },
+       "findings": [
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-3",
+       "pass": true,
+       "metrics": {
+        "round": 3,
+        "typeErrors": 0,
+        "testsPassed": 57,
+        "testsFailed": 0,
+        "testsMinimum": 53,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 6,
+        "componentScripts": 3
+       },
+       "findings": []
+      },
+      {
+       "gate": "script-notes",
+       "pass": true,
+       "metrics": {
+        "scripts": 6,
+        "componentHandling": 3,
+        "labelDisagrees": 1,
+        "sentBack": 0,
+        "gaps": 3
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 293511,
+        "out": 35163,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 2.126923,
+       "ms": 234273,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 292245,
+        "out": 39590,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 2.210399,
+       "ms": 275222,
+       "round": 2,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.3",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-opus-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 293897,
+        "out": 31181,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 2.048827,
+       "ms": 224467,
+       "round": 3,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 30,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 3,
+        "heldbackFailed": 2,
+        "modelCalls": 8
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "real-world",
+       "text": "(private game)"
+      },
+      {
+       "id": "s1",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "s1",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "block",
+       "text": "(private game)"
+      },
+      {
+       "id": "must-perform",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "must-perform",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "end",
+       "text": "(private game)"
+      },
+      {
+       "id": "lose-agent",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "end",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no-action",
+       "text": "(private game)"
+      },
+      {
+       "id": "stay",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no-action",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "yes",
+       "text": "(private game)"
+      },
+      {
+       "id": "no",
+       "text": "No"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "stay",
+       "text": "Yes"
+      },
+      {
+       "id": "removed",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "removed",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "benefit-no-recall",
+       "text": "(private game)"
+      },
+      {
+       "id": "recall",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "benefit-no-recall",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "to-player",
+       "text": "(private game)"
+      },
+      {
+       "id": "supply",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "to-player",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "supply",
+       "text": "(private game)"
+      },
+      {
+       "id": "to-player",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "supply",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "this-agent",
+       "text": "(private game)"
+      },
+      {
+       "id": "any",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "this-agent",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "deck",
+       "text": "(private game)"
+      },
+      {
+       "id": "inn",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "deck",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A12",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "share",
+       "text": "(private game)"
+      },
+      {
+       "id": "adventurers",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "share",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A13",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "any",
+       "text": "(private game)"
+      },
+      {
+       "id": "oldest",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "any",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A14",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "No"
+      },
+      {
+       "id": "yes",
+       "text": "Yes"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A15",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "No"
+      },
+      {
+       "id": "yes",
+       "text": "Yes"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A16",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "literal",
+       "text": "(private game)"
+      },
+      {
+       "id": "load",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "literal",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A17",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "not-bought",
+       "text": "(private game)"
+      },
+      {
+       "id": "bought",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "not-bought",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A18",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "yes",
+       "text": "Yes"
+      },
+      {
+       "id": "no",
+       "text": "No"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "yes",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A19",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "yes",
+       "text": "(private game)"
+      },
+      {
+       "id": "no",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "yes",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A20",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "any-mix",
+       "text": "(private game)"
+      },
+      {
+       "id": "one-type",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "any-mix",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A21",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "one",
+       "text": "One"
+      },
+      {
+       "id": "all",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "one",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A22",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "later-only",
+       "text": "(private game)"
+      },
+      {
+       "id": "all",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "later-only",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A23",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "No"
+      },
+      {
+       "id": "yes",
+       "text": "Yes"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A24",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "own-any",
+       "text": "(private game)"
+      },
+      {
+       "id": "no-mand",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "own-any",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A25",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "now",
+       "text": "(private game)"
+      },
+      {
+       "id": "next",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "now",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A26",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "nine-per-seat",
+       "text": "(private game)"
+      },
+      {
+       "id": "ten",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "nine-per-seat",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A27",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "steal",
+       "text": "(private game)"
+      },
+      {
+       "id": "first-only",
+       "text": "No"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "steal",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A28",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "after",
+       "text": "(private game)"
+      },
+      {
+       "id": "seat",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "after",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A29",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "empty",
+       "text": "(private game)"
+      },
+      {
+       "id": "reshuffle",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "empty",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A30",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "illegal",
+       "text": "(private game)"
+      },
+      {
+       "id": "other-parts",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "illegal",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A31",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "add",
+       "text": "(private game)"
+      },
+      {
+       "id": "reset",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "add",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A32",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "start-round",
+       "text": "(private game)"
+      },
+      {
+       "id": "on-complete",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "start-round",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A33",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "any",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "any",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A34",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "yes",
+       "text": "(private game)"
+      },
+      {
+       "id": "no",
+       "text": "No"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "yes",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A35",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "as-many",
+       "text": "(private game)"
+      },
+      {
+       "id": "illegal",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "as-many",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A36",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "pool",
+       "text": "(private game)"
+      },
+      {
+       "id": "harbour",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "pool",
+      "by": "agent",
+      "reason": "FAQ."
+     }
+    },
+    {
+     "id": "A37",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "partial",
+       "text": "(private game)"
+      },
+      {
+       "id": "illegal",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "partial",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A38",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "perform",
+       "text": "(private game)"
+      },
+      {
+       "id": "any",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "perform",
       "by": "agent",
       "reason": "(private game)"
      }
@@ -38280,31 +40910,1330 @@
      }
     }
    ]
+  },
+  {
+   "id": "local-agents-quests-sonnet-b3-1-20261219-205522",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": "4dd5f38defc22401e55c6a3c982212794c3fd03941b659001420c3870d7e99eb"
+   },
+   "game": "local-agents-quests",
+   "tier": "sonnet-b3-1",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "codeEffort": "low",
+    "context": "ctx-f02f578e",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "sources": [
+     {
+      "name": "rulebook.pdf",
+      "role": "rulebook"
+     },
+     {
+      "name": "rulebook.pdf",
+      "role": "cards"
+     },
+     {
+      "name": "source.txt",
+      "role": "faq"
+     }
+    ],
+    "costUsd": 2.4717
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 41
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 249776,
+        "out": 2367,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 0.6480315,
+       "ms": 20064,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 252053,
+        "out": 5023,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.1050218,
+       "ms": 25688,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 10,
+        "inKey": 21
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 277297,
+        "out": 8835,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.1936298,
+       "ms": 58104,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 284616,
+        "out": 3300,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.1529178,
+       "ms": 22164,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 287095,
+        "out": 50963,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.6345058,
+       "ms": 331305,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 18,
+        "testsFailed": 0,
+        "testsMinimum": 20,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 15,
+        "componentScripts": 13
+       },
+       "findings": [
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": true,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 23,
+        "testsFailed": 0,
+        "testsMinimum": 20,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 15,
+        "componentScripts": 13
+       },
+       "findings": []
+      },
+      {
+       "gate": "script-notes",
+       "pass": true,
+       "metrics": {
+        "scripts": 15,
+        "componentHandling": 13,
+        "labelDisagrees": 6,
+        "sentBack": 0,
+        "gaps": 13
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 277829,
+        "out": 5710,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 0.7375675,
+       "ms": 34087,
+       "round": 1,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 30,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 0,
+        "heldbackFailed": 5,
+        "modelCalls": 6
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "share",
+       "text": "(private game)"
+      },
+      {
+       "id": "adv",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "share",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "(private game)"
+      },
+      {
+       "id": "yes",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "victim",
+       "text": "(private game)"
+      },
+      {
+       "id": "taker",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "taker",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "partial",
+       "text": "(private game)"
+      },
+      {
+       "id": "unlimited",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "partial",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "later",
+       "text": "(private game)"
+      },
+      {
+       "id": "all",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "later",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "No."
+      },
+      {
+       "id": "yes",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "hall",
+       "text": "(private game)"
+      },
+      {
+       "id": "any",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "hall",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "take",
+       "text": "(private game)"
+      },
+      {
+       "id": "none",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "take",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "reshuffle",
+       "text": "(private game)"
+      },
+      {
+       "id": "stop",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "reshuffle",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "left",
+       "text": "(private game)"
+      },
+      {
+       "id": "right",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "left",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "local-agents-quests-sonnet-b3-2-20261219-213116",
+   "kind": "pipeline",
+   "pack": {
+    "id": "ldx.local-agents-quests.candidate",
+    "version": "0.0.0",
+    "hash": "3e8a5d9921c931ec238c01cd9ed2015b4aec780ddc045e5437efeb9ec75d96b6"
+   },
+   "game": "local-agents-quests",
+   "tier": "sonnet-b3-2",
+   "config": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "codeEffort": "low",
+    "context": "ctx-f02f578e",
+    "repairRounds": 4,
+    "unaided": false,
+    "settle": false,
+    "sources": [
+     {
+      "name": "rulebook.pdf",
+      "role": "rulebook"
+     },
+     {
+      "name": "rulebook.pdf",
+      "role": "cards"
+     },
+     {
+      "name": "source.txt",
+      "role": "faq"
+     }
+    ],
+    "costUsd": 3.1908
+   },
+   "stages": [
+    {
+     "name": "intake",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "parses",
+       "pass": true,
+       "metrics": {
+        "sections": 41
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "intake.reader.0",
+       "stage": "intake",
+       "role": "reader",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 249776,
+        "out": 2340,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 0.6477615,
+       "ms": 19991,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "components",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "components-match-gold",
+       "pass": false,
+       "metrics": {
+        "match": 0.021621621621621623
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "components.builder.0",
+       "stage": "components",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 252026,
+        "out": 13360,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.1883378,
+       "ms": 75182,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ],
+     "person": {
+      "minutes": 0,
+      "corrections": 1
+     }
+    },
+    {
+     "name": "spec",
+     "status": "pass",
+     "gates": [
+      {
+       "gate": "ambiguities-listed",
+       "pass": true,
+       "metrics": {
+        "found": 12,
+        "inKey": 21
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "spec.builder.0",
+       "stage": "spec",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 277297,
+        "out": 9988,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.20515979999999998,
+       "ms": 65942,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "scenarios",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "scenarios.builder.0",
+       "stage": "scenarios",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 284637,
+        "out": 2667,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.14662979999999998,
+       "ms": 19650,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "encode",
+     "status": "pass",
+     "gates": [],
+     "jobs": [
+      {
+       "id": "encode.builder.0",
+       "stage": "encode",
+       "role": "builder",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 286446,
+        "out": 32491,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.4484878,
+       "ms": 205814,
+       "round": 0,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "referee",
+     "status": "fail",
+     "gates": [
+      {
+       "gate": "round-0",
+       "pass": false,
+       "metrics": {
+        "round": 0,
+        "typeErrors": 0,
+        "testsPassed": 13,
+        "testsFailed": 0,
+        "testsMinimum": 25,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 1,
+        "rulesUntagged": 1,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-1",
+       "pass": false,
+       "metrics": {
+        "round": 1,
+        "typeErrors": 0,
+        "testsPassed": 20,
+        "testsFailed": 2,
+        "testsMinimum": 25,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-2",
+       "pass": false,
+       "metrics": {
+        "round": 2,
+        "typeErrors": 0,
+        "testsPassed": 22,
+        "testsFailed": 0,
+        "testsMinimum": 25,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-3",
+       "pass": false,
+       "metrics": {
+        "round": 3,
+        "typeErrors": 1,
+        "testsPassed": 0,
+        "testsFailed": 27,
+        "testsMinimum": 25,
+        "sheetDifferences": 0,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)",
+        "(private game)",
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "round-4",
+       "pass": false,
+       "metrics": {
+        "round": 4,
+        "typeErrors": 0,
+        "testsPassed": 27,
+        "testsFailed": 0,
+        "testsMinimum": 25,
+        "sheetDifferences": 5,
+        "refereeFailures": 0,
+        "rulesNeverFired": 0,
+        "rulesUntagged": 0,
+        "scripts": 0,
+        "componentScripts": 0
+       },
+       "findings": [
+        "(private game)"
+       ]
+      },
+      {
+       "gate": "script-notes",
+       "pass": true,
+       "metrics": {
+        "scripts": 0,
+        "componentHandling": 0,
+        "labelDisagrees": 0,
+        "sentBack": 0,
+        "gaps": 0
+       },
+       "findings": []
+      }
+     ],
+     "jobs": [
+      {
+       "id": "referee.repair.1",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 272198,
+        "out": 15771,
+        "cacheRead": 0,
+        "cacheWrite": 249619
+       },
+       "costUsd": 0.8269155,
+       "ms": 78766,
+       "round": 1,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.2",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 273670,
+        "out": 3338,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.1314058,
+       "ms": 23208,
+       "round": 2,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.3",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 272719,
+        "out": 3467,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.13079380000000002,
+       "ms": 20562,
+       "round": 3,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair.4",
+       "stage": "referee",
+       "role": "repair",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 263471,
+        "out": 29785,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.3754778,
+       "ms": 199192,
+       "round": 4,
+       "stop": "end_turn"
+      },
+      {
+       "id": "referee.repair-files.4",
+       "stage": "referee",
+       "role": "repair-files",
+       "model": "claude-sonnet-5-5",
+       "contextPack": "ctx-f02f578e",
+       "inputs": [
+        "rulebook.pdf",
+        "rulebook.pdf",
+        "source.txt"
+       ],
+       "outputs": [],
+       "tokens": {
+        "in": 252755,
+        "out": 3359,
+        "cacheRead": 249619,
+        "cacheWrite": 0
+       },
+       "costUsd": 0.0897858,
+       "ms": 19507,
+       "round": 4,
+       "stop": "end_turn"
+      }
+     ]
+    },
+    {
+     "name": "runthrough",
+     "status": "skipped",
+     "gates": [
+      {
+       "gate": "measures",
+       "pass": false,
+       "metrics": {
+        "fidelityGames": 30,
+        "fidelityAgreed": 0,
+        "heldbackPassed": 0,
+        "heldbackFailed": 5,
+        "modelCalls": 10
+       },
+       "findings": []
+      }
+     ],
+     "jobs": []
+    }
+   ],
+   "findings": [],
+   "ambiguities": [
+    {
+     "id": "A1",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "must-do-all",
+       "text": "(private game)"
+      },
+      {
+       "id": "block-ok",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "must-do-all",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A2",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "no",
+       "text": "(private game)"
+      },
+      {
+       "id": "yes",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "no",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A3",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "removed",
+       "text": "(private game)"
+      },
+      {
+       "id": "stays",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "removed",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A4",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "action-only",
+       "text": "(private game)"
+      },
+      {
+       "id": "any-gain",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "action-only",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A5",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "pool-agent",
+       "text": "(private game)"
+      },
+      {
+       "id": "harbor-agent",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "pool-agent",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A6",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "extra",
+       "text": "(private game)"
+      },
+      {
+       "id": "counts",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "extra",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A7",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "not-buying",
+       "text": "(private game)"
+      },
+      {
+       "id": "buying",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "not-buying",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A8",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "start-round-choice",
+       "text": "(private game)"
+      },
+      {
+       "id": "on-action",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "start-round-choice",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A9",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "sheet-summary",
+       "text": "(private game)"
+      },
+      {
+       "id": "other",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "sheet-summary",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A10",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "share",
+       "text": "(private game)"
+      },
+      {
+       "id": "none",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "share",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A11",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "s1",
+       "text": "(private game)"
+      },
+      {
+       "id": "random",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "s1",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    },
+    {
+     "id": "A12",
+     "rules": [],
+     "ref": "(private game)",
+     "question": "(private game)",
+     "readings": [
+      {
+       "id": "sheet",
+       "text": "(private game)"
+      },
+      {
+       "id": "limit-active",
+       "text": "(private game)"
+      }
+     ],
+     "search": "(private game)",
+     "decision": {
+      "choice": "sheet",
+      "by": "agent",
+      "reason": "(private game)"
+     }
+    }
+   ]
   }
  ],
  "spend": {
-  "usd": 103.6522,
+  "usd": 120.5479,
   "cap": 100,
   "byModel": {
    "fake": 0,
-   "claude-haiku-5-5": 2.5080257099999987,
-   "claude-sonnet-5-5": 45.68516230000001,
-   "claude-opus-5-5": 55.459004599999986
+   "claude-haiku-5-5": 2.7676876999999993,
+   "claude-sonnet-5-5": 51.347591900000005,
+   "claude-opus-5-5": 66.43260699999998
   }
  },
  "gaps": {
-  "generated": "2026-12-19T20:42:42.382Z",
+  "generated": "2026-12-20T01:27:06.642Z",
   "totals": {
-   "scripts": 136,
-   "gameLogic": 57,
-   "componentHandling": 79,
-   "gaps": 79,
+   "scripts": 179,
+   "gameLogic": 70,
+   "componentHandling": 109,
+   "gaps": 110,
    "sentBack": 0
   },
   "groups": [
    {
     "helper": "none",
-    "count": 35,
+    "count": 48,
     "games": [
      "hearts-trick",
      "open-melds",
@@ -38459,6 +42388,224 @@
       "note": {
        "rule": "R5",
        "kind": "component handling",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "agentSetup",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "spaceOptions",
+      "note": {
+       "rule": "R13",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "canAssign",
+      "note": {
+       "rule": "R13",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "noneCanAssign",
+      "note": {
+       "rule": "R10",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "hallOptions",
+      "note": {
+       "rule": "R25",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "spaceAct",
+      "note": {
+       "rule": "R13",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "buyBuilding",
+      "note": {
+       "rule": "R25",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "playIntrigue",
+      "note": {
+       "rule": "R17",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "hasQuest",
+      "note": {
+       "rule": "R16",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "questOptions",
+      "note": {
+       "rule": "R16",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "completeQuest",
+      "note": {
+       "rule": "R16",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-haiku-b3-2-20261219-220002",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-2",
+      "block": "resolveSpace",
+      "note": {
+       "rule": "R6",
+       "kind": "game logic",
        "does": "(private game)",
        "closest": "none",
        "whyNot": "(private game)"
@@ -38942,6 +43089,24 @@
        "(private game)"
       ],
       "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "finalScore",
+      "note": {
+       "rule": "R37",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "none",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
      }
     ]
    },
@@ -39014,17 +43179,309 @@
     ]
    },
    {
+    "helper": "workers",
+    "menu": {
+     "group": "Pieces and workers",
+     "name": "Worker placement",
+     "built": false
+    },
+    "count": 14,
+    "games": [
+     "local-agents-quests"
+    ],
+    "entries": [
+     {
+      "source": "local-agents-quests-opus-b3-ref-20261219-220546",
+      "game": "local-agents-quests",
+      "tier": "opus-b3-ref",
+      "block": "advance",
+      "note": {
+       "rule": "R17",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-opus-b3-ref-20261219-220546",
+      "game": "local-agents-quests",
+      "tier": "opus-b3-ref",
+      "block": "answer",
+      "note": {
+       "rule": "R18",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-1",
+      "block": "legal",
+      "note": {
+       "rule": "R12",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-1",
+      "block": "targets",
+      "note": {
+       "rule": "R13",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-1",
+      "block": "cleanup",
+      "note": {
+       "rule": "R26",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-1",
+      "block": "act",
+      "note": {
+       "rule": "R12",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b2-3-20261219-153241",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-3",
+      "block": "anyMove",
+      "note": {
+       "rule": "R9",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b2-3-20261219-153241",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-3",
+      "block": "harborSpace",
+      "note": {
+       "rule": "R24",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b2-3-20261219-153241",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-3",
+      "block": "returnAgents",
+      "note": {
+       "rule": "R10",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "legal",
+      "note": {
+       "rule": "R9",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "act",
+      "note": {
+       "rule": "R10",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "ambStart",
+      "note": {
+       "rule": "R35",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "harborAgents",
+      "note": {
+       "rule": "R22",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "returnAgents",
+      "note": {
+       "rule": "R11",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "workers",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     }
+    ]
+   },
+   {
     "helper": "resources",
     "menu": {
      "group": "Resources and money",
      "name": "Costs, trades and limits",
      "built": false
     },
-    "count": 8,
+    "count": 11,
     "games": [
      "local-agents-quests"
     ],
     "entries": [
+     {
+      "source": "local-agents-quests-opus-b3-ref-20261219-220546",
+      "game": "local-agents-quests",
+      "tier": "opus-b3-ref",
+      "block": "askOptions",
+      "note": {
+       "rule": "R18",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "resources",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
      {
       "source": "local-agents-quests-sonnet-1-20261219-032157",
       "game": "local-agents-quests",
@@ -39170,31 +43627,17 @@
        "(private game)"
       ],
       "code": "(private game)"
-     }
-    ]
-   },
-   {
-    "helper": "workers",
-    "menu": {
-     "group": "Pieces and workers",
-     "name": "Worker placement",
-     "built": false
-    },
-    "count": 7,
-    "games": [
-     "local-agents-quests"
-    ],
-    "entries": [
+     },
      {
-      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
       "game": "local-agents-quests",
-      "tier": "sonnet-b2-1",
-      "block": "legal",
+      "tier": "sonnet-b3-1",
+      "block": "completable",
       "note": {
-       "rule": "R12",
+       "rule": "R23",
        "kind": "game logic",
        "does": "(private game)",
-       "closest": "workers",
+       "closest": "resources",
        "whyNot": "(private game)"
       },
       "kind": "component handling",
@@ -39204,108 +43647,15 @@
       "code": "(private game)"
      },
      {
-      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
       "game": "local-agents-quests",
-      "tier": "sonnet-b2-1",
-      "block": "targets",
+      "tier": "sonnet-b3-1",
+      "block": "complete",
       "note": {
-       "rule": "R13",
+       "rule": "R23",
        "kind": "game logic",
        "does": "(private game)",
-       "closest": "workers",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
-       "(private game)"
-      ],
-      "code": "(private game)"
-     },
-     {
-      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
-      "game": "local-agents-quests",
-      "tier": "sonnet-b2-1",
-      "block": "cleanup",
-      "note": {
-       "rule": "R26",
-       "kind": "component handling",
-       "does": "(private game)",
-       "closest": "workers",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
-       "(private game)",
-       "(private game)"
-      ],
-      "code": "(private game)"
-     },
-     {
-      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
-      "game": "local-agents-quests",
-      "tier": "sonnet-b2-1",
-      "block": "act",
-      "note": {
-       "rule": "R12",
-       "kind": "game logic",
-       "does": "(private game)",
-       "closest": "workers",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
-       "(private game)",
-       "(private game)",
-       "(private game)"
-      ],
-      "code": "(private game)"
-     },
-     {
-      "source": "local-agents-quests-sonnet-b2-3-20261219-153241",
-      "game": "local-agents-quests",
-      "tier": "sonnet-b2-3",
-      "block": "anyMove",
-      "note": {
-       "rule": "R9",
-       "kind": "game logic",
-       "does": "(private game)",
-       "closest": "workers",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
-       "(private game)"
-      ],
-      "code": "(private game)"
-     },
-     {
-      "source": "local-agents-quests-sonnet-b2-3-20261219-153241",
-      "game": "local-agents-quests",
-      "tier": "sonnet-b2-3",
-      "block": "harborSpace",
-      "note": {
-       "rule": "R24",
-       "kind": "game logic",
-       "does": "(private game)",
-       "closest": "workers",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
-       "(private game)"
-      ],
-      "code": "(private game)"
-     },
-     {
-      "source": "local-agents-quests-sonnet-b2-3-20261219-153241",
-      "game": "local-agents-quests",
-      "tier": "sonnet-b2-3",
-      "block": "returnAgents",
-      "note": {
-       "rule": "R10",
-       "kind": "component handling",
-       "does": "(private game)",
-       "closest": "workers",
+       "closest": "resources",
        "whyNot": "(private game)"
       },
       "kind": "component handling",
@@ -39324,7 +43674,7 @@
      "name": "Tokens on a component",
      "built": true
     },
-    "count": 5,
+    "count": 6,
     "games": [
      "local-agents-quests"
     ],
@@ -39421,6 +43771,25 @@
        "(private game)"
       ],
       "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "roundStart",
+      "note": {
+       "rule": "R7",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "counters.marks",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
      }
     ]
    },
@@ -39431,7 +43800,7 @@
      "name": "A row that refills, tiered displays, reserve",
      "built": false
     },
-    "count": 4,
+    "count": 5,
     "games": [
      "local-agents-quests"
     ],
@@ -39509,6 +43878,232 @@
        "(private game)"
       ],
       "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "buy",
+      "note": {
+       "rule": "R15",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "market.row",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     }
+    ]
+   },
+   {
+    "helper": "deck-setup",
+    "menu": {
+     "group": "Cards and decks",
+     "name": "Build the starting decks",
+     "built": true
+    },
+    "count": 3,
+    "games": [
+     "local-agents-quests"
+    ],
+    "entries": [
+     {
+      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-1",
+      "block": "setup",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "deck-setup",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b2-2-20261219-131352",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-2",
+      "block": "setup",
+      "note": {
+       "rule": "R2",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "deck-setup",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "setup",
+      "note": {
+       "rule": "R1",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "deck-setup",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     }
+    ]
+   },
+   {
+    "helper": "flow.auction",
+    "menu": {
+     "group": "Turns and flow (not a component helper)",
+     "name": "Auctions, action selection, reactions, chains",
+     "built": false
+    },
+    "count": 3,
+    "games": [
+     "local-agents-quests"
+    ],
+    "entries": [
+     {
+      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-1",
+      "block": "intr",
+      "note": {
+       "rule": "R18",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "flow.auction",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b2-3-20261219-153241",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b2-3",
+      "block": "play",
+      "note": {
+       "rule": "R50",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "flow.auction",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "intrigue",
+      "note": {
+       "rule": "R16",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "flow.auction",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     }
+    ]
+   },
+   {
+    "helper": "market",
+    "menu": {
+     "group": "Markets and displays",
+     "name": "Supply piles",
+     "built": true
+    },
+    "count": 3,
+    "games": [
+     "local-agents-quests"
+    ],
+    "entries": [
+     {
+      "source": "local-agents-quests-haiku-b3-2-20261219-220002",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-2",
+      "block": "completable",
+      "note": {
+       "rule": "R7",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "market",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-1-20261219-032157",
+      "game": "local-agents-quests",
+      "tier": "sonnet-1",
+      "block": "buy",
+      "note": {
+       "rule": "R13",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "market",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
+     },
+     {
+      "source": "local-agents-quests-sonnet-b3-1-20261219-205522",
+      "game": "local-agents-quests",
+      "tier": "sonnet-b3-1",
+      "block": "affordable",
+      "note": {
+       "rule": "R15",
+       "kind": "game logic",
+       "does": "(private game)",
+       "closest": "market",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
      }
     ]
    },
@@ -39577,107 +44172,6 @@
       "kind": "component handling",
       "signals": [
        "(private game)",
-       "(private game)"
-      ],
-      "code": "(private game)"
-     }
-    ]
-   },
-   {
-    "helper": "deck-setup",
-    "menu": {
-     "group": "Cards and decks",
-     "name": "Build the starting decks",
-     "built": true
-    },
-    "count": 2,
-    "games": [
-     "local-agents-quests"
-    ],
-    "entries": [
-     {
-      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
-      "game": "local-agents-quests",
-      "tier": "sonnet-b2-1",
-      "block": "setup",
-      "note": {
-       "rule": "R2",
-       "kind": "component handling",
-       "does": "(private game)",
-       "closest": "deck-setup",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
-       "(private game)"
-      ],
-      "code": "(private game)"
-     },
-     {
-      "source": "local-agents-quests-sonnet-b2-2-20261219-131352",
-      "game": "local-agents-quests",
-      "tier": "sonnet-b2-2",
-      "block": "setup",
-      "note": {
-       "rule": "R2",
-       "kind": "component handling",
-       "does": "(private game)",
-       "closest": "deck-setup",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
-       "(private game)",
-       "(private game)"
-      ],
-      "code": "(private game)"
-     }
-    ]
-   },
-   {
-    "helper": "flow.auction",
-    "menu": {
-     "group": "Turns and flow (not a component helper)",
-     "name": "Auctions, action selection, reactions, chains",
-     "built": false
-    },
-    "count": 2,
-    "games": [
-     "local-agents-quests"
-    ],
-    "entries": [
-     {
-      "source": "local-agents-quests-sonnet-b2-1-20261219-113400",
-      "game": "local-agents-quests",
-      "tier": "sonnet-b2-1",
-      "block": "intr",
-      "note": {
-       "rule": "R18",
-       "kind": "game logic",
-       "does": "(private game)",
-       "closest": "flow.auction",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
-       "(private game)"
-      ],
-      "code": "(private game)"
-     },
-     {
-      "source": "local-agents-quests-sonnet-b2-3-20261219-153241",
-      "game": "local-agents-quests",
-      "tier": "sonnet-b2-3",
-      "block": "play",
-      "note": {
-       "rule": "R50",
-       "kind": "game logic",
-       "does": "(private game)",
-       "closest": "flow.auction",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
        "(private game)"
       ],
       "code": "(private game)"
@@ -39815,6 +44309,38 @@
     ]
    },
    {
+    "helper": "board.spaces",
+    "menu": {
+     "group": "Boards",
+     "name": "Board spaces",
+     "built": true
+    },
+    "count": 1,
+    "games": [
+     "local-agents-quests"
+    ],
+    "entries": [
+     {
+      "source": "local-agents-quests-haiku-b3-2-20261219-220002",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-2",
+      "block": "spaceOptions",
+      "note": {
+       "rule": "R4",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "board.spaces",
+       "whyNot": "(private game)"
+      },
+      "kind": "component handling",
+      "signals": [
+       "(private game)"
+      ],
+      "code": "(private game)"
+     }
+    ]
+   },
+   {
     "helper": "cards.move",
     "menu": {
      "group": "Cards and decks",
@@ -39909,39 +44435,6 @@
     ]
    },
    {
-    "helper": "market",
-    "menu": {
-     "group": "Markets and displays",
-     "name": "Supply piles",
-     "built": true
-    },
-    "count": 1,
-    "games": [
-     "local-agents-quests"
-    ],
-    "entries": [
-     {
-      "source": "local-agents-quests-sonnet-1-20261219-032157",
-      "game": "local-agents-quests",
-      "tier": "sonnet-1",
-      "block": "buy",
-      "note": {
-       "rule": "R13",
-       "kind": "component handling",
-       "does": "(private game)",
-       "closest": "market",
-       "whyNot": "(private game)"
-      },
-      "kind": "component handling",
-      "signals": [
-       "(private game)",
-       "(private game)"
-      ],
-      "code": "(private game)"
-     }
-    ]
-   },
-   {
     "helper": "tiles",
     "menu": {
      "group": "Tiles",
@@ -39971,6 +44464,34 @@
        "reads where components are",
        "calls a Kit helper"
       ]
+     }
+    ]
+   },
+   {
+    "helper": "unknown",
+    "count": 1,
+    "games": [
+     "local-agents-quests"
+    ],
+    "entries": [
+     {
+      "source": "local-agents-quests-haiku-b3-1-20261219-211251",
+      "game": "local-agents-quests",
+      "tier": "haiku-b3-1",
+      "block": "handOptions",
+      "note": {
+       "rule": "R17",
+       "kind": "component handling",
+       "does": "(private game)",
+       "closest": "unknown",
+       "whyNot": "(private game)"
+      },
+      "kind": "game logic",
+      "signals": [
+       "(private game)",
+       "(private game)"
+      ],
+      "code": "(private game)"
      }
     ]
    }

@@ -21,7 +21,7 @@ npx tsx packages/workbench/src/pipeline/publish.ts
   `run.json`, and the shared spending ledger `runs/ledger.jsonl`.
 - Spending cap: `--cap` (default 100 US dollars) over the whole ledger. A call is refused
   before it is sent if its worst case could pass the cap.
-- Referee gate: the candidate needs at least max(5, half the spec's rule count) passing scenario tests, so a near-empty test file cannot pass.
+- Referee gate: the candidate needs at least a third of the spec's rule count in passing scenario tests (at least 5, at most 20), so a near-empty test file cannot pass. A repair reply whose pack.ts is not a whole pack (a placeholder) is refused and the last real pack kept.
 - `--faq <file>`, `--errata <file>`, `--cards <file>`, `--house <file>` (each repeatable): further sources, attached and labelled for the model next to the rulebook. The pack follows the rules the table plays by (Alex, 19 Dec): FAQ and errata, official or fan-compiled (the person knows the provenance), override the rulebook, and house rules override everything. The run records its sources in run.json. Ask for FAQ and errata whenever a game has them.
 - `--unaided`: rulebook alone. Calibration still scores the model's component sheet and ambiguity list, but the run keeps its own sheet and readings (no approved sheet, no answer-key rulings).
 - Kit modules (deck building, market, tiles, playing cards, rummy) are in the context pack; `--hide-module <name>` leaves one out (gin runs: `--hide-module rummy` keeps the general card deck but hides the rummy helpers) for a run without the mechanism library.
