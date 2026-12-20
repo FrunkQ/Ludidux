@@ -7,7 +7,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { basename, extname, join, relative, sep } from 'node:path';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
-import { cutSheet, fingerprint, likelyBack, type SheetOptions } from './sheet.js';
+import { backClues, cutSheet, likelyBack, type SheetOptions } from './sheet.js';
 import type { Point, Raster } from './vision.js';
 
 export function decodeImage(bytes: Uint8Array): Raster {
@@ -69,7 +69,7 @@ export function cutFolder(inDir: string, outDir: string, o: SheetOptions & { aga
   let records: CutRecord[] = [];
   try { records = JSON.parse(readFileSync(indexFile, 'utf8')) as CutRecord[]; } catch { /* first run */ }
   const done = new Set(records.map((r) => r.sheet));
-  const prints = new Map<string, { rec: CutRecord; print: number[] }[]>();
+  const prints = new Map<string, { rec: CutRecord; clues: ReturnType<typeof backClues> }[]>();
   for (const path of sheetsIn(inDir)) {
     const sheet = relative(inDir, path).split(sep).join('/');
     if (done.has(sheet) && !o.again) continue;
@@ -86,14 +86,14 @@ export function cutFolder(inDir: string, outDir: string, o: SheetOptions & { aga
       if (/back/i.test(basename(sheet))) rec.back = true;
       records.push(rec);
       const key = type ?? '';
-      prints.set(key, [...(prints.get(key) ?? []), { rec, print: fingerprint(c.face) }]);
+      prints.set(key, [...(prints.get(key) ?? []), { rec, clues: backClues(c.face) }]);
     }
     o.log?.(`${sheet}: ${res.crops.length} items (${res.layout})${type ? `, type ${type}` : ''}${res.crops.some((c) => c.check.length) ? `, ${res.crops.filter((c) => c.check.length).length} to check` : ''}`);
   }
   // One card face down per type gives that type's back: find it if no sheet was named for it.
   for (const [type, list] of prints) {
     if (records.some((r) => r.back && (r.type ?? '') === type)) continue;
-    const i = likelyBack(list.map((x) => x.print));
+    const i = likelyBack(list.map((x) => x.clues));
     if (i >= 0) { list[i]!.rec.back = true; o.log?.(`${type || 'untyped'}: ${list[i]!.rec.file} looks like the card back`); }
     else o.log?.(`${type || 'untyped'}: no card back found; scan one card face down with this type to get its back`);
   }

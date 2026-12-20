@@ -7,7 +7,7 @@
 // sharpened, then lined up with the list by reading its text in the browser.
 
 import {
-  ITEM_KINDS, assignByText, cutSheet, fingerprint, likelyBack, backSvg, colourStats, findGrid, findItems, gridCells, readingOrder, sharpness, tidyFace, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
+  ITEM_KINDS, assignByText, cutSheet, backClues, likelyBack, backSvg, colourStats, findGrid, findItems, gridCells, readingOrder, sharpness, tidyFace, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
   inventory, isImagePath, itemsFromPictures, listZip, matchPictures, mimeOf, parseList, readEntry, readPackFile,
   rowsToItems, suggestSlots, textFaceSvg, writePackFile,
   type AssetItem, type AssetPack, type BackDef, type ByteSource, type ColumnMap, type ImageRef, type ItemKind, type PictureMatch, type ReadCandidate, type Table, type ZipEntry, type Found, type Grid, type Point, type Raster,
@@ -289,7 +289,7 @@ function photoPanel(): HTMLElement {
       if (needType()) return;
       const files = await pickFiles({ accept: 'image/*', multiple: true });
       const list: Pending[] = [];
-      const prints: { item: Pending; print: number[] }[] = [];
+      const prints: { item: Pending; clues: ReturnType<typeof backClues> }[] = [];
       let ref: ReturnType<typeof colourStats> | undefined;
       for (const [n, f] of files.entries()) {
         status(`Cutting out scan ${n + 1} of ${files.length}…`);
@@ -300,16 +300,16 @@ function photoPanel(): HTMLElement {
           const blob = await blobFromRaster(c.face, c.shape !== 'rect');
           const item: Pending = { path: `${f.name.replace(/\.[a-z0-9]+$/i, '')}-${c.index}.${c.shape !== 'rect' ? 'png' : 'jpg'}`, blob, bytes: async () => new Uint8Array(await blob.arrayBuffer()), type: sheetType || undefined, notes: c.check };
           list.push(item);
-          prints.push({ item, print: fingerprint(c.face) });
+          prints.push({ item, clues: backClues(c.face) });
           if (/back/i.test(f.name)) item.match = { path: item.path, reason: 'none', back: true };
         }
       }
       // The card shown face down is the odd one out among one type's crops.
       let backNote = '';
       if (sheetType && !hasBackFor(sheetType) && !list.some((x) => x.match?.back)) {
-        const b = likelyBack(prints.map((x) => x.print));
+        const b = likelyBack(prints.map((x) => x.clues));
         if (b >= 0) { const it = prints[b]!.item; it.match = { path: it.path, reason: 'none', back: true }; it.notes = [...(it.notes ?? []), 'looks like the card back']; backNote = ` One looks like the ${sheetType} back: check it under step 3.`; }
-        else backNote = ` No ${sheetType} back found: scan one ${sheetType} card face down (on its own is fine) to get its back.`;
+        else backNote = ` No ${sheetType} back found. Load all the ${sheetType} scans together with one card face down among them, or add the back from a picture under step 4.`;
       }
       const good = list.filter((x) => x.blob && !x.match?.back);
       const canRead = readText && pack!.items.some((i) => !i.face && (i.name || i.number));
