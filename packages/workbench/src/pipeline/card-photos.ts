@@ -29,6 +29,8 @@ export interface CardRecord {
   vp?: string;
   /** Icons or symbols, described. */
   icons?: string;
+  /** The type's card back (no name or rules text): kept for the back picture, not a card. */
+  back?: boolean;
   /** yes, or what could not be read. */
   legible: string;
   /** From the cutter: the crop file, its sheet and its place on the sheet. */
@@ -44,7 +46,12 @@ export interface CropInfo {
   index: number;
   type?: string;
   check: string[];
+  /** The cutter took this crop for the type's card back. */
+  back?: boolean;
 }
+
+/** A model reply that describes a card back rather than a card (a second check beside the cutter's). */
+export const readAsBack = (r: { name: string }): boolean => /^back$/i.test(r.name.trim()) || /card back/i.test(r.name);
 
 const MEDIA: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
@@ -53,6 +60,7 @@ export function cropsPrompt(n: number, type?: string, legend?: string): string {
   return `The ${n} images attached are ${n === 1 ? 'one item' : `${n} separate items`}${type ? ` of type "${type}"` : ''} from a board game, each straightened from a scan, numbered 1 to ${n} in the order attached. An image may be turned sideways or upside down.
 For each image give the item's name and every word printed on it exactly as printed, and all its details: costs, requirements, rewards, victory points, icons, where it is played or used.
 Write icons and symbols inside the text where they stand, in square brackets, as what they mean, for example [1 card], [2 coins], [1 worker], [3 red cubes], [score 2 VP]. Ignore a strip of a neighbouring card at an edge.${legend ? `\nIcon key for this game (count every icon: several of the same icon mean that many): ${legend}` : ''}
+If an image shows the back of a card (no name and no rules text, only a back design), give "name": "BACK", "text": any word on it, "legible": "yes".
 If any part is cut off, blurred or hidden, say exactly what in "legible"; otherwise "yes". Do not fill gaps from memory.
 Return JSON in one \`\`\`json block, one entry per image: [{"image": 1, "name": "...", "subtype": "...", "playedFrom": "...", "text": "...", "cost": "...", "requires": "...", "rewards": "...", "vp": "...", "icons": "...", "legible": "yes | what is unclear"}]`;
 }
@@ -98,7 +106,9 @@ if (isMain) {
   const model = new AnthropicModel(arg('model') ?? 'claude-haiku-5-5');
   const ledger = new Ledger(resolve('runs/ledger.jsonl'), Number(arg('cap') ?? 100));
   const done = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as CardRecord[]) : [];
-  const records = new Map(done.map((r) => [r.file, r]));
+  const records = new Map(done.map((r) => [r.file, readAsBack(r) ? { ...r, back: true } : r]));
+  // Card backs found by the cutter are kept as the type's back, not read as cards.
+  for (const c of crops.filter((x) => x.back && !records.has(x.file))) records.set(c.file, { name: 'BACK', type: c.type ?? '', text: '', legible: 'yes', back: true, file: c.file, sheet: c.sheet, index: c.index });
   for (const call of cropCalls(crops.filter((c) => !records.has(c.file)), Number(arg('per-call') ?? 6))) {
     const type = call[0].type;
     const attachments: Attachment[] = call.map((c) => ({ kind: 'image', name: c.file, data: readFileSync(join(dir, c.file)).toString('base64'), mediaType: MEDIA[extname(c.file).toLowerCase()] ?? 'image/jpeg' }));
@@ -109,14 +119,18 @@ if (isMain) {
     const got = parseCards(reply.text);
     call.forEach((c, i) => {
       const r = got.get(i + 1);
-      if (r) records.set(c.file, { ...r, type: type ?? '', file: c.file, sheet: c.sheet, index: c.index });
+      if (r) records.set(c.file, { ...r, type: type ?? '', file: c.file, sheet: c.sheet, index: c.index, ...(readAsBack(r) ? { back: true } : {}) });
     });
     writeFileSync(out, JSON.stringify([...records.values()], null, 1));
     console.log(`${type ?? '?'} ${call.map((c) => c.file).join(', ')}: ${got.size} of ${call.length} read, $${e.usd.toFixed(4)}`);
   }
   const byType = new Map<string, number>();
-  for (const r of records.values()) byType.set(r.type, (byType.get(r.type) ?? 0) + 1);
-  console.log(`${records.size} records in ${out}: ${[...byType].map(([t, n]) => `${t || '?'} ${n}`).join(', ')}`);
+  for (const r of records.values()) if (!r.back) byType.set(r.type, (byType.get(r.type) ?? 0) + 1);
+  const backs = [...records.values()].filter((r) => r.back);
+  const backTypes = new Set(backs.map((b) => b.type));
+  const noBack = [...byType.keys()].filter((t) => !backTypes.has(t));
+  console.log(`${records.size - backs.length} cards in ${out}: ${[...byType].map(([t, n]) => `${t || '?'} ${n}`).join(', ')}`);
+  console.log(`backs: ${backs.map((b) => `${b.type || '?'} ${b.file}`).join(', ') || 'none'}${noBack.length ? `; no back yet for ${noBack.join(', ')} (scan one card face down with that type)` : ''}`);
   const look = crops.map((c) => [c, needsLook(c, records.get(c.file))] as const).filter(([, why]) => why);
   console.log(`${look.length} to look at:`);
   for (const [c, why] of look) console.log(`  ${c.sheet} #${c.index} (${c.file}): ${why}`);

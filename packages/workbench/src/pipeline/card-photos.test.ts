@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cropCalls, cropsPrompt, needsLook, parseCards, type CropInfo } from './card-photos.js';
+import { cropCalls, cropsPrompt, needsLook, parseCards, readAsBack, type CropInfo } from './card-photos.js';
 
 const crop = (file: string, type: string, check: string[] = []): CropInfo => ({ file, sheet: `${type}/sheet1.jpg`, index: Number(file.replace(/\D/g, '')), type, check });
 
@@ -30,5 +30,11 @@ describe('reading cut cards', () => {
     expect(needsLook(crop('a1', 'quest'), { ...ok, legible: 'bottom line cut off' })).toBe('bottom line cut off');
     expect(needsLook(crop('a1', 'quest', ['may be two cards']), ok)).toBe('crop: may be two cards');
     expect(needsLook(crop('a1', 'quest'), ok)).toBeNull();
+  });
+  it('a reply that describes a card back is kept as the back, not a card', () => {
+    expect(cropsPrompt(2)).toContain('"name": "BACK"');
+    expect(readAsBack({ name: 'BACK' })).toBe(true);
+    expect(readAsBack({ name: 'none (card back)' })).toBe(true);
+    expect(readAsBack({ name: 'Backstab' })).toBe(false);
   });
 });
