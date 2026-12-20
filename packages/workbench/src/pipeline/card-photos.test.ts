@@ -1,21 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { mergeCards, parseCards, PHOTO_PROMPT } from './card-photos.js';
+import { cropCalls, cropsPrompt, needsLook, parseCards, type CropInfo } from './card-photos.js';
 
-describe('reading card photos', () => {
-  it('asks for every word as printed and says what it could not read', () => {
-    expect(PHOTO_PROMPT).toContain('exactly as printed');
-    expect(PHOTO_PROMPT).toContain('Do not fill gaps from memory');
+const crop = (file: string, type: string, check: string[] = []): CropInfo => ({ file, sheet: `${type}/sheet1.jpg`, index: Number(file.replace(/\D/g, '')), type, check });
+
+describe('reading cut cards', () => {
+  it('asks for every word as printed, by image number, and for what it could not read', () => {
+    const p = cropsPrompt(3, 'intrigue');
+    expect(p).toContain('numbered 1 to 3');
+    expect(p).toContain('of type "intrigue"');
+    expect(p).toContain('exactly as printed');
+    expect(p).toContain('Do not fill gaps from memory');
   });
-  it('reads the records in a reply', () => {
-    const r = parseCards('```json\n[{"name":"A","type":"card","text":"Take 2.","legible":"yes"},{"bad":1}]\n```');
-    expect(r).toEqual([{ name: 'A', type: 'card', text: 'Take 2.', legible: 'yes' }]);
-    expect(parseCards('nothing')).toEqual([]);
+  it('one call holds crops of one type only, a few at a time', () => {
+    const calls = cropCalls([crop('a1', 'quest'), crop('a2', 'quest'), crop('b1', 'lord'), crop('a3', 'quest')], 2);
+    expect(calls.map((c) => c.map((x) => x.file))).toEqual([['a1', 'a2'], ['a3'], ['b1']]);
   });
-  it('one record per item: a clean reading replaces an unclear one, not the other way round', () => {
-    const unclear = { name: 'A', type: 'card', text: 'Take ?', legible: 'bottom line cut off', photo: '1.jpg' };
-    const clean = { name: 'A', type: 'card', text: 'Take 2.', legible: 'yes', photo: '2.jpg' };
-    expect(mergeCards([unclear, clean])).toEqual([clean]);
-    expect(mergeCards([clean, unclear])).toEqual([clean]);
-    expect(mergeCards([clean, { ...clean, name: 'B' }])).toHaveLength(2);
+  it('reads records by image number, in any order', () => {
+    const got = parseCards('```json\n[{"image":2,"name":"B","text":"x","legible":"yes"},{"image":1,"name":"A","text":"y","legible":"no: bottom cut"},{"bad":1}]\n```');
+    expect(got.get(1)?.name).toBe('A');
+    expect(got.get(2)?.name).toBe('B');
+    expect(parseCards('nothing').size).toBe(0);
+  });
+  it('lists items that need a look: not read, unclear, or a doubtful crop', () => {
+    const ok = { name: 'A', type: 'quest', text: 't', legible: 'yes' };
+    expect(needsLook(crop('a1', 'quest'), undefined)).toBe('not read');
+    expect(needsLook(crop('a1', 'quest'), { ...ok, legible: 'bottom line cut off' })).toBe('bottom line cut off');
+    expect(needsLook(crop('a1', 'quest', ['may be two cards']), ok)).toBe('crop: may be two cards');
+    expect(needsLook(crop('a1', 'quest'), ok)).toBeNull();
   });
 });
