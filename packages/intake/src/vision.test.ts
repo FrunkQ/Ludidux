@@ -158,6 +158,29 @@ describe('scanned sheets', () => {
     expect(recs[0]).toMatchObject({ sheet: 'quest/scan1.png', type: 'quest', file: 'quest_scan1-01.jpg' });
     expect(cutFolder(join(dir, 'in'), join(dir, 'out'))).toHaveLength(4); // second run skips, keeps records
   });
+  it('white scanner bed with black-edged cards (lid closed): every card found, edge one flagged', async () => {
+    const { cutSheet } = await import('./sheet.js');
+    const w = 520, h = 380, r = makeRaster(w, h);
+    for (let i = 0; i < w * h; i++) { const n = noise(i) * 8, y = Math.floor(i / w); const v = 246 - (y / h) * 10 + n; r.data[i * 4] = v; r.data[i * 4 + 1] = v; r.data[i * 4 + 2] = v - 3; }
+    const card = (poly: Point[], art: [number, number, number]) => {
+      const cx = poly.reduce((s, p) => s + p[0], 0) / 4, cy = poly.reduce((s, p) => s + p[1], 0) / 4;
+      const inner = poly.map(([x, y]) => [cx + (x - cx) * 0.86, cy + (y - cy) * 0.9] as Point);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (!inside(poly, x + 0.5, y + 0.5)) continue;
+        const o = (y * w + x) * 4, c = inside(inner, x + 0.5, y + 0.5) ? (((x >> 3) + (y >> 3)) % 3 === 0 ? [250, 248, 240] : art) : [18, 16, 20];
+        r.data[o] = c[0]!; r.data[o + 1] = c[1]!; r.data[o + 2] = c[2]!;
+      }
+    };
+    card(rectAt(95, 125, 126, 176, 6), [200, 60, 50]);
+    card(rectAt(265, 125, 126, 176, -12), [240, 235, 225]); // pale art, only the black edge stands out
+    card(rectAt(430, 190, 126, 176, 2), [60, 90, 170]);
+    card(rectAt(85, 350, 126, 176, 0), [90, 160, 80]); // runs off the bottom
+    const res = cutSheet(r, { type: 'quest' });
+    expect(res.crops).toHaveLength(4);
+    expect(res.crops.filter((c) => c.shape === 'rect').length).toBeGreaterThanOrEqual(3);
+    expect(res.crops.every((c) => c.face.height > c.face.width)).toBe(true);
+    expect(res.crops.filter((c) => c.check.some((x) => x.includes('edge')))).toHaveLength(1);
+  });
   it('cards laid almost touching: a few odd outlines give way to a grid that sees more', async () => {
     const { preferGrid } = await import('./sheet.js');
     // A real 3 by 3 flatbed scan with hairline gaps came out as 4 odd outlines; the grid saw all 9.

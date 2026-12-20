@@ -262,7 +262,7 @@ function photoPanel(): HTMLElement {
     h('ol', {},
       h('li', {}, h('strong', {}, 'Group the cards by type first'), ' (all quests, then all intrigue, and so on): one type per scan. Say the type below before you cut out, so every card lands in the right group and only that type\'s list entries are matched.'),
       h('li', {}, 'Take the cards out of their sleeves and lay them on the glass in any arrangement and any rotation, not overlapping, with a small gap between them. Keep them clear of the edge of the glass.'),
-      h('li', {}, 'Leave the lid open in a dim room, or put a black cloth or sheet over the cards, so the background is dark and the card edges stand out.'),
+      h('li', {}, 'Pick a background that contrasts with the card edges. Most cards have dark or black edges: close the lid or lay a plain white sheet over them, so the background is white. Only for pale-edged cards, leave the lid open in a dim room or use a black cloth.'),
       h('li', {}, 'Scan in colour at 300 DPI or more and save as PNG or JPEG. Load several scans at once below.'),
       h('li', {}, 'No scanner? A phone photo works too: straight down from above, even light, no glare, cards on a plain surface.')),
     h('p', { class: 'muted' }, 'The tool finds every card on each scan, straightens it, evens the colour, reads its text to match your list, and lists anything it is unsure of for you to check.')));

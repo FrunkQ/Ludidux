@@ -53,13 +53,13 @@ export function cutSheet(src: Raster, o: SheetOptions = {}): SheetResult {
     if (g && preferGrid(found, g.cols * g.rows)) {
       layout = 'grid';
       outlines = gridCells(g, 2).map((c) => ({ corners: c, shape: 'rect', check: [] }));
-      notes.push('cards were too close to split one by one, so they were cut as a grid: leave a finger-width gap between cards and a dark background (lid open in a dim room) for the best crops');
+      notes.push('cards were too close to split one by one, so they were cut as a grid: leave a finger-width gap between cards, on a background that contrasts with the card edges, for the best crops');
     }
   }
   if (layout === 'loose' && (!found.length || whole)) {
     const g = findGrid(src);
     if (g && g.cols * g.rows > 1) { layout = 'grid'; outlines = gridCells(g, 2).map((c) => ({ corners: c, shape: 'rect', check: [] })); }
-    else if (!found.length) { layout = 'none'; notes.push('no items found: use a plain background that differs from the card edges (a black cloth or the scanner lid open in a dim room), and leave space between items'); }
+    else if (!found.length) { layout = 'none'; notes.push('no items found: use a plain background that contrasts with the card edges (white for dark-edged cards, a black cloth or the lid open in a dim room for light-edged cards), and leave space between items'); }
   }
   if (layout === 'loose') {
     found = readingOrder(found);
