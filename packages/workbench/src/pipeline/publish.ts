@@ -46,7 +46,8 @@ for (const r of found) {
   }
 }
 const ids = new Set(found.map((r) => r.id));
-data.runs = [...data.runs.filter((r) => !ids.has(r.id)), ...found];
+// Runs kept from earlier data are stripped again too, so a tighter rule reaches them.
+data.runs = [...data.runs.filter((r) => !ids.has(r.id)).map((r) => (isPrivate(r.game) ? (privateText(r) as Run) : r)), ...found];
 const ledger = new Ledger(join(dir, 'ledger.jsonl'), 100);
 const byModel: Record<string, number> = {};
 for (const e of ledger.entries()) byModel[e.model] = (byModel[e.model] ?? 0) + e.usd;

@@ -15,10 +15,14 @@ export function privateNames(root: string): string[] {
   for (const d of existsSync(dir) ? readdirSync(dir).filter((n) => n.startsWith('local-')) : []) {
     const f = join(dir, d, 'names.local.json');
     if (!existsSync(f)) continue;
-    for (const [k, n] of Object.entries(JSON.parse(readFileSync(f, 'utf8')) as Record<string, string>)) if (!k.startsWith('_') && n.length > 3) out.push(n);
+    for (const [k, n] of Object.entries(JSON.parse(readFileSync(f, 'utf8')) as Record<string, string>)) if (!k.startsWith('_') && n.length > 3) out.push(n, ...nameWords(n));
   }
-  return out;
+  return [...new Set(out)];
 }
+
+/** Words common to neutral slot ids and plain game talk: a name's other words of 5 letters or more are distinctive (a reading id such as "not-<place>" leaks them). */
+const PLAIN = new Set(['quest', 'quests', 'intrigue', 'building', 'buildings', 'space', 'spaces', 'agent', 'agents', 'player', 'players', 'first', 'basic', 'action', 'round', 'reset', 'take', 'gold']);
+export const nameWords = (n: string): string[] => (n.toLowerCase().match(/[a-z]{5,}/g) ?? []).filter((w) => !PLAIN.has(w));
 
 /** Fixed values with spaces that say nothing about the game (script note kinds). */
 const KEEP = new Set(['game logic', 'component handling']);

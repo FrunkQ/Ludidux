@@ -33,6 +33,8 @@ export interface ItemLine {
   conditions: string;
   /** once, ongoing, or end of game. */
   lasts: string;
+  /** A line the model wrote as plain words instead of JSON (kept as written). */
+  text?: string;
 }
 export interface SheetItem {
   slot: string;
@@ -57,7 +59,7 @@ export function itemsAsk(brief: string, batch: SheetItem[]): string {
   return `Game systems brief:
 ${brief}
 
-For each item below, write what it does as one structured line, using the brief's names for resources and players. Read every part of the item's words: an opponent part, a second option, a cost, and "/" (a free mix, not a fixed split) are easy to drop.
+For each item below, write what it does as one structured line, using the brief's names for resources and players. Read every part of the item's words: an opponent part, a second option, a cost, and "/" (a free mix, not a fixed split) are easy to drop. Write only what this item itself does: leave out rules shared by every item of its kind (a space must be empty, supply limits, refilling a display), which the core rules already cover.
 Return JSON in one \`\`\`items block: [{"slot": "...", "timing": "when placed | when played | when bought | start of round | end of game | ...", "cost": "what must be paid or given up, or none", "effects": [{"what": "resource or component", "change": "gain | spend | pay | steal | convert | give | draw | discard | move | score", "amount": "2, or 2 in any mix of A/B", "who": "you | one opponent | each opponent | all players | owner"}], "choices": "who chooses what, fixed or any mix, or none", "conditions": "what must be true to use it, or none", "lasts": "once | ongoing | end of game"}]
 Items:
 ${batch.map((x) => `- ${x.slot}: ${x.note}`).join('\n')}`;
@@ -71,12 +73,14 @@ export function parseItems(text: string): ItemLine[] {
     const a = JSON.parse(b) as unknown;
     return Array.isArray(a) ? (a.filter((x) => x && typeof x === 'object' && typeof (x as ItemLine).slot === 'string') as ItemLine[]) : [];
   } catch {
-    return [];
+    // Plain lines, "- slot: what it does" (a correction reply once came back so): kept as written.
+    return [...b.matchAll(/^-\s*([\w-]+):\s*(.+)$/gm)].map((m) => ({ slot: m[1], timing: '', cost: '', effects: [], choices: '', conditions: '', lasts: '', text: m[2].trim() }));
   }
 }
 
 /** A structured line in plain words, for the judge and for the encode prompt. */
 export function renderItem(l: ItemLine): string {
+  if (l.text) return l.text;
   const fx = (l.effects ?? []).map((e) => `${e.who} ${e.change} ${e.amount} ${e.what}`.replace(/\s+/g, ' ').trim());
   const parts = [`Timing: ${l.timing || 'not given'}.`, `Effects: ${fx.length ? fx.join('; ') : 'none'}.`];
   if (l.cost && !/^none$/i.test(l.cost)) parts.push(`Cost: ${l.cost}.`);
@@ -91,14 +95,14 @@ export function renderItem(l: ItemLine): string {
 /** The fixed series: each asked so that "yes" means the same. */
 export const ITEM_QUESTIONS: { id: string; text: string }[] = [
   { id: 'Q1', text: 'Is every resource or thing named in the card text also in our rule, with the same amount?' },
-  { id: 'Q2', text: 'Is everything in our rule also in the card text, with nothing added?' },
+  { id: 'Q2', text: 'Does our rule give no gain, loss or payment that the card text does not give?' },
   { id: 'Q3', text: 'Are the same players affected: you, one opponent, each opponent, all players, the owner?' },
   { id: 'Q4', text: 'Is the timing the same: now, ongoing, or at the end of the game?' },
   { id: 'Q5', text: 'Are the choices the same: who chooses, and is a mix free or fixed in both?' },
-  { id: 'Q6', text: 'Are the costs and conditions the same?' },
+  { id: 'Q6', text: "Are all the card's own costs and conditions in our rule?" },
   { id: 'Q7', text: 'Overall, do the card text and our rule describe the same rule?' },
 ];
-export const ITEM_HINTS = 'Common faults: the part for opponents dropped; "/" (a free mix) read as a fixed split; a second option ("or") dropped; a cost dropped; a different amount. Different words for the same thing are fine.';
+export const ITEM_HINTS = 'Common faults: the part for opponents dropped; "/" (a free mix) read as a fixed split; a second option ("or") dropped; a cost dropped; a different amount. Different words for the same thing are fine, and so are general rules of the game added to our rule (a space must be empty, supply limits, refills, where a taken card comes from).';
 
 export type Answer = 'yes' | 'no' | 'unknown';
 export interface ItemVerdict {
@@ -232,7 +236,7 @@ export async function validateItems(items: SheetItem[], lines: Record<string, st
 export function fixAsk(checks: ItemCheck[]): string {
   const q = new Map(ITEM_QUESTIONS.map((x) => [x.id, x.text]));
   const bad = checks.filter((c) => c.status === 'fix' || c.status === 'missing');
-  return `These structured lines do not match their item's words. Rewrite each one, in the same \`\`\`items block format, following the item exactly.
+  return `These structured lines do not match their item's words. Rewrite each one following the item exactly, as JSON in one \`\`\`items block, in the same shape as before: [{"slot": "...", "timing": "...", "cost": "...", "effects": [{"what": "...", "change": "...", "amount": "...", "who": "..."}], "choices": "...", "conditions": "...", "lasts": "..."}].
 ${bad.map((c) => (c.status === 'missing' ? `- ${c.slot}: no line was written. The item says: "${c.note}"` : `- ${c.slot}: the item says "${c.note}"; your line says "${c.ours}". Failed: ${c.failed.map((f) => `${f} (${q.get(f)})`).join('; ')}`)).join('\n')}
 ${ITEM_HINTS}`;
 }
