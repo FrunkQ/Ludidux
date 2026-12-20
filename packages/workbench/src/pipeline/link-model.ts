@@ -48,9 +48,11 @@ export class LinkModel implements ModelClient {
 
   private async once(req: ModelRequest): Promise<ModelReply> {
     const t0 = Date.now();
+    if ((req.attachments ?? []).some((a) => a.kind === 'image')) throw new Error('images go through the Anthropic client, not a link');
+    const docs = (req.attachments ?? []).flatMap((a) => (a.kind === 'image' ? [] : [{ name: a.name, kind: a.kind, data: a.data }]));
     const r = await chat(
       this.link,
-      { system: req.system, prompt: req.prompt, maxTokens: req.maxTokens, documents: (req.attachments ?? []).map((a) => ({ name: a.name, kind: a.kind, data: a.data })) },
+      { system: req.system, prompt: req.prompt, maxTokens: req.maxTokens, documents: docs },
       { keys: this.w.keys, household: this.w.household },
     );
     return { text: r.text, model: this.model, tokens: r.tokens, stop: r.stop, ms: Date.now() - t0, ...(r.usd !== undefined ? { usd: r.usd } : {}) };

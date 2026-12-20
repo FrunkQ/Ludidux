@@ -7,9 +7,11 @@ import { dirname } from 'node:path';
 
 export interface Attachment {
   /** A rulebook or other source document. Rulebooks are never copied into the repo. */
-  kind: 'pdf' | 'text';
+  kind: 'pdf' | 'text' | 'image';
   name: string;
-  data: string; // base64 for pdf, plain text for text
+  data: string; // base64 for pdf and image, plain text for text
+  /** For an image: image/jpeg, image/png or image/webp. */
+  mediaType?: string;
   /** Pages, for a PDF (the API counts PDFs by page, not by file size). */
   pages?: number;
   /** What the source is (default rulebook). FAQ, errata and house rules override the rulebook where they differ. */
@@ -20,7 +22,7 @@ export type SourceRole = 'rulebook' | 'faq' | 'errata' | 'cards' | 'house';
 export const SOURCE_LABEL: Record<SourceRole, string> = { rulebook: 'Rulebook', faq: 'FAQ', errata: 'Errata', cards: 'Card list', house: 'House rules' };
 
 /** Rough input tokens for an attachment: about 2,500 a PDF page (text plus page image), 1 per 3.5 characters of text. */
-export const attachmentTokens = (a: Attachment) => (a.kind === 'pdf' ? (a.pages ?? 30) * 2500 : a.data.length / 3.5);
+export const attachmentTokens = (a: Attachment) => (a.kind === 'pdf' ? (a.pages ?? 30) * 2500 : a.kind === 'image' ? 1600 : a.data.length / 3.5);
 
 /** Page count of a PDF from its bytes (counts page objects). */
 export function pdfPages(bytes: Buffer): number {
@@ -188,7 +190,9 @@ export class AnthropicModel implements ModelClient {
       const title = `${SOURCE_LABEL[a.role ?? 'rulebook']}: ${a.name}`;
       const cache = i === atts.length - 1 ? { cache_control: { type: 'ephemeral' } } : {};
       content.push(
-        a.kind === 'pdf'
+        a.kind === 'image'
+          ? { type: 'image', source: { type: 'base64', media_type: a.mediaType ?? 'image/jpeg', data: a.data }, ...cache }
+          : a.kind === 'pdf'
           ? { type: 'document', title, source: { type: 'base64', media_type: 'application/pdf', data: a.data }, ...cache }
           : { type: 'document', title, source: { type: 'text', media_type: 'text/plain', data: a.data }, ...cache },
       );
