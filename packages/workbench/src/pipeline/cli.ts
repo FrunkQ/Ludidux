@@ -22,6 +22,7 @@ import { buildContextPack } from './context.js';
 import { AnthropicModel, FakeModel, Ledger, pdfPages, type Attachment, type ModelClient, type SourceRole } from './model.js';
 import { componentSheet, runPipeline } from './pipeline.js';
 import { ClientJudge, FakeJudge, JevJudge, type HelperJudge } from './helper-check.js';
+import { ClientCardJudge, FakeCardJudge, JevCardJudge, type CardJudge } from './cardcheck.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const argv = process.argv.slice(2);
@@ -82,6 +83,9 @@ if (fake) {
 const ledger = new Ledger(resolve(root, opt('ledger', 'runs/ledger.jsonl')!), Number(opt('cap', '100')));
 const hc = opt('helper-check');
 const helperJudge: HelperJudge | undefined = !hc ? undefined : hc === 'fake' ? new FakeJudge() : hc === 'fake-yes' ? new FakeJudge(() => ({ answer: 'yes', helper: 'cards.move', how: 'dry run of the send-back path' })) : hc === 'jev' || hc.startsWith('typesafe/') ? new JevJudge(hc === 'jev' ? undefined : hc, { ledger, run: runId }) : new ClientJudge(new AnthropicModel(hc), ledger, runId);
+// --card-check jev|fake|<claude model id>: check cards against their text on the sheet (the plan before encoding, and what each card does in playouts once the pack passes). Off by default; paid calls go in the ledger.
+const cc = opt('card-check');
+const cardJudge: CardJudge | undefined = !cc ? undefined : cc === 'fake' ? new FakeCardJudge() : cc === 'jev' || cc.startsWith('typesafe/') ? new JevCardJudge(cc === 'jev' ? undefined : cc, { ledger, run: runId }) : new ClientCardJudge(new AnthropicModel(cc), ledger, runId);
 // --hide-module <name> (repeatable) leaves a Kit module out of the context pack, for runs without the mechanism library.
 // --hide-pack <name> (repeatable) leaves another worked example pack out too, to measure a helper on its own.
 const context = buildContextPack(root, [game, ...many('hide-pack')], many('hide-module'));
@@ -104,6 +108,7 @@ const run = await runPipeline({
   // --unaided: rulebook alone (calibration still scores the sheet and ambiguities, but the run keeps the model's own).
   unaided: flag('unaided'),
   helperJudge,
+  cardJudge,
   log: (l) => console.log(`  ${l}`),
 });
 console.log(`done: ${run.stages.map((s) => `${s.name} ${s.status}`).join(', ')}; this run $${run.config.costUsd}; total $${ledger.spent().toFixed(4)} of $${ledger.capUsd}`);

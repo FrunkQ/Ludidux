@@ -14,6 +14,7 @@ import { allPacks } from '../../../../packs/local.js';
 import { fidelity } from '../fidelity.js';
 import { auditScripts } from '../scripts.js';
 import { sheetDiff } from './repair.js';
+import { cardActivity, describeCards, inertCards } from './cardcheck.js';
 
 // Optional: --sheet <components.json> compares the pack with the approved component sheet.
 const argv = process.argv.slice(2);
@@ -31,7 +32,18 @@ try {
   const pack = mod.default as GamePack;
   if (!pack || typeof pack !== 'object' || !Array.isArray(pack.components)) throw new Error('pack.ts has no definePack default export');
   out.loaded = true;
-  if (sheetFile) out.sheetDiff = sheetDiff(JSON.parse(readFileSync(sheetFile, 'utf8')), pack);
+  if (sheetFile) {
+    const sheet = JSON.parse(readFileSync(sheetFile, 'utf8'));
+    out.sheetDiff = sheetDiff(sheet, pack);
+    // Card activity from random playouts: cards that never change anything, and what each card does in plain words.
+    try {
+      const act = cardActivity(pack, { games: 15, seed: 'cards' });
+      out.inertCards = inertCards(act, sheet);
+      out.cardDoes = describeCards(act);
+    } catch (e) {
+      out.cardError = String((e as Error).message ?? e).slice(0, 300);
+    }
+  }
   out.lint = lintPack(pack).map((i) => `${i.level}: ${i.message}`);
   // Static link check: every declared rule must be tagged on at least one block.
   const tagged = new Set<string>();

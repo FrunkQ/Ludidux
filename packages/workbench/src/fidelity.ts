@@ -39,7 +39,16 @@ function meaningOf(o: Record<string, Json>, s: GameState, meaning: boolean, piec
   if (!meaning) return o;
   delete o.asking;
   const zones = o.zones as Record<string, Json>;
-  for (const k of Object.keys(zones)) if (s.components[k.split('@')[1]]) delete zones[k];
+  // A zone belonging to a component (agents on a space) is named by its host's slot rather than its id,
+  // so where agents stand is compared when both packs give slots the same meaning (an approved sheet with notes).
+  for (const k of Object.keys(zones)) {
+    const [name, host] = k.split('@');
+    const c = s.components[host];
+    if (!c) continue;
+    const items = zones[k];
+    delete zones[k];
+    zones[`${name}@${c.slot}`] = items;
+  }
   // Pieces and tokens that differ only by a copy number (agent-3-1, agent-3-2) are one kind: which copy sits where is layout.
   for (const [k, items] of Object.entries(zones)) {
     if (!Array.isArray(items) || !items.some((x) => pieces.has(String(x)))) continue;
@@ -269,7 +278,9 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
           applyAnswer(rtC, sc, { seat: next.p.seat, prompt: next.p.id, choice: next.o });
         }
         replay.push(a.choice);
-        compare();
+        // Meaning mode: compare only once the acting seat's turn has passed on; within one action the two packs
+        // may take its steps in another order (pay the gold, then ask which quest) without any rule differing.
+        if (!meaning || sg.result || sg.prompts[0]?.seat !== seat) compare();
       }
     } catch (e) {
       diverged = { seed, at: replay.length, what: 'engine error', gold: null, candidate: String((e as Error).message), replay: [...replay] };

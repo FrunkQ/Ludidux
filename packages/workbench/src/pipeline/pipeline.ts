@@ -26,6 +26,7 @@ import { fenced, namedBlocks, type Attachment, type Ledger, type ModelClient, ty
 import type { ScriptAudit } from '../scripts.js';
 import { doubleCheck, helperRepairPrompt, type CheckedScript, type HelperJudge } from './helper-check.js';
 import { brokenFiles, unchanged } from './repair.js';
+import { cardPlan, checkCards, type CardJudge } from './cardcheck.js';
 import { isGap } from '../gaps.js';
 
 export interface PipelineOptions {
@@ -66,6 +67,8 @@ export interface PipelineOptions {
    * blocks are still audited and listed, with no model asked.
    */
   helperJudge?: HelperJudge;
+  /** Checks cards against their text on the sheet: the card plan before encoding, and what each card does in playouts once the pack passes. */
+  cardJudge?: CardJudge;
   log?: (line: string) => void;
   /** Live viewing (the local workbench): called whenever run.json is saved. */
   onUpdate?: (run: Run) => void;
@@ -118,6 +121,29 @@ export function sh(cmd: string, args: string[], cwd: string, timeoutMs: number):
 }
 
 const clip = (s: string, n = 4000) => (s.length > n ? `${s.slice(0, n)}\n... (${s.length - n} more characters)` : s);
+
+/**
+ * JSON, or a component sheet written as one object per line (a header object, then one object per
+ * component): three runs read "one component per line" that way. Rows with a slot become the
+ * components list; the other objects are merged in.
+ */
+export function readJsonLoose(text: string): Json {
+  try {
+    return JSON.parse(text) as Json;
+  } catch (e) {
+    const rows = text.split(/\r?\n/).map((l) => l.trim().replace(/,$/, '')).filter((l) => l.startsWith('{'));
+    if (rows.length < 2) throw e;
+    const out: Record<string, Json> = {};
+    const components: Json[] = [];
+    for (const r of rows) {
+      const o = JSON.parse(r) as Record<string, Json>;
+      if (typeof o.slot === 'string') components.push(o);
+      else Object.assign(out, o);
+    }
+    out.components = [...((out.components as Json[] | undefined) ?? []), ...components];
+    return out;
+  }
+}
 
 /** Scenario tests a spec needs before the referee passes it: a third of its rules, at least 5, at most 20 (half, uncapped, cost a run three rounds on a 50-rule spec). */
 export function minimumTests(specRules: number): number {
@@ -242,7 +268,7 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
   };
   const json = (text: string): Json => {
     const b = fenced(text, 'json')[0] ?? text;
-    return JSON.parse(b) as Json;
+    return readJsonLoose(b);
   };
 
   try {
@@ -263,7 +289,7 @@ Refs must let a reader find the section in the rulebook. No quoted text.`, 16000
     const r2 = await ask('components', 'builder', `Stage 2, components. From the rulebook, write the component sheet as JSON in one \`\`\`json block, in the shapes the Kit uses (see ZoneDef, ComponentDef and CounterDef in the example packs):
 {"players": {"min": n, "max": n}, "zones": [...], "components": [{"slot": "neutral id", "type": "...", "count": n, "props": {"name": integer}, "zone": "starting zone"}], "counters": [...], "vars": [...]}
 Every physical component the rules use, with exact counts. Integer props only. Neutral slot ids only.
-Write the JSON compactly: one component per line, no extra spaces.
+Return one single JSON object (not one object per line). Keep it compact: inside the "components" array, one component per line, no extra spaces.
 Section outline from stage 1: ${JSON.stringify(intake)}`, 32000);
     s2.jobs.push(r2.job);
     let sheet = json(r2.text);
@@ -294,12 +320,27 @@ Section outline from stage 1: ${JSON.stringify(intake)}`, 32000);
 
     // 3 spec
     const s3 = stage('spec');
+    const noted = ((sheet as { components?: { slot: string; note?: string }[] }).components ?? []).filter((c) => c.note);
     const r3 = await ask('spec', 'builder', `Stage 3, rules spec. Write the rules as a numbered list in your own words, one rule per id (R1, R2, ...), each with its rulebook ref, in one \`\`\`markdown block. Cover setup, turn structure, every action and card effect, scoring, end of game and ties.
 Then list every place where the rulebook could reasonably be read more than one way, as JSON in one \`\`\`json block:
 [{"id": "A1", "ref": "...", "question": "...", "readings": [{"id": "short-id", "text": "..."}], "chosen": "reading id", "reason": "...", "search": "a short web search query in the game's own terms (its title and card or action names) that would find a ruling"}]
-The search queries are kept with this run only, never in the rule pack.
+The search queries are kept with this run only, never in the rule pack.${noted.length ? `
+Then, in one \`\`\`cards block, a JSON object with one entry per component that has a note on the sheet: slot -> one line saying exactly what that component will do in your pack, every part of it (what the player gets or pays, what other players get or lose, any choice, when it happens).` : ''}
 Approved component sheet (use these zone names and slots): ${JSON.stringify(sheet)}`, 48000);
     s3.jobs.push(r3.job);
+    // Reverse check before encoding: the model's one line per card against the card's text on the sheet.
+    // Missing lines are listed; with a card judge, lines that leave out part of a card are asked back in the next prompts.
+    let cardFix = '';
+    if (noted.length) {
+      const plan = cardPlan(r3.text);
+      writeFileSync(join(dir, 'card-plan.json'), JSON.stringify(plan, null, 1));
+      const missing = noted.filter((c) => !plan[c.slot]).map((c) => c.slot);
+      const differs = o.cardJudge ? await checkCards(sheet as { components?: { slot: string; note?: string }[] }, plan, o.cardJudge) : [];
+      s3.gates.push({ gate: 'card-plan', pass: !missing.length && !differs.length, metrics: { cards: noted.length, planned: Object.keys(plan).length, missing: missing.length, differs: differs.length }, findings: differs.map((d) => `${d.slot}: planned "${d.does}"`) } as GateResult);
+      const lines = [...differs.map((d) => `- ${d.slot}: the card says "${d.note}"; your plan says "${d.does}". Which part did you leave out? Follow the card.`), ...(missing.length ? [`- No plan line for: ${missing.join(', ')}. Each of these must do what its note says.`] : [])];
+      if (lines.length) cardFix = `\nCheck your card plan against the cards before you go on:\n${lines.join('\n')}\n`;
+      log(`card plan: ${Object.keys(plan).length} of ${noted.length} cards planned; ${missing.length} missing; ${differs.length} differ from the card text${o.cardJudge ? ` (${o.cardJudge.model})` : ' (no judge)'}`);
+    }
     const spec = fenced(r3.text, 'markdown')[0] ?? fenced(r3.text, 'md')[0] ?? r3.text;
     const amb = (fenced(r3.text, 'json')[0] ? JSON.parse(fenced(r3.text, 'json')[0]) : []) as { id: string; ref: string; question: string; readings: { id: string; text: string }[]; chosen?: string; reason?: string; search?: string }[];
     writeFileSync(join(dir, 'spec.md'), spec);
@@ -351,6 +392,7 @@ Ambiguities: ${JSON.stringify(amb)}`, 32000, 0, { maxUses: Math.min(o.settle.max
         log(`spec: the person gave ${lines.length} ruling${lines.length === 1 ? '' : 's'}`);
       }
     }
+    rulings += cardFix;
     s3.status = 'pass';
     save();
 
@@ -437,6 +479,19 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
       const untagged = (check as { rulesUntagged?: string[] }).rulesUntagged ?? [];
       metrics.rulesUntagged = untagged.length;
       if (untagged.length) failures.push(`Rules not linked to any block: ${untagged.join(', ')}. Tag the blocks that carry out each rule with its id (rule: 'Rn'), on the blocks that do that rule's work, not on blocks that always run. A tag on a block that does no game work (an empty block, a bare emit, a condition that can never hold) does not count. When a Kit helper carries out a rule, tag it in the helper's own data (for example rule: 'Rn' on a piece pattern), not on a marker block.`);
+      // Cards that never change anything when chosen in playouts are stubs, whatever the tests say.
+      const inert = (check as { inertCards?: string[] }).inertCards ?? [];
+      metrics.inertCards = inert.length;
+      if (inert.length) failures.push(`Cards that never change anything when chosen in random playouts (stubs): ${inert.join(', ')}. Each must do what its note on the approved sheet says.`);
+      // Once everything else passes: what each card did in the playouts against its text on the sheet (card judge, if any).
+      // Advisory only: on a reference pack that matches every card, a cheap judge still flags 13 to 27 of 68 cards from
+      // playout traces (owner benefits, choices and quests show only some of the time), so this never fails a pack.
+      const does = (check as { cardDoes?: Record<string, string> }).cardDoes;
+      if (!failures.length && o.cardJudge && does) {
+        const mm = await checkCards(sheet as { components?: { slot: string; note?: string }[] }, does, o.cardJudge);
+        metrics.cardsToLookAt = mm.length;
+        if (mm.length) s6.gates.push({ gate: 'cards-from-playouts', pass: true, metrics: { flagged: mm.length }, findings: mm.map((m) => `${m.slot}: ${m.does}`) } as GateResult);
+      }
       const pass = failures.length === 0;
       scripts = check.scripts ?? [];
       metrics.scripts = scripts.length;
