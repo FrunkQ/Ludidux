@@ -176,8 +176,9 @@ export function route(l: Link, o: RouteOptions): Route {
   if (!name) throw new Error(`no key for ${l.title}: set a ${p.title} key${h ? ', or lend one from the Ovid server' : ''}`);
   const own = o.keys.get(name);
   if (own) return { base, headers: authHeaders(p, own, o.browser), via: 'direct', keyName: name };
-  // Lent by the Ovid server: the key stays there; the server adds it.
-  return { base: `${h!.via.replace(/\/+$/, '')}/hosted/${encodeURIComponent(name)}`, headers: { 'x-ovid-key': h!.token, ...(p.api === 'anthropic' ? { 'anthropic-version': ANTHROPIC_VERSION } : {}) }, via: 'ovid-hosted', keyName: name };
+  // Lent by the Ovid server: the key stays there; the server adds it (and anthropic-version when missing, so a
+  // browser page sends no extra headers its cross-origin check would refuse).
+  return { base: `${h!.via.replace(/\/+$/, '')}/hosted/${encodeURIComponent(name)}`, headers: { 'x-ovid-key': h!.token, ...(p.api === 'anthropic' && !o.browser ? { 'anthropic-version': ANTHROPIC_VERSION } : {}) }, via: 'ovid-hosted', keyName: name };
 }
 
 export const ANTHROPIC_VERSION = '2023-06-01';
