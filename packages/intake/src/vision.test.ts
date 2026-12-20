@@ -202,6 +202,38 @@ describe('scanned sheets', () => {
     expect(likelyBack(faces)).toBe(-1);
     expect(likelyBack([faces[0]!, backClues(back)])).toBe(-1); // too few to tell
   });
+  it('cards laid edge to edge are cut apart by the usual card size', async () => {
+    const { cutSheet } = await import('./sheet.js');
+    const w = 700, h = 460, r = makeRaster(w, h, [246, 246, 243]);
+    const card = (x0: number, y0: number, cw: number, ch: number) => {
+      for (let y = y0; y < y0 + ch; y++) for (let x = x0; x < x0 + cw; x++) {
+        const o = (y * w + x) * 4, edge = x < x0 + 5 || y < y0 + 5 || x >= x0 + cw - 5 || y >= y0 + ch - 5;
+        const c = edge ? [20, 20, 20] : [200, 150, 70];
+        r.data[o] = c[0]!; r.data[o + 1] = c[1]!; r.data[o + 2] = c[2]!;
+      }
+    };
+    card(30, 30, 126, 176); card(190, 30, 126, 176); card(350, 30, 126, 176);
+    card(30, 250, 126, 176); card(156, 250, 126, 176); // these two touch
+    card(350, 250, 126, 176);
+    const res = cutSheet(r, { type: 'quest' });
+    expect(res.crops).toHaveLength(6);
+    expect(res.crops.every((c) => Math.abs(c.face.width / c.face.height - 126 / 176) < 0.08)).toBe(true);
+  });
+  it('turns the cards of a type that were scanned upside down', async () => {
+    const { upsideDown, turnHalf } = await import('./sheet.js');
+    const face = (seed: number) => {
+      const r = makeRaster(70, 98);
+      for (let y = 0; y < 98; y++) for (let x = 0; x < 70; x++) {
+        const o = (y * 70 + x) * 4, art = y > 20 && y < 55 && noise(seed * 131 + x + y * 70) > 0.3;
+        const c = y < 16 ? [30, 30, 30] : art ? [90 + seed * 10, 60, 120] : [235, 225, 200];
+        r.data[o] = c[0]!; r.data[o + 1] = c[1]!; r.data[o + 2] = c[2]!;
+      }
+      return r;
+    };
+    const faces = Array.from({ length: 7 }, (_, i) => (i === 2 || i === 5 ? turnHalf(face(i)) : face(i)));
+    expect(upsideDown(faces)).toEqual([false, false, true, false, false, true, false]);
+    expect(upsideDown(faces.slice(0, 2))).toEqual([false, false]);
+  });
   it('cards laid almost touching: a few odd outlines give way to a grid that sees more', async () => {
     const { preferGrid } = await import('./sheet.js');
     // A real 3 by 3 flatbed scan with hairline gaps came out as 4 odd outlines; the grid saw all 9.

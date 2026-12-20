@@ -3,8 +3,8 @@
 // Cards should be grouped by type, one type per sheet, so the type is declared
 // for the whole sheet rather than guessed per card.
 
-import { findGrid, findItems, gridCells, readingOrder, type Point, type Raster } from './vision.js';
-import { glare, sharpness, tidyFace, type ColourStats } from './tidy.js';
+import { findGrid, findItems, gridCells, readingOrder, type Found, type Point, type Raster } from './vision.js';
+import { glare, rotate90, sharpness, tidyFace, type ColourStats } from './tidy.js';
 
 export interface Crop {
   /** 1-based position on the sheet, in reading order. */
@@ -40,6 +40,39 @@ export function preferGrid(found: { shape: string }[], gridCells: number): boole
   return found.length > 0 && found.filter((f) => f.shape === 'free').length * 2 >= found.length && gridCells > found.length;
 }
 
+const lerp = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+/**
+ * Cards laid edge to edge come out as one big rectangle. When a rectangle is
+ * close to a whole number of the sheet's usual card (n across by m down, in
+ * either orientation), cut it into those n x m cards.
+ */
+export function splitTouching(found: Found[]): Found[] {
+  const singles = found.filter((f) => f.shape === 'rect' && !f.maybeSeveral && !f.cutOff);
+  if (singles.length < 2) return found;
+  const med = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]!;
+  const L = med(singles.map((f) => f.size[0])), S = med(singles.map((f) => f.size[1]));
+  const out: Found[] = [];
+  for (const f of found) {
+    if (f.shape !== 'rect' || f.size[0] * f.size[1] < 1.6 * L * S || f.corners.length !== 4) { out.push(f); continue; }
+    const [c0, c1, c2, c3] = f.corners as [Point, Point, Point, Point];
+    const e01 = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]), e12 = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]);
+    const fit = (a: number, b: number) => {
+      const n = Math.max(1, Math.round(a / S)), m = Math.max(1, Math.round(b / L));
+      return { n, m, err: Math.abs(a / n - S) / S + Math.abs(b / m - L) / L };
+    };
+    const across = fit(e01, e12), down = fit(e12, e01);
+    const best = across.err <= down.err ? across : { n: down.m, m: down.n, err: down.err };
+    if (best.n * best.m < 2 || best.err > 0.2) { out.push(f); continue; }
+    for (let j = 0; j < best.m; j++) for (let i = 0; i < best.n; i++) {
+      const at = (u: number, v: number) => lerp(lerp(c0, c1, u), lerp(c3, c2, u), v);
+      const corners: Point[] = [at(i / best.n, j / best.m), at((i + 1) / best.n, j / best.m), at((i + 1) / best.n, (j + 1) / best.m), at(i / best.n, (j + 1) / best.m)];
+      out.push({ ...f, corners, area: f.area / (best.n * best.m), size: [L, S], maybeSeveral: false });
+    }
+  }
+  return out;
+}
+
 export function cutSheet(src: Raster, o: SheetOptions = {}): SheetResult {
   const notes: string[] = [];
   let found = findItems(src);
@@ -62,7 +95,7 @@ export function cutSheet(src: Raster, o: SheetOptions = {}): SheetResult {
     else if (!found.length) { layout = 'none'; notes.push('no items found: use a plain background that contrasts with the card edges (white for dark-edged cards, a black cloth or the lid open in a dim room for light-edged cards), and leave space between items'); }
   }
   if (layout === 'loose') {
-    found = readingOrder(found);
+    found = readingOrder(splitTouching(found));
     const sizes = found.filter((f) => f.shape === 'rect').map((f) => f.size[0]).sort((a, b) => a - b);
     const median = sizes[Math.floor(sizes.length / 2)] ?? 0;
     outlines = found.map((f) => {
@@ -161,3 +194,49 @@ export function likelyBack(clues: BackClues[]): number {
   const [best, second] = [order[0]!, order[1]!];
   return best[0] >= 2.4 && best[0] >= second[0] * 1.3 ? best[1] : -1;
 }
+
+// ---------------------------------------------------------------- which way up
+
+/** Grey levels on an 8 by 12 grid, read top-left to bottom-right. */
+export function layoutPrint(r: Raster): number[] {
+  const C = 8, R = 12, out: number[] = [];
+  for (let gy = 0; gy < R; gy++) for (let gx = 0; gx < C; gx++) {
+    const x0 = Math.floor((gx * r.width) / C), x1 = Math.max(x0 + 1, Math.floor(((gx + 1) * r.width) / C));
+    const y0 = Math.floor((gy * r.height) / R), y1 = Math.max(y0 + 1, Math.floor(((gy + 1) * r.height) / R));
+    let s = 0, n = 0;
+    for (let y = y0; y < y1; y += 3) for (let x = x0; x < x1; x += 3) { const o = (y * r.width + x) * 4; s += r.data[o]! + r.data[o + 1]! + r.data[o + 2]!; n++; }
+    out.push(s / Math.max(1, n) / 3);
+  }
+  return out;
+}
+
+/**
+ * Cards of one type share a layout (title band, picture, text box), but the
+ * scanner gets them whichever way up they were laid. Returns, for each face,
+ * whether turning it half round lines it up with most of the others.
+ * Needs three or more faces; a type laid mostly upside down comes out upside down.
+ */
+export function upsideDown(faces: Raster[]): boolean[] {
+  return upsideDownPrints(faces.map(layoutPrint));
+}
+
+/** As upsideDown, from each face's layoutPrint (so big faces need not stay in memory). */
+export function upsideDownPrints(p0: number[][]): boolean[] {
+  const faces = p0;
+  const flip = faces.map(() => false);
+  if (faces.length < 3) return flip;
+  const p180 = p0.map((p) => [...p].reverse());
+  const dist = (a: number[], b: number[]) => a.reduce((s, v, i) => s + Math.abs(v - b[i]!), 0);
+  for (let round = 0; round < 3; round++) {
+    const chosen = p0.map((p, i) => (flip[i] ? p180[i]! : p));
+    const ref = chosen[0]!.map((_, k) => { const col = chosen.map((c) => c[k]!).sort((a, b) => a - b); return col[Math.floor(col.length / 2)]!; });
+    let changed = false;
+    p0.forEach((p, i) => { const f = dist(p180[i]!, ref) < dist(p, ref) * 0.85; if (f !== flip[i]) { flip[i] = f; changed = true; } });
+    if (!changed) break;
+  }
+  // Keep the majority as it was scanned.
+  if (flip.filter(Boolean).length * 2 > faces.length) return flip.map((f) => !f);
+  return flip;
+}
+
+export const turnHalf = (r: Raster): Raster => rotate90(rotate90(r));

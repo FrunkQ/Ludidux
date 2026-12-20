@@ -7,7 +7,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { basename, extname, join, relative, sep } from 'node:path';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
-import { backClues, cutSheet, likelyBack, type SheetOptions } from './sheet.js';
+import { backClues, cutSheet, layoutPrint, likelyBack, turnHalf, upsideDownPrints, type SheetOptions } from './sheet.js';
 import type { Point, Raster } from './vision.js';
 
 export function decodeImage(bytes: Uint8Array): Raster {
@@ -46,6 +46,8 @@ export interface CutRecord {
   check: string[];
   /** This crop shows the card back for its type: a sheet named "back…", or the odd one out among the type's crops. */
   back?: boolean;
+  /** Turned half round to match the rest of its type (it was scanned upside down). */
+  turned?: boolean;
 }
 
 function sheetsIn(dir: string): string[] {
@@ -69,7 +71,7 @@ export function cutFolder(inDir: string, outDir: string, o: SheetOptions & { aga
   let records: CutRecord[] = [];
   try { records = JSON.parse(readFileSync(indexFile, 'utf8')) as CutRecord[]; } catch { /* first run */ }
   const done = new Set(records.map((r) => r.sheet));
-  const prints = new Map<string, { rec: CutRecord; clues: ReturnType<typeof backClues> }[]>();
+  const prints = new Map<string, { rec: CutRecord; clues: ReturnType<typeof backClues>; layout: number[] }[]>();
   for (const path of sheetsIn(inDir)) {
     const sheet = relative(inDir, path).split(sep).join('/');
     if (done.has(sheet) && !o.again) continue;
@@ -86,7 +88,7 @@ export function cutFolder(inDir: string, outDir: string, o: SheetOptions & { aga
       if (/back/i.test(basename(sheet))) rec.back = true;
       records.push(rec);
       const key = type ?? '';
-      prints.set(key, [...(prints.get(key) ?? []), { rec, clues: backClues(c.face) }]);
+      prints.set(key, [...(prints.get(key) ?? []), { rec, clues: backClues(c.face), layout: layoutPrint(c.face) }]);
     }
     o.log?.(`${sheet}: ${res.crops.length} items (${res.layout})${type ? `, type ${type}` : ''}${res.crops.some((c) => c.check.length) ? `, ${res.crops.filter((c) => c.check.length).length} to check` : ''}`);
   }
@@ -96,6 +98,18 @@ export function cutFolder(inDir: string, outDir: string, o: SheetOptions & { aga
     const i = likelyBack(list.map((x) => x.clues));
     if (i >= 0) { list[i]!.rec.back = true; o.log?.(`${type || 'untyped'}: ${list[i]!.rec.file} looks like the card back`); }
     else o.log?.(`${type || 'untyped'}: no card back found; scan one card face down with this type to get its back`);
+  }
+  // Cards of a type share a layout: turn the ones scanned upside down to match the rest.
+  for (const list of prints.values()) {
+    const faces = list.filter((x) => !x.rec.back);
+    const flip = upsideDownPrints(faces.map((x) => x.layout));
+    faces.forEach((x, i) => {
+      if (!flip[i]) return;
+      const path = join(outDir, x.rec.file), turned = turnHalf(decodeImage(readFileSync(path)));
+      writeFileSync(path, x.rec.shape === 'rect' ? encodeJpeg(turned) : encodePng(turned));
+      x.rec.turned = true;
+    });
+    if (flip.some(Boolean)) o.log?.(`${list[0]!.rec.type ?? 'untyped'}: turned ${flip.filter(Boolean).length} upside-down crops`);
   }
   writeFileSync(indexFile, JSON.stringify(records, null, 1));
   return records;

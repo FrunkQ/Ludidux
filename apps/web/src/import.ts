@@ -7,7 +7,7 @@
 // sharpened, then lined up with the list by reading its text in the browser.
 
 import {
-  ITEM_KINDS, assignByText, cutSheet, backClues, likelyBack, backSvg, colourStats, findGrid, findItems, gridCells, readingOrder, sharpness, tidyFace, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
+  ITEM_KINDS, assignByText, cutSheet, backClues, likelyBack, layoutPrint, turnHalf, upsideDownPrints, backSvg, colourStats, findGrid, findItems, gridCells, readingOrder, sharpness, tidyFace, blobSource, checkPack, componentDraft, emptyPack, faceGoodEnough, guessColumns, imageKey,
   inventory, isImagePath, itemsFromPictures, listZip, matchPictures, mimeOf, parseList, readEntry, readPackFile,
   rowsToItems, suggestSlots, textFaceSvg, writePackFile,
   type AssetItem, type AssetPack, type BackDef, type ByteSource, type ColumnMap, type ImageRef, type ItemKind, type PictureMatch, type ReadCandidate, type Table, type ZipEntry, type Found, type Grid, type Point, type Raster,
@@ -289,7 +289,7 @@ function photoPanel(): HTMLElement {
       if (needType()) return;
       const files = await pickFiles({ accept: 'image/*', multiple: true });
       const list: Pending[] = [];
-      const prints: { item: Pending; clues: ReturnType<typeof backClues> }[] = [];
+      const prints: { item: Pending; clues: ReturnType<typeof backClues>; layout: number[]; png: boolean }[] = [];
       let ref: ReturnType<typeof colourStats> | undefined;
       for (const [n, f] of files.entries()) {
         status(`Cutting out scan ${n + 1} of ${files.length}…`);
@@ -300,7 +300,7 @@ function photoPanel(): HTMLElement {
           const blob = await blobFromRaster(c.face, c.shape !== 'rect');
           const item: Pending = { path: `${f.name.replace(/\.[a-z0-9]+$/i, '')}-${c.index}.${c.shape !== 'rect' ? 'png' : 'jpg'}`, blob, bytes: async () => new Uint8Array(await blob.arrayBuffer()), type: sheetType || undefined, notes: c.check };
           list.push(item);
-          prints.push({ item, clues: backClues(c.face) });
+          prints.push({ item, clues: backClues(c.face), layout: layoutPrint(c.face), png: c.shape !== 'rect' });
           if (/back/i.test(f.name)) item.match = { path: item.path, reason: 'none', back: true };
         }
       }
@@ -310,6 +310,14 @@ function photoPanel(): HTMLElement {
         const b = likelyBack(prints.map((x) => x.clues));
         if (b >= 0) { const it = prints[b]!.item; it.match = { path: it.path, reason: 'none', back: true }; it.notes = [...(it.notes ?? []), 'looks like the card back']; backNote = ` One looks like the ${sheetType} back: check it under step 3.`; }
         else backNote = ` No ${sheetType} back found. Load all the ${sheetType} scans together with one card face down among them, or add the back from a picture under step 4.`;
+      }
+      // Cards of one type share a layout: turn any scanned upside down to match the rest.
+      const faces = prints.filter((x) => !x.item.match?.back);
+      const flip = upsideDownPrints(faces.map((x) => x.layout));
+      for (const [i, x] of faces.entries()) {
+        if (!flip[i] || !x.item.blob) continue;
+        const blob = await blobFromRaster(turnHalf(await rasterFromBlob(x.item.blob, 4200)), x.png);
+        x.item.blob = blob; x.item.bytes = async () => new Uint8Array(await blob.arrayBuffer());
       }
       const good = list.filter((x) => x.blob && !x.match?.back);
       const canRead = readText && pack!.items.some((i) => !i.face && (i.name || i.number));
