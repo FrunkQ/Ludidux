@@ -165,6 +165,7 @@ function claudePlayer(seed: string, model: string, name: string): Player {
  * never a different one; the playout scores are shown to Claude as evidence.
  */
 function coachPlayer(seed: string, model: string, name: string): Player {
+  let lastTip = '';
   const search = rolloutPlayer(seed, { samples: 6, depth: 10 }, 'rollout');
   return {
     name,
@@ -177,15 +178,16 @@ function coachPlayer(seed: string, model: string, name: string): Player {
       const chosen = describeOption(s, d.answer.choice);
       const top = (d.why?.considered ?? []).slice(0, 4).map((x) => `${describeOption(s, x.choice)}: ${x.score.toFixed(1)}`).join('\n');
       const system = [
-        'You are a board game coach sitting beside a learner. A search player has already chosen the move for this seat by playing quick test games from each option. Explain, in plain words a learner can follow, the plan that makes the chosen move good here, using only what this seat can see and the rules. Do not argue for a different move. If the reason is unclear, say what the move sets up.',
+        'You are a board game coach sitting beside a learner. A search player has already chosen the move for this seat by playing quick test games from each option. Explain, in plain words a learner can follow, the plan that makes the chosen move good here, using only what this seat can see and the rules. Do not argue for a different move. If the reason is unclear, say what the move sets up. If the test games favour this move although it does not fit the plan you can see, say that plainly ("the test games preferred this, though the plan points elsewhere") and give no tip rather than invent a lesson to justify it. Do not repeat the previous tip.',
         read('LUDIDUX_RULES') ? `The rules:\n${read('LUDIDUX_RULES')}` : '',
-        'Answer with JSON only: {"why": "<one or two plain sentences>", "tip": "<one short lesson a learner can reuse>"}',
+        'Answer with JSON only: {"why": "<one or two plain sentences>", "tip": "<one short lesson a learner can reuse, or empty>"}',
       ].filter(Boolean).join('\n\n');
-      const prompt = `${c.state}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => o.words).join('\n')}\n\nChosen: ${chosen}\nTest-game results for the best options (score against the leader, higher is better):\n${top}`;
+      const prompt = `${c.state}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => o.words).join('\n')}${lastTip ? `\n\nYour previous tip (do not repeat it): ${lastTip}` : ''}\n\nChosen: ${chosen}\nTest-game results for the best options (score against the leader, higher is better):\n${top}`;
       try {
         const reply = await new AnthropicModel(model).call({ job: 'stream.play.claude', system, prompt, maxTokens: 2000, effort: 'low' });
         record({ run: seed, job: 'stream.play.claude', model: reply.model, tokens: reply.tokens, usd: costOf(reply.model, reply.tokens) });
         const out = JSON.parse(reply.text.slice(reply.text.indexOf('{'), reply.text.lastIndexOf('}') + 1)) as { why?: string; tip?: string };
+        if (out.tip) lastTip = out.tip;
         return { answer: d.answer, why: { summary: out.why ?? d.why!.summary, notes: out.tip ? `Tip: ${out.tip}` : undefined, considered: d.why?.considered } };
       } catch (e) {
         return { ...d, why: { ...d.why!, notes: `(No explanation: ${(e as Error).message.slice(0, 120)})` } };
