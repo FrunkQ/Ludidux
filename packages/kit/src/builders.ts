@@ -166,6 +166,10 @@ export function best<V>(l: E<List<V>>, keyOf: (it: E<V>) => E<Num>, opts: { lowe
 export const distinct = <V>(l: E<List<V>>): E<List<V>> => ({ k: 'distinct', list: l }) as E<List<V>>;
 /** A component's type, as declared on its row (e.g. 'card', 'follower', 'die'). */
 export const typeOf = (c: E<Comp> | E<Maybe<Comp>>): E<Str> => ({ k: 'typeOf', comp: c }) as E<Str>;
+/** One named value of a record: field(event, 'seat') reads the seat out of a trigger's event data. */
+export const field = <V = Json>(of: E<unknown>, name: string): E<V> => ({ k: 'field', of, name }) as E<V>;
+/** Join a list of lists into one list: flat(map(seats(), s => cards(zone('hand', s)))) is every hand's cards. */
+export const flat = <V>(l: E<List<List<V>>>): E<List<V>> => ({ k: 'flat', list: l }) as E<List<V>>;
 export const scriptValue = <V>(name: string, ...args: Expr[]): E<V> => ({ k: 'scriptValue', name, args }) as E<V>;
 
 // ---------------------------------------------------------------- choices

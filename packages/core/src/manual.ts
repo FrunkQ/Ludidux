@@ -148,6 +148,7 @@ function words(e: Expr | undefined): string {
     case 'filter':
     case 'sortBy':
     case 'distinct':
+    case 'flat':
       return words(e.list);
     case 'first':
     case 'last':

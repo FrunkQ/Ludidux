@@ -300,6 +300,10 @@ export type Expr =
   | (BlockBase & { k: 'distinct'; list: Expr })
   /** A component's type, as declared on its row. */
   | (BlockBase & { k: 'typeOf'; comp: Expr })
+  /** One named value out of a record, such as a trigger's event data (null when it has none). */
+  | (BlockBase & { k: 'field'; of: Expr; name: string })
+  /** A list of lists joined into one list, in order. */
+  | (BlockBase & { k: 'flat'; list: Expr })
   | (BlockBase & { k: 'scriptValue'; name: string; args?: Expr[] });
 
 export type Op =

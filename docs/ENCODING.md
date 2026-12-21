@@ -566,6 +566,40 @@ P.round({ secret: true })                 // all at once face down, revealed tog
   canPay: (s, extra) => ..., pay: (s, extra) => transfer(extra, 'coins', s,
   'supply'), run: (s, space) => ... })`; `Rd.turn(seat)` moves clockwise (the
   first move starts anywhere) and carries out the space landed on.
+## Abilities on things in play: the `abilities` helper
+
+Cards and other components that say *when*, *whenever*, *each time*, *after*,
+*at the start of your turn*, *while in play*, *once per turn* or *you may, in
+another player's turn* are triggered abilities. Never hand-write the loop that
+finds them. One `abilities.define` lists them all:
+
+```ts
+const A = abilities.define({ zones, inPlay: ['tableau'], abilities: [
+  { id: 'plot-gold', on: 'gain', cards: (c) => eq(prop(c, 'goldPlot'), 1),
+    when: (it) => and(eq(it.event('seat'), it.owner), eq(it.event('what'), 'gold')),
+    do: (it) => transfer(1, 'gold', 'supply', it.owner) },
+  { id: 'block', on: 'attack', in: ['hand'], whose: 'others', may: true,
+    cards: (c) => eq(prop(c, 'blocks'), 1), do: (it) => ... },
+] });
+// pack: triggers: A.triggers, hooks: { ...A.hooks }, vars: [...A.vars]
+// flow: A.turnStart(seat) at each turn start; A.fire('gain', { seat, what: lit('gold') }) where the rule says it happens.
+```
+
+- It works on any component: which ones carry an ability is a test on props or
+  type; where it works is a list of zones (a tableau, a player board, a hand for
+  reactions, a shared row).
+- Several at once: the player whose turn it is resolves first, then clockwise;
+  a player with two or more chooses the order. Each one is checked again just
+  before it resolves.
+- An ability that fires another event finishes that event's abilities first
+  (a chain). Which abilities fire is fixed when the event happens.
+- `once: 'turn' | 'round' | 'game'` limits each component; `turnStart` and
+  `roundStart` clear the counters.
+- `on: 'action'` makes a power the owner chooses to use: `A.useOne(seat)`,
+  `A.useAny(seat)`. Static bonuses with no event: `A.total(seat, 'handSize')`,
+  `A.counting(seat, where)`.
+- Inside an ability, read the event with `it.event('name')` (the Core's
+  `field(record, name)`).
 
 ## Pitfalls (each one has bitten a past attempt)
 

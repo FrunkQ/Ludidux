@@ -256,6 +256,17 @@ export function evaluate(rt: Runtime, s: GameState, e: Expr, chain?: Chain): Jso
         return true;
       });
     }
+    case 'field': {
+      const r = ev(e.of);
+      if (r === null || typeof r !== 'object' || Array.isArray(r)) return null;
+      const v = (r as Record<string, Json>)[e.name];
+      return v === undefined ? null : v;
+    }
+    case 'flat': {
+      const l = ev(e.list);
+      if (l === null) return [];
+      return asList(l, 'flat').flatMap((x) => (x === null ? [] : asList(x, 'flat')));
+    }
     case 'typeOf': {
       const id = ev(e.comp);
       if (id === null) return null;

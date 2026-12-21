@@ -44,5 +44,7 @@ export * as auction from './modules/auction.js';
 // Action and role selection: pick in turn or all at once in secret, then carry out in order (followers, clashes,
 // bonuses on roles nobody took, no repeats); a rondel.
 export * as selection from './modules/selection.js';
+// Triggered abilities: when X happens, do Y, from anything in play; limits, order, reactions, chains, ongoing effects.
+export * as abilities from './modules/abilities.js';
 export { HELPER_MENU, MATCHING, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type ComponentRole, type MenuGroup, type MenuRow } from './menu.js';
 export { helperHooks, helperOf, noteProblems, scriptSignals, checkedKind, signalWords, type ScriptSignals } from './scripts.js';
