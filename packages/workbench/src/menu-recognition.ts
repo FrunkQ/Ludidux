@@ -62,6 +62,11 @@ export const CASES: RecognitionCase[] = [
   { rule: 'To take a card further along, leave one coin on every card you pass.', right: ['market.row'] },
   { rule: 'Keep three level-one and three level-two buildings face up, each topped up from its own pile.', right: ['market.tiers'] },
   { rule: 'Instead of buying, you may put one card from the display face up in front of you to buy on a later turn (no more than two).', right: ['market.reserve'] },
+  { rule: 'To complete a contract, return the goods shown on it to the supply and take its reward.', right: ['goals.held'] },
+  { rule: 'At the start, draw three route cards and keep at least two. Keep them hidden.', right: ['goals.secret'] },
+  { rule: 'Each time you deliver, put a cube on the order. When every box is filled, it is done.', right: ['goals.progress'] },
+  { rule: 'The first player to own five buildings takes this tile; nobody else can.', right: ['goals.shared'] },
+  { rule: 'At the end, add up the cards you finished; subtract each one still unfinished.', right: ['goals.score'] },
 ];
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');

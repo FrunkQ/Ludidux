@@ -29,5 +29,8 @@ export * as drafting from './modules/cards/draft.js';
 // bonuses. They read numbers and props, never a component's type.
 export * as ending from './modules/ending.js';
 export * as scoring from './modules/scoring.js';
+// Objectives, goals and quests: quests and contracts held with requirements and rewards, secret objectives dealt
+// and kept, progress on a goal, shared goals claimed first, by everyone or in order, goal scoring at the end.
+export * as objectives from './modules/objectives.js';
 export { HELPER_MENU, MATCHING, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type ComponentRole, type MenuGroup, type MenuRow } from './menu.js';
 export { helperHooks, helperOf, noteProblems, scriptSignals, checkedKind, signalWords, type ScriptSignals } from './scripts.js';

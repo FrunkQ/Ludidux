@@ -375,6 +375,53 @@ row.buy(seat, $('pick'), zone('tableau', seat), { counter: 'coins' })
   1 leaves each round).
 - Dice on offer: `onFill: (d) => rollFace(d)`.
 
+## Goals, objectives and quests: the `objectives` helper
+
+A goal is any component with a requirement and a reward: a quest, contract,
+order, mission, bounty, ticket, secret objective, public objective, milestone
+or achievement, printed on a card, tile, token or board space. Rulebooks rarely
+say "objective"; match the rule by what happens: a player holds it and hands in
+goods to finish it (held), it is dealt secretly and scored at the end (held,
+`secret: true`), or it lies on the table for whoever gets there first (shared).
+
+```ts
+import { objectives } from '@ludidux/kit';
+const { need, reward } = objectives;
+const Q = objectives.held({
+  zones: { active: 'quests', done: 'questsDone' },
+  needs: need.resources(R, { pay: true }),            // need_wood, need_any... on the card, paid to the supply
+  reward: reward.all(reward.points('vp'), reward.resources(R)), // prop vp, reward_<kind> from the supply
+  limit: 3,                                           // most open at once
+});
+zones: [..., ...Q.zones()]
+Q.take(seat, $('pick'))           // after row.take / a draw; does nothing past the limit
+Q.completeOne(seat, { optional: true })   // "complete one quest" as an action
+Q.completeAll(seat)               // complete everything that is met, now
+scoring.awardAll('vp', (s) => Q.endPoints(s, { metAtEnd: true, unfinished: 'lose' }))
+```
+
+- Requirements: `need.resources(R, { pay })` (pay or only hold what is
+  printed), `need.items({ zone, where: (item, goal) => ..., prop: 'need' })`
+  (have N matching cards, tiles, dice or pieces), `need.amount((seat, goal) =>
+  n, 'need')`, `need.progress()` (marks on the goal reach its `steps`; add them
+  with `Q.advance(goal)`), `need.byKind('kind', { 1: ..., 2: ... })`,
+  `need.all(...)`, `need.test((seat, goal) => ...)` for the game's own test
+  (that one is game logic), `need.none()`.
+- Rewards: `reward.points(counter, prop | n)` (transfer from 'nowhere'),
+  `reward.resources(R)`, `reward.run((seat, goal) => ...)`, `reward.all(...)`.
+- Completing pays first, moves the goal to the done zone (public unless
+  `doneSecret`), then rewards, and emits `goalDone`. The goal is bound once, so
+  `Q.complete(seat, top(zone('quests', seat)))` is safe.
+- `Q.deal(seat, deck, 3, { keep: 2 })`: "draw three, keep at least two"; the
+  drawn goals wait in an offer zone only that seat sees; the rest go to the
+  bottom of the deck.
+- Shared goals: `objectives.shared({ zone, needs, claim: 'first' | 'each' |
+  'ranked', prizes: [5, 3], counter: 'vp', totalLimit: 3 })`; `G.claimOne`,
+  `G.claimAll`, `G.claimAllSeats()`, `G.endPoints(seat)`. A claim is a mark on
+  the goal per seat position (the order it was claimed), so the goal stays
+  where it is. Majority awards scored at the end:
+  `G.atEnd(seat, { most: (seat, goal) => amount, prizes: [5, 2], ties: 'split' })`.
+
 ## Pitfalls (each one has bitten a past attempt)
 
 1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The
