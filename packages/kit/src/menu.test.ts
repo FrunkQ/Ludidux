@@ -33,6 +33,23 @@ describe('helper menu', () => {
     expect(text).toMatch(/"unknown" \(I don't know which helper fits\)/);
     expect(text).not.toMatch(/capabilit/i);
   });
+  it('gives every row recognition words and the component kinds it works on, kept short for a small model', () => {
+    const roles = ['cards', 'tiles', 'tokens', 'dice', 'pieces', 'boards', 'counters'];
+    for (const g of HELPER_MENU)
+      for (const r of g.rows) {
+        // A new row needs synonyms and the phrases rulebooks use, or a model reading a card that never names the mechanism will not find it.
+        expect(r.aka?.length ?? 0, `${r.id}: aka needs at least 4 recognition phrases`).toBeGreaterThanOrEqual(4);
+        expect(r.aka.length, `${r.id}: aka at most 14 (keep the menu readable)`).toBeLessThanOrEqual(14);
+        expect(new Set(r.aka.map((a) => a.toLowerCase())).size, `${r.id}: aka repeats a phrase`).toBe(r.aka.length);
+        for (const a of r.aka) expect(a.length, `${r.id}: "${a}" is too long for a recognition phrase`).toBeLessThanOrEqual(60);
+        expect(r.worksOn?.length ?? 0, `${r.id}: worksOn names no component kind`).toBeGreaterThan(0);
+        for (const k of r.worksOn) expect(roles, `${r.id}: worksOn ${k}`).toContain(k);
+      }
+    const text = renderMenu();
+    expect(text).toMatch(/Match a rule by what it does, not by its words/);
+    expect(text).toMatch(/^  Also called: .*draw from the bag/m);
+    expect(text).toMatch(/^  Works on: cards, tiles, dice, tokens\.$/m);
+  });
   it('drops rows of a hidden module', () => {
     expect(renderMenu({ hidden: (f) => f.endsWith('/rummy.ts') })).not.toMatch(/^- rummy:/m);
     expect(renderMenu()).toMatch(/^- rummy:/m);

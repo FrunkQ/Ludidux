@@ -22,5 +22,5 @@ export * as hands from './modules/cards/hand.js';
 export * as gaining from './modules/cards/gain.js';
 export * as bag from './modules/cards/bag.js';
 export * as drafting from './modules/cards/draft.js';
-export { HELPER_MENU, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type MenuGroup, type MenuRow } from './menu.js';
+export { HELPER_MENU, MATCHING, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type ComponentRole, type MenuGroup, type MenuRow } from './menu.js';
 export { helperHooks, helperOf, noteProblems, scriptSignals, checkedKind, signalWords, type ScriptSignals } from './scripts.js';
