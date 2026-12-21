@@ -13,8 +13,8 @@
 import {
   $, R, add, and, brk, cards, chooseComponent, chooseOption, clockwise, cond, count, counter, definePack, eachSeat, endGame,
   eq, isNull, filter, first, forEach, ge, gt, isEmpty, le, let_, list, lit, loop, move, moveAll, mul, ne, nextSeat, not, or, prompt,
-  prop, best, seats, seatCount, seq, setCounter, setVar, shuffle, sub, sum, top, v, when, zone, adjust, runEffect, range,
-  deckbuilding, market,
+  prop, seats, seatCount, seq, setCounter, setVar, shuffle, sub, sum, top, v, when, zone, adjust, runEffect, range,
+  deckbuilding, market, ending,
   type Comp, type E, type List, type Seat, type Stmt, type ComponentDef,
 } from '@ludidux/kit';
 
@@ -243,7 +243,7 @@ const flow: Stmt = seq(
         R('R8', when(gameOver, seq(
           forEach(seats(), (x) => setCounter('vp', x, points(x))),
           // Most points wins; tied seats with fewer turns win; still tied, they share the win.
-          endGame(best(best(seats(), (x) => points(x)), (x) => counter('turns', x), { lowest: true })),
+          ending.end([(x) => points(x), { key: (x) => counter('turns', x), lowest: true }]),
         ))),
       ),
     ),
