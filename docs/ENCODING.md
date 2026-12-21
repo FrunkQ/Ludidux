@@ -184,6 +184,46 @@ Pin a component before moving others round it: "the top card of the hand" is a
 different card once something else lands there. Use `let_('c', ...)` first, then
 `$<Comp>('c')` (pitfall 15).
 
+## Ending the game, winners and scoring: `ending` and `scoring`
+
+Do not hand-write end-of-game bookkeeping or scoring formulas that a helper
+covers (`import { ending, scoring } from '@ludidux/kit'`). Both read numbers
+and props only, so they work the same for cards, tiles, dice, cubes, tokens
+and pieces.
+
+- **Set off now, happens later.** `ending.trigger(then, seat)` (or
+  `ending.triggerWhen(cond, then, seat)`) marks the end as coming and tells
+  everyone. `then` is `'end of turn'`, `'end of round'` (finish the round),
+  `'others one more turn'`, `'everyone one more turn'`, `{ rounds: k }` or
+  `{ turns: k }`. Only the first trigger counts. Declare
+  `vars: [...ending.vars()]`, label the game loop, and put
+  `ending.afterTurn('game')` after every turn and `ending.afterRound('game')`
+  after every round, or let `ending.rounds({ turn, rounds?, order? })` build
+  the round loop (it also counts rounds and announces the last of a fixed
+  number).
+- **What sets it off** is a condition: `ending.reached('vp', 20)`,
+  `ending.emptied(zone('bag'))`, `ending.atMost(z, 2)`,
+  `ending.emptyCount([piles], 3)`, `ending.standing(1)`. A deck running out
+  mid-draw: `deckOrder.draw(deck, hand, n, { run: ending.trigger('end of round') })`.
+- **Winners and tie-breaks.** `ending.end([keys], { score })` scores, then
+  narrows the tied seats key by key: `[(s) => counter('vp', s), (s) =>
+  counter('coins', s), { key: (s) => counter('turns', s), lowest: true }]`.
+  Still tied after the last key: they share the win (`stillTied: 'nobody'`
+  for no winner). `ending.turnOrder(s, first)` is a key for "earlier/later in
+  turn order". `ending.winners(keys)` is the same as an expression.
+- **Scoring.** `scoring.awardAll('vp', (s) => points)` works out every seat's
+  points first, then adds them by transfer from `'nowhere'` (pass `{ award }`
+  for your own step). Points: `scoring.majority(s, amountOf, [10, 5], { ties:
+  'split' | 'all' | 'drop' | 'none', fewest })`, `scoring.table(n, [0, 1, 3,
+  6, 10])`, `scoring.triangle(n)`, `scoring.per(coins, 3, 1)`,
+  `scoring.differentSets(items, kindOf, table)` (one of each kind per set),
+  `scoring.fullSets(items, kindOf, [1, 2, 3])`, `scoring.sameKind(items,
+  kindOf, table | { every: 2, points: 5 })`, `scoring.each(items, 'vp' | 2 |
+  (c) => ..., where?)`.
+
+See `packs/hundred-four` (race to a penalty total, lowest wins) and
+`packs/seventeen-piles` (most points, then fewest turns).
+
 ## Boards and pieces that move: the `board` helpers
 
 Do not write move generation, attack tests or path finding in script blocks. The
