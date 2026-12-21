@@ -267,6 +267,44 @@ go on; guard anything that shrinks the deck so later games can still deal (see
 `docs/games/lasting-ranks.md`). The referee plays legacy packs as chained
 campaigns of three games.
 
+## Resources, costs and money: the `resources` helper
+
+Rulebooks call them resources, goods, materials, money, coins, gems, energy,
+food or cubes; a cost is a price, fee, upkeep or requirement. Do not write cost
+checks, wild substitution, trading or limits in script blocks. Declare the kinds
+once and use the calls (`import { resources } from '@ludidux/kit'`):
+
+```ts
+const R = resources.define({
+  kinds: [{ name: 'ore', supply: 19 }, 'wood', 'vp'],   // a counter per seat; ore-supply holds 19
+  wild: 'gold',                                       // stands in for one unit of any kind
+  cap: { each: 10, total: 7 },                        // storage limits
+});
+counters: [...R.counters()],
+```
+
+| Call | For |
+| --- | --- |
+| `R.has(me, { wood: 2, any: 1 })` | Can the seat pay? Offer only what it can afford ("must have the resources to play"). |
+| `R.pay(me, cost, { to, wilds })` | Pay: named kinds first, wilds covering what is missing, then `any` in kinds the payer picks. `to`: `'supply'` (default), `'nowhere'`, or a seat (rent, tolls). `wilds: 'choose'` lets the payer spend wilds anyway. Amounts are worked out once at the start. |
+| `R.gain(me, bundle, { from, short })` | Gain from the supply (or `'nowhere'`, or a seat). Per-kind limits keep the excess in the supply; `short: 'partial'` (default) takes what is left, `'skip'` none. |
+| `R.shareOut(kind, seats, s => n, { whenShort })` | Everyone gains at once (production, income) from a supply that may be short: `'inOrder'`, `'none'`, `'noneUnlessOne'`. |
+| `R.trade(me, { rate, give, get, times })` | Trade with the bank at a rate (a function of kind and seat for ports or buildings) until the seat says `done`. |
+| `R.exchange(me, cost, bundle)` | Convert, craft, cook, upgrade, buy: pay then gain, only if affordable. |
+| `R.discardDownTo(me, limit?)` | A storage or hand limit, checked where the rules say; the seat chooses what goes. |
+| `R.costOf(c)`, `R.affordable(me, list, R.costOf)` | Costs printed on cards, tiles or action spaces as props `cost_<kind>` (and `cost_any`). |
+| `R.choice(me, 'k')` + `R.forChosen('k', k => ...)` | "Gain one resource of your choice." |
+
+A kind does not have to be a number. Cards of one colour in a hand, dice showing
+a six, gem tokens: give the kind a `zone` (per seat), `where` (props it must
+have) and a `supplyZone` (where paid ones go and gained ones come from), and
+every call above works the same. Wild cards that count as any colour are the
+`wild` kind with `where: { colour: 0 }`. The seat picks which components it pays
+with; when every one it holds must go, nothing is asked.
+
+Every counter amount moves through `transfer` (pitfall 16), so the referee can
+see where each point came from and went.
+
 ## Pitfalls (each one has bitten a past attempt)
 
 1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The
