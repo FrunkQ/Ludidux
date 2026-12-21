@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { Scenario } from '@ludidux/referee';
 import type { ComponentDef, CounterDef, GamePack, Stmt, ZoneDef } from '@ludidux/core';
-import { $, count, definePack, endGame, eq, filter, ge, lit, prop, rollFace, seats, seq, top, transfer, zone, market, type Comp, type E, type Seat } from '../index.js';
+import { $, count, definePack, endGame, eq, filter, ge, lit, prop, rollFace, seats, seq, top, transfer, zone, market, resources, type Comp, type E, type Seat } from '../index.js';
 
 const S = (s: string) => lit(s) as unknown as E<Seat>;
 const Z = (name: string, extra: Partial<ZoneDef> = {}): ZoneDef => ({ name, shape: 'stack', visibility: 'hidden', ...extra });
@@ -111,6 +111,22 @@ describe('market row: a face-up row that refills', () => {
     const row = market.row({ from: zone('deck'), size: 1 });
     const { g } = play({ zones: [Z('deck'), Z('discard'), ...row.zones()], components: deckOf(9), flow: seq(row.refill(), row.wipeWhile(lit(true) as E<boolean>, zone('discard'), { max: 2 })) });
     expect(g.slots('discard')).toHaveLength(2);
+  });
+});
+
+describe('paying a market price in several resources', () => {
+  it('the resources helper pays the printed costs, the slot cost is paid in wood', () => {
+    const R = resources.define({ kinds: [{ name: 'wood', initial: 5 }, { name: 'ore', initial: 5 }] });
+    const row = market.row({ from: zone('deck'), size: 3, costs: [0, 1, 2], costProp: null });
+    const { g } = play({
+      zones: [Z('deck'), ...row.zones(), hand],
+      counters: R.counters(),
+      components: deckOf(4, 'deck', (i) => ({ cost_ore: i })),
+      flow: seq(row.refill(), row.buy(S('s1'), row.slot(3), zone('hand', S('s1')), { pay: (extra, c) => R.pay(S('s1'), { ...R.costOf(c), wood: extra }) })),
+    });
+    // Slot 3 holds c2 (cost_ore 2) at a slot cost of 2.
+    expect(g.slots('hand@s1')).toEqual(['c2']);
+    expect([g.counter('ore', 's1'), g.counter('wood', 's1')]).toEqual([3, 3]);
   });
 });
 

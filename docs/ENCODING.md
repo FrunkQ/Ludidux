@@ -364,7 +364,8 @@ row.buy(seat, $('pick'), zone('tableau', seat), { counter: 'coins' })
   everything toward slot 1 (the cheap end) and adds at the far end.
 - Price = printed `cost` prop + `costs[slot - 1]`. `fee: { counter }` instead
   leaves a coin on each item passed over, collected by whoever takes it.
-  Several resources: `buy(..., { pay: (price) => ... })`.
+  Several resources: `costProp: null` and
+  `buy(..., { pay: (extra, c) => R.pay(seat, { ...R.costOf(c), any: extra }) })`.
 - `market.tiers([{ from, size }, ...])`: one line per level, each from its own
   deck; lines count from 1.
 - `row.reserve(seat, c, { limit, then })` and `market.reserveTop(seat, deck)`

@@ -17,7 +17,7 @@
 // cards, tiles, dice (onFill rolls them), tokens, worker spaces, quests.
 //
 // Payments go through the Kit transfer step; for prices in several resources
-// pass pay: (price) => your own payment (the resources helper).
+// pass pay: (price, item) => your own payment (the resources helper).
 
 import type { Stmt, Visibility, ZoneDef } from '@ludidux/core';
 import {
@@ -98,10 +98,11 @@ export interface Display {
   choose(seat: E<Seat>, bind: string, opts?: { where?: (item: E<Comp>) => E<boolean>; label?: string; line?: number }): Stmt;
   /**
    * Pay for an item and take it. counter: pay its price from that counter to
-   * the supply (one money). pay: your own payment for the price (several
-   * resources). With fee, coins go onto the items passed over instead.
+   * the supply (one money). pay: your own payment, given the price and the
+   * item (several resources: with costProp: null the price is the slot cost
+   * only, so pay: (extra, c) => R.pay(seat, { ...R.costOf(c), any: extra })). With fee, coins go onto the items passed over instead.
    */
-  buy(seat: E<Seat>, item: E<Comp> | E<Maybe<Comp>>, to: E<Zone>, opts?: { counter?: string; pay?: (price: E<Num>) => Stmt; at?: 'top' | 'bottom'; refill?: boolean }): Stmt;
+  buy(seat: E<Seat>, item: E<Comp> | E<Maybe<Comp>>, to: E<Zone>, opts?: { counter?: string; pay?: (price: E<Num>, item: E<Comp>) => Stmt; at?: 'top' | 'bottom'; refill?: boolean }): Stmt;
   /** Hold an item for later in the seat's reserve, then refill. Skipped when the reserve is full (limit). then: a reward for reserving. */
   reserve(seat: E<Seat>, item: E<Comp> | E<Maybe<Comp>>, opts?: { zone?: string; limit?: number; then?: Stmt; refill?: boolean }): Stmt;
   /** Clear the display (or one line) to a zone and deal it again. */
@@ -202,7 +203,7 @@ export function display(lines: DisplayLine[], opts: DisplayOpts = {}): Display {
         forEach(passedOver(it), (p) => seq(transfer(feePer, counter, seat, 'nowhere', 'error'), mark(p, feeMark, feePer))),
         when(gt(marksOf(it, feeMark), 0), transfer(marksOf(it, feeMark), counter, 'nowhere', seat)),
       );
-    } else if (o.pay) pay = o.pay(price(it));
+    } else if (o.pay) pay = o.pay(price(it), it);
     else if (o.counter) pay = transfer(price(it), o.counter, seat, 'supply', 'error');
     else throw new Error('market buy: give counter (one money) or pay (your own payment), or set fee on the display');
     return seq(
