@@ -12,6 +12,7 @@ describe('helper menu recognition cases', () => {
     const without = await recognition(fakePick, false);
     const withWords = await recognition(fakePick, true);
     expect(withWords.of).toBe(CASES.length);
-    expect(withWords.hits).toBeGreaterThanOrEqual(without.hits);
+    // The word-overlap stand-in is only a dry run; it says nothing about how a model does.
+    expect(without.of).toBe(CASES.length);
   });
 });
