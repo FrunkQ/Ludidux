@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Runtime, applyAnswer, canSee, legalAnswers, newGame, type ComponentDef, type GameState, type Stmt, type ZoneDef } from '@ludidux/core';
 import {
   $, cards, count, definePack, endGame, eq, gt, lit, prop, rollFace, seats, seq, shuffle, sum, top, zone, typeOf,
-  deckOrder, deckSetup, shuffling, hands, gaining, bag, type Comp, type Seat,
+  deckOrder, deckSetup, shuffling, hands, gaining, bag, drafting, seatCount, type Comp, type Seat,
 } from '../../index.js';
 
 const Z = (name: string, extra: Partial<ZoneDef> = {}): ZoneDef => ({ name, shape: 'stack', visibility: 'hidden', ...extra });
@@ -342,5 +342,104 @@ describe('bags', () => {
     const g = game({ zones: [bag.bagZone(), Z('tray', { visibility: 'public', shape: 'set' })], components: [{ slot: 'd', count: 5, zone: 'bag', ...die }], flow: seq(bag.draw(zone('bag'), zone('tray'), 3), rollFace(cards(zone('tray')))) });
     expect(g.topFirst('tray')).toHaveLength(3);
     expect(count).toBeTypeOf('function');
+  });
+});
+
+describe('drafting: take some, pass the rest on', () => {
+  const kept = (name: string) => Z(name, { visibility: 'owner', perSeat: true, shape: 'set' });
+  /** Who is being asked right now, and how many options each has. */
+  const asked = (g: ReturnType<typeof game>) => g.s.prompts.map((p) => `${p.seat}:${p.options.length}`).sort();
+
+  it('a card that makes its player draw one per player, keep one and pass the rest round', () => {
+    const g = game({
+      seats: 4,
+      zones: [Z('deck'), drafting.offerZone(), kept('quests')],
+      components: deckOf(10),
+      // Seat 3 played the card: only seat 3 draws; the set goes left from there.
+      flow: drafting.passAround({ starter: lit('s3') as never, draw: { from: deck, n: seatCount() }, kept: 'quests' }),
+    });
+    expect(g.topFirst('deck')).toHaveLength(6);
+    expect(asked(g)).toEqual(['s3:4']);
+    const firstSet = g.topFirst('offer@s3').map(g.idOf);
+    expect(canSee(g.s, 's3', firstSet[0])).toBe(true);
+    expect(canSee(g.s, 's1', firstSet[0])).toBe(false);
+    g.answer('s3', () => true);
+    expect(asked(g)).toEqual(['s4:3']);
+    g.answer('s4', () => true);
+    expect(asked(g)).toEqual(['s1:2']);
+    g.answer('s1', () => true);
+    // The last seat gets the one left, with no real choice.
+    expect(asked(g)).toEqual(['s2:1']);
+    g.answer('s2', () => true);
+    expect(['s1', 's2', 's3', 's4'].map((x) => g.topFirst(`quests@${x}`).length)).toEqual([1, 1, 1, 1]);
+    expect(['s1', 's2', 's3', 's4'].map((x) => g.topFirst(`offer@${x}`).length)).toEqual([0, 0, 0, 0]);
+    expect(g.topFirst('deck')).toHaveLength(6);
+  });
+
+  it('passes right, takes two each, and discards what nobody took', () => {
+    const g = game({
+      seats: 3,
+      zones: [Z('deck'), Z('out', { visibility: 'public' }), drafting.offerZone(), kept('kept')],
+      components: deckOf(10),
+      flow: drafting.passAround({ starter: lit('s1') as never, draw: { from: deck, n: 7 }, kept: 'kept', take: 2, dir: -1, leftovers: { to: out } }),
+    });
+    for (const seat of ['s1', 's1', 's3', 's3', 's2', 's2']) g.answer(seat, () => true);
+    expect(['s1', 's2', 's3'].map((x) => g.topFirst(`kept@${x}`).length)).toEqual([2, 2, 2]);
+    expect(g.topFirst('out')).toHaveLength(1);
+  });
+
+  it('hand drafting: deal four, everyone picks one and passes, the last card is discarded', () => {
+    const g = game({
+      seats: 3,
+      zones: [Z('deck'), Z('hand', { visibility: 'owner', perSeat: true, shape: 'set' }), hands.passZone(), Z('out', { visibility: 'public' }), kept('kept')],
+      components: deckOf(12),
+      flow: drafting.draftHands({ deal: { from: deck, n: 4 }, kept: 'kept', dir: hands.alternating(lit(1) as never), stopAt: 1, leftovers: { to: out } }),
+    });
+    for (let round = 4; round >= 2; round--) {
+      // Everyone is asked at once, each from a hand of the same size.
+      expect(asked(g)).toEqual([`s1:${round}`, `s2:${round}`, `s3:${round}`]);
+      for (const seat of ['s1', 's2', 's3']) g.answer(seat, () => true);
+    }
+    expect(['s1', 's2', 's3'].map((x) => g.topFirst(`kept@${x}`).length)).toEqual([3, 3, 3]);
+    expect(g.topFirst('out')).toHaveLength(3);
+    expect(g.s.result).toBeTruthy();
+  });
+
+  it('hand drafting to the last card, picking two at a time', () => {
+    const g = game({
+      seats: 2,
+      zones: [Z('deck'), Z('hand', { visibility: 'owner', perSeat: true, shape: 'set' }), hands.passZone(), kept('kept')],
+      components: deckOf(10),
+      flow: drafting.draftHands({ deal: { from: deck, n: 5 }, kept: 'kept', pick: 2 }),
+    });
+    while (g.s.prompts.length) g.answer(g.s.prompts[0].seat, () => true);
+    expect(['s1', 's2'].map((x) => g.topFirst(`kept@${x}`).length).reduce((a, b) => a + b)).toBe(10);
+  });
+
+  it('cross-use: a rolled pool of dice, each player taking one in turn until it is gone', () => {
+    const die = { type: 'die', shape: 'die' as const, faces: [1, 2, 3, 4, 5, 6].map((pips) => ({ props: { pips } })) };
+    const g = game({
+      seats: 3,
+      zones: [Z('pool', { visibility: 'public', shape: 'set' }), kept('dice')],
+      components: [{ slot: 'd', count: 5, zone: 'pool', ...die }],
+      flow: seq(rollFace(cards(zone('pool'))), drafting.takeInTurn({ from: zone('pool'), kept: 'dice', starter: lit('s2') as never, laps: 'untilEmpty' })),
+    });
+    const facesBefore = Object.fromEntries(Object.values(g.s.components).map((c) => [c.id, c.props.pips]));
+    for (const seat of ['s2', 's3', 's1', 's2', 's3']) g.answer(seat, () => true);
+    expect(['s1', 's2', 's3'].map((x) => g.topFirst(`dice@${x}`).length)).toEqual([1, 2, 2]);
+    // Taking a die does not reroll it.
+    for (const c of Object.values(g.s.components)) expect(c.props.pips).toBe(facesBefore[c.id]);
+  });
+
+  it('cross-use: square tiles passed round face up, the starter keeping what is left', () => {
+    const g = game({
+      seats: 3,
+      zones: [Z('stack'), drafting.offerZone('offer', { open: true }), kept('row')],
+      components: deckOf(6, 'stack', square),
+      flow: drafting.passAround({ starter: lit('s1') as never, draw: { from: zone('stack'), n: 5 }, kept: 'row', leftovers: 'keep' }),
+    });
+    expect(canSee(g.s, 's2', g.idOf(g.topFirst('offer@s1')[0]))).toBe(true);
+    for (const seat of ['s1', 's2', 's3']) g.answer(seat, () => true);
+    expect(['s1', 's2', 's3'].map((x) => g.topFirst(`row@${x}`).length)).toEqual([3, 1, 1]);
   });
 });

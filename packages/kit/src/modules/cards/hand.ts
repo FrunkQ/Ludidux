@@ -93,20 +93,8 @@ export function passHands(handName = 'hand', opts: { dir?: 1 | -1 | E<Num>; via?
 /** Pass a direction that changes by round: left, right, left... (round counted from 1). Use as passHands' dir. */
 export const alternating = (round: E<Num>): E<Num> => cond(eq(mod(round, 2), 1), 1, -1) as E<Num>;
 
-/**
- * One drafting pick: every seat at once keeps one component from its hand in
- * `kept`, then the hands pass on. Repeat while hands hold cards.
- */
-export function draftPick(opts: { hand?: string; kept: string; dir?: 1 | -1 | E<Num>; via?: string; label?: string; bind?: string }): Stmt {
-  const hand = opts.hand ?? 'hand', bind = opts.bind ?? 'pick';
-  return seq(
-    allSeats((s) => seq(
-      prompt(s, chooseComponent(cards(zone(hand, s))), bind, { label: opts.label ?? 'draft', ifNone: 'skip' }),
-      when(not(isNull($<Maybe<Comp>>(bind))), move($<Comp>(bind), zone(opts.kept, s))),
-    )),
-    passHands(hand, { dir: opts.dir, via: opts.via }),
-  );
-}
+/** One drafting pick: every seat keeps one (or `pick`) and the hands pass on. Lives with the other drafting helpers. */
+export { draftPick } from './draft.js';
 
 /** True when a seat's zone holds nothing. */
 export const emptyHand = (seat: E<Seat>, handName = 'hand') => isEmpty(cards(zone(handName, seat)));
