@@ -22,5 +22,10 @@ export * as hands from './modules/cards/hand.js';
 export * as gaining from './modules/cards/gain.js';
 export * as bag from './modules/cards/bag.js';
 export * as drafting from './modules/cards/draft.js';
+// End of the game and scoring: game end triggers, final rounds, fixed round
+// counts, cascading tie-breaks; majorities, scoring tables, sets, per-item
+// bonuses. They read numbers and props, never a component's type.
+export * as ending from './modules/ending.js';
+export * as scoring from './modules/scoring.js';
 export { HELPER_MENU, MATCHING, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type ComponentRole, type MenuGroup, type MenuRow } from './menu.js';
 export { helperHooks, helperOf, noteProblems, scriptSignals, checkedKind, signalWords, type ScriptSignals } from './scripts.js';
