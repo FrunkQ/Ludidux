@@ -422,6 +422,48 @@ scoring.awardAll('vp', (s) => Q.endPoints(s, { metAtEnd: true, unfinished: 'lose
   where it is. Majority awards scored at the end:
   `G.atEnd(seat, { most: (seat, goal) => amount, prizes: [5, 2], ties: 'split' })`.
 
+## Worker placement: the `workers` helper
+
+Players put workers on action spaces to take the space's action. Rulebooks say
+agents, meeples, family members, followers, worker dice, ambassadors; action
+spaces, buildings, locations, stations; "occupied", "blocked until the end of
+the round", "any number may go here", "send the worker there back". Any
+component can be a worker (pieces, dice, discs, cards played to a location)
+and any component can be a space (board spaces as components, cards in a row,
+bought buildings, tiles).
+
+```ts
+import { workers } from '@ludidux/kit';
+const W = workers.define({
+  spaceTypes: ['space', 'building'],     // types that act as spaces; each gets an occupants zone
+  spaces: zone('spaces'),                // where the spaces lie (a market row works)
+  capacity: 1,                           // default; a space's own capacity prop wins, 0 = any number
+  fits: (w, sp) => ge(faceOf(w), prop(sp, 'need')),   // dice: the face must reach the space
+  chooseWorker: true,                    // the seat picks which die or special worker
+  pay: (seat, sp) => transfer(prop(sp, 'fee'), 'coins', seat, 'supply'),
+  onPlace: (seat, sp, w, n) => ...,      // the action; default runEffect(sp)
+  bump: { to: 'home' },                  // optional: a full space takes the newcomer
+});
+zones: [W.spaceZone(), ...W.zones()], vars: [...W.vars()]
+W.hire(seat, zone('box'), { n: 2, where })    // fill the pools at setup, or gain a worker
+W.rounds({ canPass: true })                    // take turns until nobody can place or all passed
+W.resolve((seat, sp, w) => ..., { order: (sp) => prop(sp, 'order') })  // later resolution
+W.recall()                                     // everyone takes their workers back
+```
+
+- Space rules are props: `capacity`, `perPlayer` (most of one seat's workers
+  there), `onePlayer: 1` (once a seat is there nobody else joins). `allowed`
+  adds the game's own test (closed this round, a requirement).
+- A placed worker carries a mark `by` (the seat's number), so recall knows
+  whose it is even for dice from a shared pool; `recall({ to: zone('pool') })`
+  sends dice back to be rolled again. Workers with prop `temporary` go to
+  `temporaryTo`. `W.block(space, piece)` puts a neutral blocker; it stays at
+  recall unless `neutralTo` is given.
+- Occupants are listed oldest first; bumping sends the oldest other worker
+  away, never the placer's own.
+- `several: true` asks how many to place at once (room and limits permitting);
+  `onPlace` then runs once with that number.
+
 ## Pitfalls (each one has bitten a past attempt)
 
 1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The

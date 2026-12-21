@@ -32,5 +32,8 @@ export * as scoring from './modules/scoring.js';
 // Objectives, goals and quests: quests and contracts held with requirements and rewards, secret objectives dealt
 // and kept, progress on a goal, shared goals claimed first, by everyone or in order, goal scoring at the end.
 export * as objectives from './modules/objectives.js';
+// Worker placement: any pieces, dice, cards or tokens placed on any components acting as action spaces; blocking,
+// capacity, bumping, later resolution, recall.
+export * as workers from './modules/workers.js';
 export { HELPER_MENU, MATCHING, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type ComponentRole, type MenuGroup, type MenuRow } from './menu.js';
 export { helperHooks, helperOf, noteProblems, scriptSignals, checkedKind, signalWords, type ScriptSignals } from './scripts.js';
