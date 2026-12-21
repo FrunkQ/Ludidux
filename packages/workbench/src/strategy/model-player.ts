@@ -1,0 +1,158 @@
+// Model players for any pack: the model sees only what its seat can see (the pack's
+// seat view written out in words) and picks one of the listed legal options. Claude
+// players also say why in plain words and add a short tip for a learner, kept as the
+// move's reason so the workbench's "Why?" shows it. Jev (a decision model) gives
+// option probabilities, not words, so its reason is the ranking.
+//
+// Importing this file registers the kinds: jev, claude-haiku, claude-sonnet.
+// Settings come from the environment so table-match and the workbench server share them:
+//   LUDIDUX_RULES   rules text file shown to the model (default none)
+//   LUDIDUX_NAMES   JSON file slot -> plain name (private, for local packs; default none)
+//   LUDIDUX_NOTES   strategy notes file (default none)
+//   LUDIDUX_PLAYER_LEDGER  ledger path (default runs/stream-ledger.jsonl), LUDIDUX_PLAYER_CAP  USD per month for Claude players (default 10)
+// Keys: OPENROUTER_API_KEY (Jev), ANTHROPIC_API_KEY (Claude). Never printed.
+
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Json } from '@ludidux/graph';
+import { legalAnswers, view, type GameState, type Runtime, type SeatId } from '@ludidux/core';
+import { registerPlayer, type Player, type Considered } from '@ludidux/referee';
+import { AnthropicModel, costOf } from '../pipeline/model.js';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
+const read = (env: string) => (process.env[env] && existsSync(process.env[env]!) ? readFileSync(process.env[env]!, 'utf8') : '');
+const names: Record<string, string> = (() => {
+  try {
+    return JSON.parse(read('LUDIDUX_NAMES') || '{}');
+  } catch {
+    return {};
+  }
+})();
+const ledgerPath = resolve(root, process.env.LUDIDUX_PLAYER_LEDGER ?? 'runs/stream-ledger.jsonl');
+const record = (e: object) => {
+  mkdirSync(dirname(ledgerPath), { recursive: true });
+  appendFileSync(ledgerPath, JSON.stringify({ at: new Date().toISOString(), ...e }) + '\n');
+};
+const monthSpent = (job: string) => {
+  if (!existsSync(ledgerPath)) return 0;
+  const m = new Date().toISOString().slice(0, 7);
+  return readFileSync(ledgerPath, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((e) => String(e.at).startsWith(m) && String(e.job).startsWith(job)).reduce((a, e) => a + e.usd, 0);
+};
+
+const props = (p: Record<string, Json> | undefined) => {
+  const e = Object.entries(p ?? {}).filter(([, v]) => v !== 0 && v !== '' && v !== null && v !== false);
+  return e.length ? ` {${e.map(([k, v]) => `${k} ${JSON.stringify(v)}`).join(', ')}}` : '';
+};
+/** Identical entries counted once ("3 x t1 {coins 1}"), in first-seen order. */
+const grouped = (xs: string[]) => {
+  const n = new Map<string, number>();
+  for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
+  return [...n].map(([x, k]) => (k > 1 ? `${k} x ${x}` : x));
+};
+const label = (slot: string) => (names[slot] ? `${names[slot]} [${slot}]` : slot);
+
+/** The seat's view in words: scores and counters, every zone it can see, sizes of the rest. */
+export function describeView(rt: Runtime, s: GameState, seat: SeatId): string {
+  const v = view(rt, s, seat);
+  const out: string[] = [`You are seat ${seat} of ${v.seats.join(', ')}.`];
+  const counters = Object.entries(v.counters).filter(([, n]) => n !== 0);
+  if (counters.length) out.push(`Counters: ${counters.map(([k, n]) => `${k} ${n}`).join(', ')}.`);
+  const vars = Object.entries(v.vars).filter(([, x]) => x !== null && x !== '' && !(Array.isArray(x) && !x.length));
+  if (vars.length) out.push(`Game values: ${vars.map(([k, x]) => `${k} ${JSON.stringify(x)}`).join(', ').slice(0, 1500)}.`);
+  for (const [id, z] of Object.entries(v.zones)) {
+    if (!z.count) continue;
+    if (!z.items) {
+      out.push(`${id}: ${z.count} hidden.`);
+      continue;
+    }
+    const shown = grouped(z.items.map((it) => ('hidden' in it ? 'hidden' : `${label(it.slot)}${props(it.props as Record<string, Json>)}`)));
+    out.push(`${id} (${z.count}): ${shown.slice(0, 30).join('; ')}${shown.length > 30 ? '; ...' : ''}`);
+  }
+  return out.join('\n');
+}
+
+/** An option in words, with the props of every component it names. */
+function describeOption(s: GameState, c: Json): string {
+  if (Array.isArray(c)) return c.length ? c.map((x) => describeOption(s, x)).join(' + ') : 'nothing / pass';
+  if (typeof c === 'string' && s.components[c]) return `${label(s.components[c].slot)}${props(s.components[c].props as Record<string, Json>)}`;
+  if (c === null) return 'pass';
+  return typeof c === 'object' ? JSON.stringify(c) : String(c);
+}
+
+function context(rt: Runtime, s: GameState, seat: SeatId) {
+  const legal = legalAnswers(s, seat);
+  const p = s.prompts.find((x) => x.seat === seat)!;
+  const options = legal.map((a, i) => ({ id: `o${i + 1}`, a, words: describeOption(s, a.choice) }));
+  return { legal, prompt: p.label ?? p.kind ?? 'choice', options, state: describeView(rt, s, seat) };
+}
+
+function jevPlayer(seed: string, model = 'typesafe/jev-1.14'): Player {
+  let n = 0;
+  return {
+    name: 'jev',
+    async decide(rt, s, seat) {
+      const c = context(rt, s, seat);
+      if (c.legal.length === 1) return { answer: c.legal[0], why: { summary: 'Only one legal move.' } };
+      const key = process.env.OPENROUTER_API_KEY;
+      if (!key) throw new Error('OPENROUTER_API_KEY is not set');
+      // Options in a turned order each call: Jev leans toward the first option.
+      const turn = n++ % c.options.length;
+      const order = [...c.options.slice(turn), ...c.options.slice(0, turn)];
+      const state = [read('LUDIDUX_RULES'), c.state, read('LUDIDUX_NOTES')].filter(Boolean).join('\n\n');
+      const body = { model, state, questions: { q0: { type: 'choice', instructions: `Decision "${c.prompt}" for seat ${seat}. Which option gives this seat the best chance to win (the highest final score)?`, criteria: Object.fromEntries(order.map((o) => [o.id, o.words])) } }, provider: { data_collection: 'deny' } };
+      let j: { model?: string; answers?: { q0?: { choice?: string; probabilities?: Record<string, number>; confidence?: number } }; usage?: { cost?: number; input_tokens?: number } } = {};
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const res = await fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        if (res.status === 402) throw new Error('OpenRouter: out of credit (402)');
+        if (res.status === 429 || res.status >= 500) {
+          await new Promise((ok) => setTimeout(ok, 2000));
+          continue;
+        }
+        if (!res.ok) throw new Error(`Jev HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+        j = await res.json();
+        break;
+      }
+      record({ run: seed, job: 'stream.play.jev', model: j.model ?? model, tokens: { in: j.usage?.input_tokens ?? 0, out: 0, cacheRead: 0, cacheWrite: 0 }, usd: j.usage?.cost ?? 0 });
+      const probs = j.answers?.q0?.probabilities ?? {};
+      const pick = c.options.find((o) => o.id === j.answers?.q0?.choice) ?? c.options[0];
+      const considered: Considered[] = c.options.map((o) => ({ choice: o.a.choice, score: Number((probs[o.id] ?? 0).toFixed(3)) })).sort((a, b) => b.score - a.score);
+      return { answer: pick.a, why: { summary: `Jev rated ${pick.words} best (${Math.round((probs[pick.id] ?? 0) * 100)}%).`, considered } };
+    },
+  };
+}
+
+function claudePlayer(seed: string, model: string, name: string): Player {
+  return {
+    name,
+    async decide(rt, s, seat) {
+      const c = context(rt, s, seat);
+      if (c.legal.length === 1) return { answer: c.legal[0], why: { summary: 'Only one legal move.' } };
+      const cap = Number(process.env.LUDIDUX_PLAYER_CAP ?? 10);
+      if (monthSpent('stream.play.claude') >= cap) throw new Error(`Claude player allowance reached ($${cap} this month)`);
+      const system = [
+        'You are playing a board game as one seat, and teaching a learner who watches. You see only what your seat can see.',
+        read('LUDIDUX_RULES') ? `The rules:\n${read('LUDIDUX_RULES')}` : '',
+        read('LUDIDUX_NOTES') ? `Strategy notes:\n${read('LUDIDUX_NOTES')}` : '',
+        'Answer with JSON only: {"choice": "<option id>", "why": "<one or two plain sentences: the plan behind this move>", "tip": "<one short lesson a learner can reuse>"}',
+      ].filter(Boolean).join('\n\n');
+      const prompt = `${c.state}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => `${o.id}: ${o.words}`).join('\n')}`;
+      const reply = await new AnthropicModel(model).call({ job: 'stream.play.claude', system, prompt, maxTokens: 3000, effort: 'low' });
+      const usd = costOf(reply.model, reply.tokens);
+      record({ run: seed, job: 'stream.play.claude', model: reply.model, tokens: reply.tokens, usd });
+      let out: { choice?: string; why?: string; tip?: string } = {};
+      try {
+        out = JSON.parse(reply.text.slice(reply.text.indexOf('{'), reply.text.lastIndexOf('}') + 1));
+      } catch {
+        /* falls back below */
+      }
+      const pick = c.options.find((o) => o.id === out.choice);
+      if (!pick) return { answer: c.legal[0], why: { summary: 'The model gave no usable choice; took the first option.', notes: reply.text.slice(0, 500) } };
+      return { answer: pick.a, why: { summary: out.why ?? `Chose ${pick.words}.`, notes: out.tip ? `Tip: ${out.tip}` : undefined } };
+    },
+  };
+}
+
+registerPlayer({ id: 'jev', label: 'Jev (quick, cheap)', about: 'A fast decision model picks one of the listed options from what its seat can see. Gives a ranking, not words.', sync: false, paid: true, make: (seed) => jevPlayer(seed) });
+registerPlayer({ id: 'claude-haiku', label: 'Claude Haiku (explains)', about: 'Picks from what its seat can see and says why in plain words, with a tip for a learner.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-haiku-5-5', 'claude-haiku') });
+registerPlayer({ id: 'claude-sonnet', label: 'Claude Sonnet (explains well)', about: 'As Haiku, with deeper play and clearer teaching. Costs more per move.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-sonnet-5-5', 'claude-sonnet') });
