@@ -145,7 +145,17 @@ export interface CounterDef {
   initial?: number;
   min?: number;
   max?: number;
+  /**
+   * quantity (the default): points, resources, money, tokens. Changed only by transfer, which names where it
+   * comes from and where it goes. bookkeeping: round numbers, markers, flags, which adjust and setCounter may change.
+   */
+  kind?: 'quantity' | 'bookkeeping';
+  /** For a per-seat quantity: the global counter that holds its supply ('supply' in transfer). None: an unlimited supply. */
+  supply?: string;
 }
+
+/** One end of a transfer: a seat's counter, the counter's supply, or nowhere (the rule creates or destroys the amount). */
+export type TransferEnd = { seat: Expr } | { place: 'supply' | 'nowhere' };
 
 export interface VarDef {
   name: string;
@@ -351,6 +361,8 @@ export type Stmt =
   | (BlockBase & { k: 'reveal'; comps: Expr })
   | (BlockBase & { k: 'peek'; comps: Expr; seats: Expr })
   | (BlockBase & { k: 'adjust'; counter: string; seat?: Expr; by: Expr })
+  /** Move an amount of a quantity from one end to another in one step. short: when the source has too little, move nothing (skip, the default), what there is (partial), or stop the game (error). */
+  | (BlockBase & { k: 'transfer'; counter: string; amount: Expr; from: TransferEnd; to: TransferEnd; short?: 'skip' | 'partial' | 'error' })
   | (BlockBase & { k: 'setCounter'; counter: string; seat?: Expr; value: Expr })
   | (BlockBase & { k: 'setVar'; name: string; seat?: Expr; value: Expr })
   | (BlockBase & { k: 'setStatus'; seat: Expr; status: SeatStatus })

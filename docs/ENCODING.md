@@ -320,6 +320,14 @@ campaigns of three games.
    card (or none). Bind it once with `let_` and use `$<Comp>(name)` in the blocks
    after (`gaining.upgrade` does this for you).
 
+16. Every quantity (points, victory points, resources, money, cubes, tokens) comes from
+   somewhere and goes somewhere. Change it with `transfer(amount, counter, from, to)`,
+   each end a seat, `'supply'` or `'nowhere'`: paying is seat to supply, gaining is supply
+   to seat, giving and stealing are seat to seat, scoring is nowhere to seat. A pool of
+   fixed size is a global counter named as the counter's `supply`. Only counters
+   declared `kind: 'bookkeeping'` (round number, marker positions, flags) use
+   `setCounter` or `adjust`; the lint warns on the others.
+
 ## Checking your work
 
 ```

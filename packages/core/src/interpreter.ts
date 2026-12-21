@@ -476,6 +476,25 @@ function applyEffect(ctx: Ctx, n: Stmt, chain: Chain, c: ops.Cause, stack: Frame
       const k = key(n.counter, n.seat ? (ev(n.seat) as SeatId) : null);
       return ops.setCounter(rt, s, k, ev(n.value) as number, c);
     }
+    case 'transfer': {
+      const def = rt.counterDefs.get(n.counter);
+      if (!def) throw new EngineError(`transfer: no counter "${n.counter}" in this pack`, n.id);
+      let amount = ev(n.amount) as number;
+      if (!Number.isSafeInteger(amount) || amount < 0) throw new EngineError(`transfer of ${n.counter}: ${amount} is not a whole number of 0 or more`, n.id);
+      // Each end as a counter key, or null for an end without one (an unlimited supply, nowhere).
+      const end = (e: Extract<Stmt, { k: 'transfer' }>['from']): string | null => ('seat' in e ? key(n.counter, ev(e.seat) as SeatId) : e.place === 'supply' && def.supply ? key(def.supply, null) : null);
+      const from = end(n.from), to = end(n.to);
+      const have = from === null ? Infinity : (s.counters[from] ?? 0);
+      if (have < amount) {
+        if (n.short === 'error') throw new EngineError(`transfer of ${amount} ${n.counter}: the source has only ${have}`, n.id);
+        if (n.short !== 'partial') return;
+        amount = have;
+      }
+      if (!amount) return;
+      if (from !== null) ops.setCounter(rt, s, from, (s.counters[from] ?? 0) - amount, c);
+      if (to !== null) ops.setCounter(rt, s, to, (s.counters[to] ?? 0) + amount, c);
+      return;
+    }
     case 'setVar': {
       const seat = n.seat ? (ev(n.seat) as SeatId) : null;
       const def = rt.varDefs.get(n.name);

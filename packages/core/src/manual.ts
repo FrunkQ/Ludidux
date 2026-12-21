@@ -222,6 +222,11 @@ function stmtWords(s: Stmt, notes: GamePack['scriptNotes']): string | null {
       const whose = s.seat ? "a player's " : '';
       return by === null ? `Changes ${whose}${nice(s.counter)}` : by < 0 ? `Takes ${-by} from ${whose}${nice(s.counter)}` : `Adds ${by} to ${whose}${nice(s.counter)}`;
     }
+    case 'transfer': {
+      const by = num(s.amount);
+      const place = (e: { seat?: unknown; place?: string }) => (e.place === 'supply' ? 'the supply' : e.place === 'nowhere' ? 'nowhere' : "a player's");
+      return `Moves ${by ?? 'some'} ${nice(s.counter)} from ${place(s.from)} to ${place(s.to)}`;
+    }
     case 'setCounter':
       return `Sets ${s.seat ? "a player's " : ''}${nice(s.counter)}`;
     case 'setVar':
@@ -308,6 +313,7 @@ export function buildManual(pack: GamePack | PackGraph): Manual {
           break;
         case 'counter':
         case 'adjust':
+        case 'transfer':
         case 'setCounter':
           add(a.rule.counters, (node.name ?? node.counter) as string);
           break;

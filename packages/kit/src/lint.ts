@@ -77,9 +77,15 @@ export function lintPack(pack: GamePack): LintIssue[] {
           break;
         case 'counter':
         case 'adjust':
-        case 'setCounter': {
+        case 'setCounter':
+        case 'transfer': {
           const n = (b.k === 'counter' ? b.name : b.counter) as string;
           if (!counters.has(n)) err('unknown-counter', `counter "${n}" is not declared`, where);
+          // Quantities (points, resources, money, tokens) change only by transfer, which says where they come from and go.
+          const def = (pack.counters ?? []).find((c) => c.name === n);
+          if (def && def.kind !== 'bookkeeping' && (b.k === 'adjust' || b.k === 'setCounter')) warn('counter-needs-transfer', `counter "${n}" is a quantity: change it with transfer(amount, '${n}', from, to), saying where it comes from and where it goes ('supply' or 'nowhere' when the rule creates or destroys it); declare it kind: 'bookkeeping' only for round numbers, markers and flags`, where);
+          if (b.k === 'transfer' && def?.kind === 'bookkeeping') err('transfer-bookkeeping', `counter "${n}" is bookkeeping: set it with setCounter, not transfer`, where);
+          if (b.k === 'transfer' && def?.supply && !counters.has(def.supply)) err('unknown-counter', `counter "${n}" names supply counter "${def.supply}", which is not declared`, where);
           break;
         }
         case 'var':
@@ -233,7 +239,7 @@ export function definePack(pack: GamePack): GamePack {
   return pack;
 }
 
-const STMT_KINDS = new Set(['seq', 'loop', 'break', 'phase', 'eachSeat', 'allSeats', 'prompt', 'race', 'if', 'let', 'forEach', 'move', 'moveAll', 'place', 'flip', 'rollFace', 'turn', 'mark', 'gather', 'shuffle', 'reveal', 'peek', 'adjust', 'setCounter', 'setVar', 'setStatus', 'emit', 'roll', 'endGame', 'runEffect', 'script', 'legacy']);
+const STMT_KINDS = new Set(['transfer', 'seq', 'loop', 'break', 'phase', 'eachSeat', 'allSeats', 'prompt', 'race', 'if', 'let', 'forEach', 'move', 'moveAll', 'place', 'flip', 'rollFace', 'turn', 'mark', 'gather', 'shuffle', 'reveal', 'peek', 'adjust', 'setCounter', 'setVar', 'setStatus', 'emit', 'roll', 'endGame', 'runEffect', 'script', 'legacy']);
 const STMT_BINDS: Record<string, string[]> = { prompt: ['bind'], race: ['bind', 'winner'], let: ['name'], roll: ['bind'] };
 const FRAME_NAMES: Record<string, string[]> = { forEach: ['as'], eachSeat: ['as'], allSeats: ['as'] };
 

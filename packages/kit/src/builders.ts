@@ -255,6 +255,17 @@ export const draw = (from: E<Zone>, to: E<Zone>, n: number = 1): Stmt => (n === 
 export const reveal = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>): Stmt => ({ k: 'reveal', comps });
 export const peek = (comps: E<Comp> | E<Maybe<Comp>> | E<List<Comp>>, seatsE: E<Seat> | E<List<Seat>>): Stmt => ({ k: 'peek', comps, seats: seatsE });
 export const adjust = (name: string, seat: E<Seat> | null, by: Val<Num>): Stmt => ({ k: 'adjust', counter: name, ...(seat ? { seat } : {}), by: x(by) });
+/** Where a transferred amount comes from or goes: a seat, the counter's supply, or nowhere (the rule creates or destroys it). */
+export type TransferPlace = E<Seat> | 'supply' | 'nowhere';
+/**
+ * Move an amount of a quantity (points, resources, money, tokens) from one place to another in one step: the only way
+ * a quantity counter changes. `short`: when the source has too little, move nothing (skip, the default), what there
+ * is (partial), or stop the game (error). Scoring is a transfer from 'nowhere': write it so the rule says so.
+ */
+export const transfer = (amount: Val<Num>, counter: string, from: TransferPlace, to: TransferPlace, short?: 'skip' | 'partial' | 'error'): Stmt => {
+  const end = (p: TransferPlace) => (p === 'supply' || p === 'nowhere' ? { place: p } : { seat: p as Expr });
+  return { k: 'transfer', counter, amount: x(amount), from: end(from), to: end(to), ...(short ? { short } : {}) } as Stmt;
+};
 export const setCounter = (name: string, seat: E<Seat> | null, value: Val<Num>): Stmt => ({ k: 'setCounter', counter: name, ...(seat ? { seat } : {}), value: x(value) });
 export const setVar = <V>(name: string, seat: E<Seat> | null, value: E<V> | Val<V>): Stmt => ({ k: 'setVar', name, ...(seat ? { seat } : {}), value: x(value as Val<V>) });
 export const setStatus = (seat: E<Seat>, s: SeatStatus): Stmt => ({ k: 'setStatus', seat, status: s });
