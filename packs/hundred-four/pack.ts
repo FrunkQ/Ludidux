@@ -3,10 +3,10 @@
 // fits). Raw rules only: numbers and penalty values, no names, text or art.
 
 import {
-  $, R, add, adjust, allSeats, any, best, byKey, cards, chooseComponent, chooseZone, count, counter, definePack, eachSeat,
-  endGame, eq, filter, first, forEach, gather, ge, isEmpty, last, let_, list, loop, lt, move, moveAll, neg, prompt, prop,
+  $, R, add, adjust, allSeats, byKey, cards, chooseComponent, chooseZone, count, counter, definePack, eachSeat,
+  eq, filter, first, forEach, gather, isEmpty, last, let_, list, loop, lt, move, moveAll, neg, prompt, prop,
   repeat, reveal, seats, seq, shuffle, sortBy, sum, top, when, zone,
-  type Comp, type E, type List, type Seat, type Stmt, type Zone,
+  ending, type Comp, type E, type List, type Seat, type Stmt, type Zone,
 } from '@ludidux/kit';
 
 const ROWS = ['row1', 'row2', 'row3', 'row4'];
@@ -61,7 +61,7 @@ const flow: Stmt = loop(
     ),
     // Round end: penalty heads taken are scored
     R('R7', forEach(seats(), (s) => adjust('penalty', s, penaltyIn(s)))),
-    R('R8', when(any(seats(), (s) => ge(counter('penalty', s), 66)), endGame(best(seats(), (s) => counter('penalty', s), { lowest: true })))),
+    R('R8', when(ending.reached('penalty', 66), ending.end([{ key: (s) => counter('penalty', s), lowest: true }]))),
   ),
   { label: 'game' },
 );
