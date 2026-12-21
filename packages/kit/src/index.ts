@@ -38,5 +38,11 @@ export * as workers from './modules/workers.js';
 // Tracks: a marker moving along numbered spaces (score, reputation, tech, temperature, turn order), with bonuses
 // at spaces, thresholds, every Nth space and past the end. The position is a number, whatever shows it.
 export * as tracks from './modules/tracks.js';
+// Auctions and bidding: open (raise or pass), once round, sealed, descending; who pays what to whom (second price,
+// all pay, to the seller or the other players); bids with money or components; results for turn order.
+export * as auction from './modules/auction.js';
+// Action and role selection: pick in turn or all at once in secret, then carry out in order (followers, clashes,
+// bonuses on roles nobody took, no repeats); a rondel.
+export * as selection from './modules/selection.js';
 export { HELPER_MENU, MATCHING, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type ComponentRole, type MenuGroup, type MenuRow } from './menu.js';
 export { helperHooks, helperOf, noteProblems, scriptSignals, checkedKind, signalWords, type ScriptSignals } from './scripts.js';

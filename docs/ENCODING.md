@@ -496,6 +496,77 @@ W.recall()                                     // everyone takes their workers b
 - `several: true` asks how many to place at once (room and limits permitting);
   `onPlace` then runs once with that number.
 
+## Auctions and bidding: the `auction` helper
+
+Players bid for something: a card, tile, building, share, the first-player
+marker, or nothing but turn order. Rulebooks say auction, bid, raise or pass,
+outbid, "once you pass you are out", "hidden in your fist", "the price drops
+until someone takes it". Do not write bidding rounds in script blocks
+(`import { auction } from '@ludidux/kit'`):
+
+```ts
+const A = auction.define({ kind: 'open', money: 'coins', min: 1, to: 'seller' });
+vars: [...A.vars()], zones: [...A.zones()]
+eachSeat(clockwise(), (s) => A.run({ starter: s, seller: s, lot: top(zone('offer')), lotTo: (w) => zone('tableau', w) }))
+```
+
+| Kind | What happens |
+| --- | --- |
+| `open` | In turn each seat raises the high bid (by at least `step`; `raise: 'step'` for a fixed raise) or passes, until it comes back to the high bidder. Once out, out, unless `mayReenter`. |
+| `onceRound` | Each seat bids once in turn, beating the last bid, or passes. Auctioneer last: `order: clockwise(nextSeat(auctioneer))`. |
+| `sealed` | Everyone bids at once in secret; all are revealed together. 0 is no bid. `ties: 'order'` (earliest from the starter), `'none'`, or a key. `bidWith: { from, value, to }` bids cards (tiles, dice) from hand face down, added up. |
+| `descending` | The price starts at `start` and drops by `step` each time round; the first seat to take it pays that price. Below `min`, unsold. |
+
+- **Who pays what to whom.** `price: 'second'` (sealed: the second highest bid),
+  `allPay: true` (every bidder pays its own bid), `to: 'supply' | 'nowhere' |
+  'seller' | 'others' | (payer) => seat` (a seller buying its own lot pays the
+  bank; 'others' splits evenly, the remainder to the bank). Every payment is a
+  `transfer` (or your own `pay: (seat, n, to) => R.pay(...)`).
+- Nobody can bid more than `most(seat)` (default: its `money`). `eligible`
+  leaves seats out (already won a lot this round). `unsold` runs when nobody
+  bids; `onWin(seat, price)` replaces the default "lot to `lotTo`"; `A.lot` is
+  the pinned lot.
+- **Results for turn order.** `A.winner()`, `A.won(s)`, `A.price()`,
+  `A.bidOf(s)`, `A.passOrder(s)` (1 = first to pass; `onPass(seat, n)` runs as
+  each passes), and the orders `A.byBid()` and `A.byPassing()` for
+  `eachSeat(A.byBid(), ...)`.
+
+## Action selection and rondels: the `selection` helper
+
+Each player picks an action, role or character, in turn or all at once in
+secret, and then the picks are carried out. Rulebooks say choose a role, pick a
+character, select an action, plan face down, "in order of the number on your
+card", "the others may follow", "roles nobody took get a coin". Any component
+can stand for an action: role cards, tiles, tokens, each seat's own hand of
+action cards (`import { selection } from '@ludidux/kit'`):
+
+```ts
+const P = selection.define({
+  from: zone('roles'),                    // shared; or (seat) => zone('hand', seat) for each seat's own
+  run: (seat, c) => ...,                  // what the pick does (default runEffect(c), seat in $('pickSeat'))
+  follow: (seat, c, picker) => ...,       // then every other seat, in turn from the picker
+  order: (c) => prop(c, 'init'),          // carry out lowest first (default: the order picked)
+  bonus: { counter: 'coins' },            // roles nobody picked gain one; the next picker takes them
+});
+zones: [...P.zones()], vars: [...P.vars()]
+P.round({ now: true })                    // in turn: pick and carry out at once
+P.round()                                 // in turn: all pick, then carry out in order
+P.round({ secret: true })                 // all at once face down, revealed together, then in order
+```
+
+- Secret picks need each seat's own zone (`from: (seat) => ...`); picks sit in
+  each seat's `picked` zone, hidden until everyone has chosen.
+- `clash: { same: (c) => prop(c, 'act'), rule: 'none' | 'first' }`: two seats
+  that chose the same action both lose it, or only the first in order acts.
+- `noRepeat: true`: not the same pick as last round. `after: (seat) =>
+  zone('used', seat)`: picks stay out (locked) instead of going back.
+- Lower level: `P.pickInTurn({ order, laps, now })`, `P.pickSecret({ n })`,
+  `P.resolve()`, `P.cleanup()`, `P.picks(seat)`, `P.pickedBy(c)`.
+- **Rondel**: `const Rd = selection.rondel({ spaces: zone('wheel'), free: 3,
+  canPay: (s, extra) => ..., pay: (s, extra) => transfer(extra, 'coins', s,
+  'supply'), run: (s, space) => ... })`; `Rd.turn(seat)` moves clockwise (the
+  first move starts anywhere) and carries out the space landed on.
+
 ## Pitfalls (each one has bitten a past attempt)
 
 1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The

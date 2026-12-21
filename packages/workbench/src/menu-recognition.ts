@@ -72,6 +72,13 @@ export const CASES: RecognitionCase[] = [
   { rule: 'Each time you deliver, put a cube on the order. When every box is filled, it is done.', right: ['goals.progress'] },
   { rule: 'The first player to own five buildings takes this tile; nobody else can.', right: ['goals.shared'] },
   { rule: 'At the end, add up the cards you finished; subtract each one still unfinished.', right: ['goals.score'] },
+  { rule: 'Going round the table, each player offers more coins or drops out; the last one in takes the power plant.', right: ['auction'] },
+  { rule: 'Everyone hides some money in a closed hand; open together, and the most gets the card.', right: ['auction.sealed'] },
+  { rule: 'The buyer hands the coins to the player who put the lot up, not to the bank.', right: ['auction.pay', 'auction'] },
+  { rule: 'Whoever dropped out of the bidding first plays first next round.', right: ['auction.order'] },
+  { rule: 'In turn, take one character card from the middle; you do its action first, then every other player may do the lesser version.', right: ['select.roles'] },
+  { rule: 'All players lay one of their command cards face down, flip them together, and act from the lowest number up.', right: ['select.secret'] },
+  { rule: 'Move your pawn clockwise up to three spaces round the wheel and do what that space says; each extra space costs a coin.', right: ['select.rondel'] },
 ];
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
