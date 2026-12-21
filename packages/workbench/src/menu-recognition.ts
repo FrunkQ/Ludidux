@@ -1,0 +1,132 @@
+// Can a cheap model find the right helper from a rule's own words? Each case
+// is a rule written the way rulebooks and cards put it, usually without naming
+// the mechanism (our own wording, no printed text), with the menu rows that
+// would be a right answer. A judge reads the helper menu and picks one row.
+// Run with and without the recognition words (Also called, Works on) to see
+// what they add.
+//
+//   npx tsx packages/workbench/src/menu-recognition.ts --judge jev [--runs 2]
+//   npx tsx packages/workbench/src/menu-recognition.ts --judge fake   (free dry run)
+//
+// Jev goes through OpenRouter's Choice endpoint (OPENROUTER_API_KEY), as the
+// helper double check does. About 70 calls a run, well under a cent.
+
+import { createHash } from 'node:crypto';
+import { HELPER_MENU, renderMenu } from '@ludidux/kit';
+import { retryOnConnection } from './pipeline/model.js';
+
+export interface RecognitionCase {
+  rule: string;
+  /** Menu row ids that count as right. */
+  right: string[];
+}
+
+export const CASES: RecognitionCase[] = [
+  { rule: 'Draw one card per player. Keep one and pass the rest to the player on your left.', right: ['draft'] },
+  { rule: 'Roll the dice into the middle. Starting with the first player, each player takes one die.', right: ['draft'] },
+  { rule: 'Choose a token from the face-up offer; going clockwise, each other player does the same.', right: ['draft'] },
+  { rule: 'Turn this card sideways. It cannot be used again until the next round.', right: ['cards.state'] },
+  { rule: 'Exhaust this tile to gain one stone.', right: ['cards.state'] },
+  { rule: 'Tuck this card beneath one of the cards in your area.', right: ['cards.state'] },
+  { rule: 'Look at the top three cards of the deck and put them back in any order.', right: ['deck-order'] },
+  { rule: 'Put this card fourth from the top of the draw pile.', right: ['deck-order'] },
+  { rule: 'Search your deck for a card with a crown, put it in your hand, then shuffle.', right: ['deck-order'] },
+  { rule: 'If the draw pile is empty, shuffle the discards to make a new draw pile.', right: ['deck-order', 'deckbuilding'] },
+  { rule: 'Shuffle this card back into the top ten cards of the deck.', right: ['shuffle-types', 'deck-order'] },
+  { rule: 'Pull two cubes from the cup without looking.', right: ['bag'] },
+  { rule: 'Put the leftover tiles back into the pouch.', right: ['bag'] },
+  { rule: 'Each other player adds a wound card to their discard pile.', right: ['gain'] },
+  { rule: 'Rip up this card. It is out of every future game.', right: ['legacy'] },
+  { rule: 'At the end of your turn, discard down to seven cards.', right: ['hand'] },
+  { rule: 'The player holding the lowest card goes first.', right: ['hand'] },
+  { rule: 'Lay the tile so that every side matches the tile next to it.', right: ['tiles'] },
+  { rule: 'Score one point for each finished road you have a follower on.', right: ['tiles'] },
+  { rule: 'Before play with three players, take out every card marked 4+.', right: ['deck-setup'] },
+  { rule: 'Deal six to each player; the rest form the stock.', right: ['deck-setup', 'cards.move'] },
+  { rule: 'Put two eggs on this card.', right: ['counters.marks', 'cards.state'] },
+  { rule: 'Pay three gold to the bank.', right: ['transfer'] },
+  { rule: 'Take two coins from any other player.', right: ['transfer'] },
+  { rule: 'Reroll any of your dice that show a blank face.', right: ['dice.faces'] },
+  { rule: 'Slide a die from your pool onto this card; it stays there until the round ends.', right: ['dice.faces', 'pieces.place'] },
+  { rule: 'Place one of your agents on an empty action space.', right: ['workers', 'pieces.place'] },
+  { rule: 'Move up to three spaces. You cannot enter a space with an enemy in it.', right: ['maps.figures', 'board.spaces'] },
+  { rule: 'You may attack a figure within range 3 that you can see.', right: ['maps.sight'] },
+  { rule: 'Each monster moves toward the nearest hero it could attack.', right: ['maps.focus'] },
+  { rule: 'Get four of your pieces in a line to win.', right: ['board.lines'] },
+  { rule: 'Move your marker two spaces up the fame track.', right: ['tracks'] },
+  { rule: 'Hand your whole hand to the player on your right.', right: ['hand', 'draft'] },
+  { rule: 'Lead any card; the others must play the same suit if they can, and the highest takes all four.', right: ['tricks'] },
+  { rule: 'Lay down three or more cards of the same rank, or in sequence in one suit.', right: ['rummy'] },
+];
+
+const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+const rows = () => HELPER_MENU.flatMap((g) => g.rows.map((r) => ({ id: r.id, label: `${g.name}: ${r.name}` })));
+const QUESTION = 'Which helper on the menu does this rule need? Pick the one that does what the rule does, whatever words it uses. Judge only from the menu.';
+
+export type Pick = (menu: string, c: RecognitionCase) => Promise<{ choice: string; usd: number }>;
+
+/** Jev through OpenRouter's Choice endpoint: one choice per rule, options in a fixed order keyed by the rule. */
+export const jevPick =
+  (model = 'typesafe/jev-1.14'): Pick =>
+  async (menu, c) => {
+    const key = process.env.OPENROUTER_API_KEY;
+    if (!key) throw new Error('OPENROUTER_API_KEY is not set');
+    const criteria: Record<string, string> = { unknown: "I don't know" };
+    for (const r of rows()) criteria[r.id] = `${r.id} (${r.label})`;
+    const order = Object.keys(criteria).sort((a, b) => hash(c.rule + a).localeCompare(hash(c.rule + b)));
+    const body = { model, state: `${menu}\n\nThe rule: "${c.rule}"`, questions: { q0: { type: 'choice', instructions: QUESTION, criteria: Object.fromEntries(order.map((k) => [k, criteria[k]])) } }, provider: { data_collection: 'deny' } };
+    for (let attempt = 0; ; attempt++) {
+      const res = await retryOnConnection(() => fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+      if ((res.status === 429 || res.status === 529) && attempt < 2) {
+        await new Promise((ok) => setTimeout(ok, 3000));
+        continue;
+      }
+      if (!res.ok) throw new Error(`Jev HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      const j = (await res.json()) as { answers?: { q0?: { choice?: string } }; usage?: { cost?: number; total_cost?: number } };
+      return { choice: j.answers?.q0?.choice ?? 'unknown', usd: j.usage?.cost ?? j.usage?.total_cost ?? 0 };
+    }
+  };
+
+/** Free stand-in: picks the row whose recognition words share the most words with the rule (only sees what the menu shows). */
+export const fakePick: Pick = async (menu, c) => {
+  const words = new Set(c.rule.toLowerCase().match(/[a-z]+/g) ?? []);
+  let best = 'unknown';
+  let score = 0;
+  for (const g of HELPER_MENU)
+    for (const r of g.rows) {
+      const text = menu.includes('Also called') ? `${r.name} ${r.useWhen} ${r.aka.join(' ')}` : `${r.name} ${r.useWhen}`;
+      const s = (text.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => w.length > 3 && words.has(w)).length;
+      if (s > score) [best, score] = [r.id, s];
+    }
+  return { choice: best, usd: 0 };
+};
+
+export async function recognition(pick: Pick, recognitionWords: boolean, cases = CASES) {
+  const menu = renderMenu({ recognition: recognitionWords });
+  const out: { rule: string; right: string[]; choice: string; ok: boolean }[] = [];
+  let usd = 0;
+  for (const c of cases) {
+    const a = await pick(menu, c);
+    usd += a.usd;
+    out.push({ rule: c.rule, right: c.right, choice: a.choice, ok: c.right.includes(a.choice) });
+  }
+  return { hits: out.filter((o) => o.ok).length, of: out.length, usd, out };
+}
+
+async function main() {
+  const arg = (k: string) => process.argv[process.argv.indexOf(k) + 1];
+  const judge = process.argv.includes('--judge') ? arg('--judge') : 'fake';
+  const runs = process.argv.includes('--runs') ? Number(arg('--runs')) : 1;
+  const pick = judge === 'jev' ? jevPick() : fakePick;
+  let total = 0;
+  for (let i = 0; i < runs; i++)
+    for (const words of [false, true]) {
+      const r = await recognition(pick, words);
+      total += r.usd;
+      console.log(`\n${words ? 'WITH' : 'WITHOUT'} recognition words (run ${i + 1}): ${r.hits}/${r.of} right, $${r.usd.toFixed(4)}`);
+      for (const o of r.out) if (!o.ok) console.log(`  missed: "${o.rule}" -> ${o.choice} (right: ${o.right.join(' or ')})`);
+    }
+  console.log(`\nTotal $${total.toFixed(4)}`);
+}
+
+if (process.argv[1]?.endsWith('menu-recognition.ts')) main().catch((e) => (console.error(e), process.exit(1)));

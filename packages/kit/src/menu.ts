@@ -190,16 +190,18 @@ export const SCRIPT_RULES = `How to choose helpers, and when script is fine
 - Helpers' own script blocks (spread in from board.define) need no notes.`;
 
 /** The menu as text for a prompt: entry points, rows, rules of thumb, cross-use. */
-export function renderMenu(opts: { files?: boolean; hidden?: (file: string) => boolean } = {}): string {
-  const out: string[] = ['# Helper menu', '', 'Pick from here before writing any code. Rows marked NOT BUILT are known gaps: write script, and name the row as closest in its script note.', '', 'Every helper works on any component, whatever it is called: a card, quest, contract, tile, token, cube, die, piece or board. Look up what happens to the thing (drawn, dealt, held, passed, kept, shuffled, placed), not what the thing is: dice that are drafted use the drafting helper under Cards and decks; a tile held in hand uses the hand helper.', '', MATCHING, ''];
+export function renderMenu(opts: { files?: boolean; hidden?: (file: string) => boolean; /** false: leave out Also called, Works on and the matching paragraph (to measure what they add). */ recognition?: boolean } = {}): string {
+  const out: string[] = ['# Helper menu', '', 'Pick from here before writing any code. Rows marked NOT BUILT are known gaps: write script, and name the row as closest in its script note.', '', 'Every helper works on any component, whatever it is called: a card, quest, contract, tile, token, cube, die, piece or board. Look up what happens to the thing (drawn, dealt, held, passed, kept, shuffled, placed), not what the thing is: dice that are drafted use the drafting helper under Cards and decks; a tile held in hand uses the hand helper.', '', ...(opts.recognition === false ? [] : [MATCHING, ''])];
   for (const g of HELPER_MENU) {
     out.push(`## ${g.name}`);
     for (const r of g.rows) {
       // A run without a module (--hide-module) leaves its rows off the menu too.
       if (opts.hidden && r.files?.length && r.files.every(opts.hidden)) continue;
       out.push(`- ${r.id}${r.built === false ? ' (NOT BUILT)' : ''}: ${r.name}. ${r.how}.`);
-      out.push(`  Also called: ${r.aka.join('; ')}.`);
-      out.push(`  Works on: ${r.worksOn.join(', ')}.`);
+      if (opts.recognition !== false) {
+        out.push(`  Also called: ${r.aka.join('; ')}.`);
+        out.push(`  Works on: ${r.worksOn.join(', ')}.`);
+      }
       out.push(`  Use when: ${r.useWhen}.`);
       if (r.dontUseWhen) out.push(`  Don't use when: ${r.dontUseWhen}.`);
       for (const t of r.tips ?? []) out.push(`  Tip: ${t}`);
