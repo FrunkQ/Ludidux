@@ -147,7 +147,7 @@ export class Ledger {
 /** A dropped or failed connection (DNS, reset, a stream cut off), not an answer from the API. */
 export function isConnectionError(e: unknown): boolean {
   const s = `${(e as { name?: string })?.name ?? ''} ${(e as { message?: string })?.message ?? ''} ${(e as { cause?: { code?: string } })?.cause?.code ?? ''}`;
-  return /APIConnection|Connection error|ENOTFOUND|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|terminated|premature close/i.test(s);
+  return /APIConnection|Connection error|fetch failed|ENOTFOUND|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|terminated|premature close/i.test(s);
 }
 
 /** Run fn again after a wait when it fails on a connection error (a run once died on a 20-second network drop). Other errors pass straight through. */

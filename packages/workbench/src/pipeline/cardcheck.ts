@@ -14,7 +14,7 @@
 import { createHash } from 'node:crypto';
 import { Runtime, applyAnswer, newGame, run, type GamePack, type GameState } from '@ludidux/core';
 import { makeBot } from '@ludidux/referee';
-import { fenced, type Ledger, type ModelClient } from './model.js';
+import { fenced, type Ledger, type ModelClient, retryOnConnection } from './model.js';
 
 export interface CardActivity {
   slot: string;
@@ -223,7 +223,7 @@ export class JevCardJudge implements CardJudge {
     const order = Object.keys(criteria).sort((a, b) => hash(q.slot + a).localeCompare(hash(q.slot + b)));
     const body = { model: this.model, state: ask(q), questions: { q0: { type: 'choice', instructions: QUESTION, criteria: Object.fromEntries(order.map((k) => [k, criteria[k]])) } }, provider: { data_collection: 'deny' } };
     for (let attempt = 0; ; attempt++) {
-      const res = await fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const res = await retryOnConnection(() => fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }));
       if ((res.status === 429 || res.status === 529) && attempt < 2) {
         await new Promise((ok) => setTimeout(ok, Math.min(30, Number(res.headers.get('retry-after') ?? 2)) * 1000));
         continue;

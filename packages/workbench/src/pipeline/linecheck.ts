@@ -62,7 +62,7 @@ export function itemTestsAsk(items: ItemLineRef[], example: string, sheet: unkno
 \`\`\`ts
 ${example}
 \`\`\`
-Each test: arrange the least state the item needs (use the approved sheet's zones, slots and counters), play or use the item, then expect the changes its line says (what the player gains or pays, what opponents get or lose). Name each test with the item's slot first, e.g. it('intrigue-07: ...'). Do not test anything the line does not say.
+Use only the functions, Scenario methods and helpers that the example file itself uses or defines; copy any helper you need into your file. Each test: arrange the least state the item needs (use the approved sheet's zones, slots and counters), play or use the item, then expect the changes its line says (what the player gains or pays, what opponents get or lose). Name each test with the item's slot first, e.g. it('intrigue-07: ...'). Do not test anything the line does not say.
 Return the file in one block that starts with \`\`\`ts items.test.ts
 Approved component sheet: ${JSON.stringify(sheet)}
 Items:

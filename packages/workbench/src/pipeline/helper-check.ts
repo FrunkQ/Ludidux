@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import type { ScriptNote } from '@ludidux/core';
 import { HELPER_MENU, renderMenu } from '@ludidux/kit';
 import type { ScriptAudit } from '../scripts.js';
-import { fenced, type Ledger, type ModelClient } from './model.js';
+import { fenced, type Ledger, type ModelClient, retryOnConnection } from './model.js';
 
 export interface HelperQuestion {
   name: string;
@@ -64,7 +64,7 @@ export class JevJudge implements HelperJudge {
       provider: { data_collection: 'deny' },
     };
     for (let attempt = 0; ; attempt++) {
-      const res = await fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const res = await retryOnConnection(() => fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }));
       if ((res.status === 429 || res.status === 529) && attempt < 2) {
         await new Promise((ok) => setTimeout(ok, Math.min(30, Number(res.headers.get('retry-after') ?? 2)) * 1000));
         continue;

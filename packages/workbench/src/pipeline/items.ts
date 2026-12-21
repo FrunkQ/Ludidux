@@ -9,7 +9,7 @@
 // answers that contradict each other, go on the ambiguity list for the person to rule on.
 
 import { createHash } from 'node:crypto';
-import { fenced } from './model.js';
+import { fenced, retryOnConnection } from './model.js';
 import type { Ledger, ModelClient } from './model.js';
 
 export interface ItemEffect {
@@ -149,7 +149,7 @@ export class JevItemJudge implements ItemJudge {
     const questions = Object.fromEntries(ITEM_QUESTIONS.map((q) => [q.id, { type: 'choice', instructions: `${q.text} ${ITEM_HINTS}`, criteria: Object.fromEntries(order.map((k) => [k, CRITERIA[k]])) }]));
     const body = { model: this.model, state: `Card text: ${card}\nOur rule: ${ours}`, questions, provider: { data_collection: 'deny' } };
     for (let attempt = 0; ; attempt++) {
-      const res = await fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const res = await retryOnConnection(() => fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }));
       if ((res.status === 429 || res.status === 529) && attempt < 2) {
         await new Promise((ok) => setTimeout(ok, Math.min(30, Number(res.headers.get('retry-after') ?? 2)) * 1000));
         continue;
