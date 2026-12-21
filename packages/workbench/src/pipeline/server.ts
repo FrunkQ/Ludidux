@@ -20,7 +20,7 @@ import type { Json } from '@ludidux/graph';
 import { allPacks } from '../../../../packs/local.js';
 import type { AnswerKey, Run } from '../formats.js';
 import { buildContextPack } from './context.js';
-import { PROVIDERS, chainKeys, envKeys, joinOvid, linkReady, type Household, type Link } from '@ludidux/links';
+import { ENV_KEYS, PROVIDERS, chainKeys, envKeys, joinOvid, linkReady, type Household, type Link } from '@ludidux/links';
 import { cleanLink, fileKeys, loadHousehold, loadLinks, saveHousehold, saveLinks } from '@ludidux/links/node';
 import { clientFor } from './link-model.js';
 import { FakeModel, Ledger, PRICES, attachmentTokens, priceOf, registerPrice, pdfPages, type Attachment, type ModelClient, type ModelRequest, type SourceRole } from './model.js';
@@ -340,6 +340,23 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
     if (parts[1] === 'info' && req.method === 'GET') {
       const ledger = new Ledger(ledgerPath, cap);
       return json(res, 200, { games: games().map((g) => ({ name: g, id: packs[g].id, players: packs[g].players })), sources: sources(), rulebooksDir, models: allLinks().map((l) => l.id), links: linksView(), spent: ledger.spent(), cap, key: linksView().some((l) => l.ready.ok), root }), true;
+    }
+    // Model players for "Watch a game": listed here and played here (keys stay on this PC).
+    if (parts[1] === 'players' && req.method === 'GET') {
+      await import('../strategy/model-player.js');
+      const { playerKinds } = await import('@ludidux/referee');
+      return json(res, 200, playerKinds().filter((k) => k.paid).map((k) => ({ id: k.id, label: k.label, about: k.about }))), true;
+    }
+    if (parts[1] === 'match' && req.method === 'POST') {
+      const b = (await body(req)) as { pack?: string; seats?: number; players?: string[]; seed?: string; approved?: boolean };
+      if (!b.pack || !packs[b.pack]) throw new Error('unknown game');
+      if (!b.approved) throw new Error('a game with model players needs the person to approve it first');
+      // Keys from the keys file reach the players through the environment of this process only.
+      for (const [env, name] of Object.entries(ENV_KEYS)) if (!process.env[env]) { const k = fileStore.get(name); if (k) process.env[env] = k; }
+      await import('../strategy/model-player.js');
+      const { playMatch } = await import('@ludidux/referee');
+      const rec = await playMatch(packs[b.pack], { seed: b.seed ?? `watch-${Date.now()}`, seats: Number(b.seats ?? packs[b.pack].players.min), players: b.players ?? ['random'] });
+      return json(res, 200, rec), true;
     }
     if (parts[1] === 'wiring' && req.method === 'GET') {
       return json(res, 200, { links: linksView(), keys: keysView(), providers: Object.values(PROVIDERS), ovid: household ? { via: household.via, device: household.device, lent: (household.lent ?? []).map((x) => x.name) } : null, joining }), true;

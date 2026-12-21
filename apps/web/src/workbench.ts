@@ -68,7 +68,17 @@ const pill = (ok: boolean | null, text: string) => h('span', { class: `pill ${ok
 const spend = () => data.spend?.usd ?? data.runs.flatMap((r) => r.stages.flatMap((s) => s.jobs)).reduce((a, j) => a + (j.costUsd ?? 0), 0);
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 const round = (x: number) => (x < 1 ? pct(x) : String(x));
-const kindLabel = (id: string) => playerKinds().find((k) => k.id === id)?.label ?? id;
+// Model players live on the local workbench server (keys stay on that PC); the public page has none.
+let serverKinds: { id: string; label: string; about: string }[] = [];
+fetch('/api/players')
+  .then((r) => (r.ok ? r.json() : []))
+  .then((k: typeof serverKinds) => {
+    serverKinds = Array.isArray(k) ? k : [];
+    if (serverKinds.length) render();
+  })
+  .catch(() => {});
+const anyKind = (id: string) => playerKinds().find((k) => k.id === id) ?? serverKinds.find((k) => k.id === id);
+const kindLabel = (id: string) => anyKind(id)?.label ?? id;
 
 function go(v: string) {
   view = v;
@@ -214,7 +224,7 @@ function setupFor(g: string): Setup {
   const p = packs[g];
   const s = (setups[g] ??= { seats: p.players.min, players: [], games: 200, rotate: true, keep: 5 });
   s.seats = Math.min(p.players.max, Math.max(p.players.min, s.seats));
-  const sync = new Set(playerKinds().map((k) => k.id));
+  const sync = new Set([...playerKinds().map((k) => k.id), ...serverKinds.map((k) => k.id)]);
   s.players = Array.from({ length: s.seats }, (_, i) => (sync.has(s.players[i]) ? s.players[i] : 'random'));
   return s;
 }
@@ -230,9 +240,11 @@ function setupEl(st: Setup, opts: { bulk: boolean }) {
     render();
   };
   // Paid (model-backed) players are not offered until the page can ask before spending.
-  const kinds = playerKinds().filter((k) => !k.paid && (opts.bulk ? k.sync : true));
+  const kinds: { id: string; label: string; about: string; paid?: boolean }[] = playerKinds().filter((k) => !k.paid && (opts.bulk ? k.sync : true));
+  // A single watched game may also seat model players, run by the local workbench server after the person approves.
+  if (!opts.bulk) kinds.push(...serverKinds.map((k) => ({ ...k, paid: true })));
   const seatSel = st.players.map((id, i) => {
-    const sel = h('select', { 'aria-label': `player in seat ${i + 1}` }, ...kinds.map((k) => h('option', { value: k.id, title: k.about }, k.label + (k.paid ? ' (paid)' : ''))));
+    const sel = h('select', { 'aria-label': `player in seat ${i + 1}` }, ...kinds.map((k) => h('option', { value: k.id, title: k.about }, k.label + (k.paid ? ' (model, uses your key)' : ''))));
     sel.value = id;
     sel.onchange = () => {
       st.players[i] = sel.value;
@@ -267,7 +279,7 @@ function setupEl(st: Setup, opts: { bulk: boolean }) {
     };
     row.push(h('div', { class: 'controls' }, h('label', {}, 'Games ', n), h('label', {}, ' ', rot, ' turn players one seat each game'), h('label', {}, ' Keep ', keep, ' games to watch')));
   }
-  const descr = [...new Set(st.players)].map((id) => playerKinds().find((k) => k.id === id)).filter(Boolean).map((k) => h('li', {}, h('strong', {}, k!.label), `: ${k!.about}`));
+  const descr = [...new Set(st.players)].map((id) => anyKind(id)).filter(Boolean).map((k) => h('li', {}, h('strong', {}, k!.label), `: ${k!.about}`));
   row.push(h('ul', { class: 'muted player-notes' }, ...descr));
   return row;
 }
@@ -453,7 +465,26 @@ function moveEl(m: MoveRecord) {
 function watchView() {
   const st = setupFor(game);
   const play = h('button', { class: 'primary' }, 'Play a new game to watch');
-  play.onclick = () => runJob({ type: 'match', pack: game, seats: st.seats, players: [...st.players], seed: `watch-${Date.now()}` }, `Playing ${game}`);
+  play.onclick = () => {
+    const models = st.players.filter((id) => serverKinds.some((k) => k.id === id));
+    if (!models.length) return runJob({ type: 'match', pack: game, seats: st.seats, players: [...st.players], seed: `watch-${Date.now()}` }, `Playing ${game}`);
+    if (!confirm(`This game seats model players (${[...new Set(models)].map(kindLabel).join(', ')}). Each of their moves is a call on your own key: Jev costs a fraction of a cent a move, Claude more. Play it?`)) return;
+    busy = { label: `Playing ${game} with model players (this can take a few minutes)`, done: 0 };
+    lastError = '';
+    render();
+    fetch('/api/match', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pack: game, seats: st.seats, players: [...st.players], seed: `watch-${Date.now()}`, approved: true }) })
+      .then(async (r) => {
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error ?? 'failed');
+        busy = null;
+        watch(d as GameRecord);
+      })
+      .catch((e) => {
+        busy = null;
+        lastError = (e as Error).message;
+        render();
+      });
+  };
   if (busy) play.setAttribute('disabled', '');
   const top = [...setupEl(st, { bulk: false }), h('div', { class: 'controls' }, play), progressEl()];
   if (!watching || watchGame !== game) return [...top, h('p', { class: 'muted' }, 'Play a new game here, or open one kept from playouts or a failed game ("Watch"). Every move can show why the player made it.')];
