@@ -227,7 +227,10 @@ export async function validateItems(items: SheetItem[], lines: Record<string, st
       continue;
     }
     const c = classify(await judge.judge(it.note, ours, it.slot));
-    out.push({ slot: it.slot, note: it.note, ours, ...c });
+    // Free check beside the judge: a place the card names (the deck, a face-up display...) that the line never mentions.
+    const places = missingPlaces(it.note, ours);
+    if (places.length) out.push({ slot: it.slot, note: it.note, ours, status: 'fix', failed: [...c.failed, `PLACE (the card names ${places.join(' and ')}; the line does not)`] });
+    else out.push({ slot: it.slot, note: it.note, ours, ...c });
   }
   return out;
 }
@@ -237,7 +240,7 @@ export function fixAsk(checks: ItemCheck[]): string {
   const q = new Map(ITEM_QUESTIONS.map((x) => [x.id, x.text]));
   const bad = checks.filter((c) => c.status === 'fix' || c.status === 'missing');
   return `These structured lines do not match their item's words. Rewrite each one following the item exactly, as JSON in one \`\`\`items block, in the same shape as before: [{"slot": "...", "timing": "...", "cost": "...", "effects": [{"what": "...", "change": "...", "amount": "...", "who": "..."}], "choices": "...", "conditions": "...", "lasts": "..."}].
-${bad.map((c) => (c.status === 'missing' ? `- ${c.slot}: no line was written. The item says: "${c.note}"` : `- ${c.slot}: the item says "${c.note}"; your line says "${c.ours}". Failed: ${c.failed.map((f) => `${f} (${q.get(f)})`).join('; ')}`)).join('\n')}
+${bad.map((c) => (c.status === 'missing' ? `- ${c.slot}: no line was written. The item says: "${c.note}"` : `- ${c.slot}: the item says "${c.note}"; your line says "${c.ours}". Failed: ${c.failed.map((f) => (q.get(f) ? `${f} (${q.get(f)})` : f)).join('; ')}`)).join('\n')}
 ${ITEM_HINTS}`;
 }
 
@@ -249,4 +252,18 @@ export function dryRunItems(prompt: string): string {
     lines.push({ slot: m[1], timing: 'as the item says', cost: 'none', effects: [{ who: '', change: '', amount: '', what: words }], choices: 'none', conditions: 'none', lasts: 'once' });
   }
   return '```items\n' + JSON.stringify(lines) + '\n```';
+}
+
+/**
+ * Places the card text names that the line never mentions (a free check, beside the judge). Added after a run whose
+ * line took quests from a face-up display for a card that draws them from the deck: same things, same players, so the
+ * judge's questions passed it, and a "same place?" question put to the judge could not tell right lines from wrong.
+ * The supply is left out: it is the default source, and lines that say "gain" without it are right.
+ */
+const PLACES: [string, RegExp][] = [
+  ['the deck', /\bdeck\b/i], ['a discard pile', /\bdiscard(ed)? pile\b|\bdiscards?\b(?! (a|an|one|the|your|it|them)\b)/i],
+  ['a face-up display', /\bface[- ]up\b|\bdisplay\b/i], ['the box', /\bthe box\b/i], ['a hand', /\bhand\b/i], ['a pool', /\bpool\b/i],
+];
+export function missingPlaces(card: string, line: string): string[] {
+  return PLACES.filter(([, re]) => re.test(card) && !re.test(line)).map(([name]) => name);
 }
