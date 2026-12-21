@@ -99,6 +99,10 @@ const lineChecks = !lcs ? undefined : {
   model: fake ? model : (new AnthropicModel(opt('line-model', 'claude-haiku-5-5')!) as ModelClient),
   judge: cardJudge ?? (fake ? new FakeCardJudge() : new JevCardJudge(undefined, { ledger, run: runId })),
   minAgree: Number(opt('line-agree', '1')),
+  // --line-test-model: the writer of the item tests, if not --line-model (measured: Sonnet's tests caught nearly twice Haiku's).
+  testModel: fake || !opt('line-test-model') ? undefined : (new AnthropicModel(opt('line-test-model')!) as ModelClient),
+  // --line-repair test,quote,playout: which checks' doubts go to repair (default all); the others are reported only.
+  repairOn: opt('line-repair') ? (opt('line-repair')!.split(',').map((x) => x.trim()) as ('quote' | 'test' | 'playout')[]) : undefined,
 };
 // --hide-module <name> (repeatable) leaves a Kit module out of the context pack, for runs without the mechanism library.
 // --hide-pack <name> (repeatable) leaves another worked example pack out too, to measure a helper on its own.

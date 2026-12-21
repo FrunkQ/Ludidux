@@ -56,17 +56,56 @@ export async function checkQuotes(items: ItemLineRef[], quotes: Record<string, s
 
 // ---------------------------------------------------------------- (b) item tests
 
+/**
+ * The test API as it really is: the public members of a class read from its source (each with the first line of
+ * its comment), so the listing never drifts from the code. Used with the Scenario class of @ludidux/referee.
+ */
+export function classApi(src: string, className: string): string {
+  const body = src.slice(src.indexOf(`export class ${className}`));
+  const lines = body.split(/\r?\n/);
+  const out: string[] = [];
+  let comment = '';
+  for (const raw of lines.slice(1)) {
+    const l = raw.trim();
+    if (/^}$/.test(raw)) break;
+    if (l.startsWith('/**')) comment = l.replace(/^\/\*\*\s*/, '').replace(/\*\/$/, '').trim();
+    else if (l.startsWith('*') && !comment) comment = l.replace(/^\*\s*/, '').trim();
+    const m = /^(static |get |readonly )?(\w+)(\(.*\))?(:\s*[^{=;()]+(?:\([^)]*\))?[^{=;]*)?\s*[{;]$/.exec(l);
+    if (m && raw.startsWith('  ') && !raw.startsWith('   ') && !/^(private|constructor|if|for|return)\b/.test(l)) {
+      out.push(`- ${(m[1] ?? '').trim() ? `${m[1].trim()} ` : ''}${m[2]}${m[3] ?? ''}${m[4] ? m[4].replace(/\s+$/, '') : ''}${comment ? `  // ${comment}` : ''}`);
+      comment = '';
+    } else if (l && !l.startsWith('*') && !l.startsWith('/**')) comment = '';
+  }
+  return out.join('\n');
+}
+
 /** The ask for one batch of item tests: from each line alone, with a passing test file as the example of the API. */
-export function itemTestsAsk(items: ItemLineRef[], example: string, sheet: unknown): string {
+export function itemTestsAsk(items: ItemLineRef[], example: string, sheet: unknown, api?: string): string {
   return `Write one small scenario test per item below, from its line alone, in the same style and with the same imports as this test file:
 \`\`\`ts
 ${example}
 \`\`\`
+${api ? `The Scenario class has exactly these members and no others (call nothing else on it; a test that uses anything not listed here or defined in your file does not compile and is thrown away):\n${api}\n` : ''}
 Use only the functions, Scenario methods and helpers that the example file itself uses or defines; copy any helper you need into your file. Each test: arrange the least state the item needs (use the approved sheet's zones, slots and counters), play or use the item, then expect the changes its line says (what the player gains or pays, what opponents get or lose). Name each test with the item's slot first, e.g. it('intrigue-07: ...'). Do not test anything the line does not say.
 Return the file in one block that starts with \`\`\`ts items.test.ts
 Approved component sheet: ${JSON.stringify(sheet)}
 Items:
 ${items.map((i) => `- ${i.slot}: ${i.line}`).join('\n')}`;
+}
+
+/** Type errors from tsc output, by file (paths as tsc prints them, slashes forward). */
+export function tscErrorsByFile(out: string): Map<string, string[]> {
+  const by = new Map<string, string[]>();
+  for (const m of out.matchAll(/^(.+?\.ts)\((\d+),\d+\): error (TS\d+: .*)$/gm)) {
+    const f = m[1].replace(/\\/g, '/');
+    by.set(f, [...(by.get(f) ?? []), `line ${m[2]}: ${m[3]}`]);
+  }
+  return by;
+}
+
+/** The ask to fix one item test file that does not type-check. */
+export function itemTestsFixAsk(code: string, errors: string[], api: string): string {
+  return `This test file does not type-check. Fix it so that it compiles, changing only what the errors need; keep every test. The Scenario class has exactly these members:\n${api}\nErrors:\n${errors.slice(0, 20).join('\n')}\nFile:\n\`\`\`ts\n${code}\n\`\`\`\nReturn the whole file in one block that starts with \`\`\`ts items.test.ts`;
 }
 
 /** The slot a test is about, from its name ("intrigue-07: ..."), or null. */

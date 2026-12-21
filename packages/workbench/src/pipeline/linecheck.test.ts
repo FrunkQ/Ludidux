@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FakeCardJudge } from './cardcheck.js';
-import { checkPlayouts, checkQuotes, doubtsFinding, itemTestsAsk, parseQuotes, quotesAsk, testDoubts, testSlot } from './linecheck.js';
+import { checkPlayouts, checkQuotes, classApi, doubtsFinding, itemTestsFixAsk, tscErrorsByFile, itemTestsAsk, parseQuotes, quotesAsk, testDoubts, testSlot } from './linecheck.js';
 
 const items = [
   { slot: 'card-1', line: 'Effects: you gain 2 fighter; each opponent gain 1 fighter.' },
@@ -31,6 +31,19 @@ describe('line-to-code checks', () => {
     expect(r.doubts.map((d) => d.slot)).toEqual(['card-1']);
     expect(r.dropped).toEqual(['card-2: four gold']);
     expect(testDoubts([{ name: 'card-2: four gold', error: 'x' }], null).doubts).toHaveLength(1);
+  });
+  it('lists a class API from its source (public members only, with their comment) and reads tsc errors by file', () => {
+    const src = `export class Thing {\n  readonly session: Session;\n  private constructor() {}\n  /** Make one. */\n  static given(pack: GamePack): Thing {\n    return new Thing();\n  }\n  /** Change state, then re-ask. */\n  rig(fn: (s: State) => void): this {\n    return this;\n  }\n  private hidden(): void {}\n  counter(name: string, seat?: string): number {\n    return 0;\n  }\n}\n`;
+    expect(classApi(src, 'Thing').split('\n')).toEqual([
+      '- readonly session: Session',
+      '- static given(pack: GamePack): Thing  // Make one.',
+      '- rig(fn: (s: State) => void): this  // Change state, then re-ask.',
+      '- counter(name: string, seat?: string): number',
+    ]);
+    const by = tscErrorsByFile('runs/x/cand-items/itemtests/items-0.test.ts(14,7): error TS2339: Property \'hold\' does not exist on type \'Scenario\'.\nother.ts(1,1): error TS1: x\n');
+    expect([...by.keys()]).toEqual(['runs/x/cand-items/itemtests/items-0.test.ts', 'other.ts']);
+    expect(by.get('other.ts')).toEqual(['line 1: TS1: x']);
+    expect(itemTestsFixAsk('code', ['line 1: TS1: x'], '- api')).toContain('```ts items.test.ts');
   });
   it('playout summaries are judged against the line, and the finding groups every reason by item', async () => {
     const d = await checkPlayouts(items, { 'card-1': 'When chosen: the chooser gains 2 fighter.', 'card-2': 'When chosen: the chooser gains 4 gold.' }, new FakeCardJudge((q) => (q.slot === 'card-1' ? 'no' : 'yes')));

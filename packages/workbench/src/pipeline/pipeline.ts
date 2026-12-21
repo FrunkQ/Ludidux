@@ -16,7 +16,7 @@
 // never fed back to the model.
 
 import { execFile } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { hashOf, type Json } from '@ludidux/graph';
 import type { GamePack } from '@ludidux/core';
@@ -27,7 +27,7 @@ import type { ScriptAudit } from '../scripts.js';
 import { doubleCheck, helperRepairPrompt, type CheckedScript, type HelperJudge } from './helper-check.js';
 import { brokenFiles, unchanged } from './repair.js';
 import { checkCards, type CardJudge } from './cardcheck.js';
-import { checkPlayouts, checkQuotes, doubtsFinding, itemTestsAsk, parseQuotes, quotesAsk, testDoubts, type Doubt } from './linecheck.js';
+import { checkPlayouts, checkQuotes, classApi, doubtsFinding, itemTestsAsk, itemTestsFixAsk, parseQuotes, quotesAsk, testDoubts, tscErrorsByFile, type Doubt } from './linecheck.js';
 import { BRIEF_ASK, fixAsk, itemBatches, itemsAsk, parseItems, renderItem, validateItems, type ItemJudge, type ItemLine } from './items.js';
 import { isGap } from '../gaps.js';
 
@@ -78,7 +78,7 @@ export interface PipelineOptions {
    * against the item's line. `model` writes the quotes and tests (a cheap one will do); `judge` compares.
    * Items doubted by at least `minAgree` checks go into one repair round.
    */
-  lineChecks?: { checks: ('quote' | 'tests' | 'playout')[]; model: ModelClient; judge: CardJudge; minAgree?: number };
+  lineChecks?: { checks: ('quote' | 'tests' | 'playout')[]; model: ModelClient; testModel?: ModelClient; judge: CardJudge; minAgree?: number; repairOn?: ('quote' | 'test' | 'playout')[] };
   log?: (line: string) => void;
   /** Live viewing (the local workbench): called whenever run.json is saved. */
   onUpdate?: (run: Run) => void;
@@ -272,8 +272,8 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     return { text: reply.text, job, sources: reply.sources ?? [], searches: reply.tokens.searches ?? 0 };
   };
   /** A call to the line-check model (quotes, item tests): no rulebook, no context pack, through the same ledger. */
-  const askLine = async (role: string, prompt: string, maxTokens: number, round: number): Promise<{ text: string; job: JobRecord }> => {
-    const m = o.lineChecks!.model;
+  const askLine = async (role: string, prompt: string, maxTokens: number, round: number, model?: ModelClient): Promise<{ text: string; job: JobRecord }> => {
+    const m = model ?? o.lineChecks!.model;
     const req: ModelRequest = { job: `referee.${role}.${round}`, system: 'You read and test board game rule code written with the Ludidux Kit.', prompt, maxTokens, effort: 'low' };
     if (o.signal?.aborted) throw new Error('stopped by the person');
     o.ledger.check(m.model, req);
@@ -572,12 +572,28 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
           writeFileSync(join(cdir, 'pack.ts'), `export { default } from ${JSON.stringify(join(cand, 'pack.js').replace(/\\/g, '/'))};\n`);
           if (!existsSync(tdir)) {
             mkdirSync(tdir, { recursive: true });
+            // The test API as it really is, read from the Scenario source: a writer that guesses methods writes tests that never run.
+            const api = classApi(readFileSync(join(o.root, 'packages', 'referee', 'src', 'scenario.ts'), 'utf8'), 'Scenario');
+            const tm = lc.testModel ?? lc.model;
             const batches = itemBatches(items, 10);
             for (let k = 0; k < batches.length; k++) {
-              const rt = await askLine(`itemtests-${k}`, itemTestsAsk(batches[k], tests, sheet), 12000, round);
+              const rt = await askLine(`itemtests-${k}`, itemTestsAsk(batches[k], tests, sheet, api), 12000, round, tm);
               s6.jobs.push(rt.job);
               writeFileSync(join(tdir, `items-${k}.test.ts`), namedBlocks(rt.text)['items.test.ts'] ?? fenced(rt.text, 'ts')[0] ?? '');
             }
+            // Type-check the files; a file that does not compile goes back once with its errors, then is dropped.
+            writeFileSync(join(cdir, 'tsconfig.json'), JSON.stringify({ extends: '../../../tsconfig.json', include: ['itemtests/*.test.ts'] }));
+            const typeErrors = async () => tscErrorsByFile((await sh(process.execPath, [tsc, '--noEmit', '-p', join(cdir, 'tsconfig.json')], o.root, 300_000)).out);
+            const firstErrors = [...(await typeErrors())].filter(([f]) => f.includes('/itemtests/'));
+            for (const [f, es] of firstErrors) {
+              const file = resolve(o.root, f);
+              const rf = await askLine('itemtests-fix', itemTestsFixAsk(readFileSync(file, 'utf8'), es, api), 12000, round, tm);
+              s6.jobs.push(rf.job);
+              writeFileSync(file, namedBlocks(rf.text)['items.test.ts'] ?? fenced(rf.text, 'ts')[0] ?? '');
+            }
+            const stillBad = firstErrors.length ? [...(await typeErrors())].filter(([f]) => f.includes('/itemtests/')).map(([f]) => f) : [];
+            for (const f of stillBad) rmSync(resolve(o.root, f));
+            log(`item tests: ${batches.length} files written (${tm.model}); ${firstErrors.length} did not type-check, ${stillBad.length} dropped after one fix`);
           }
           const run = async (packDir: string) => {
             const cfg = join(dir, `vitest.items-${packDir === cdir ? 'cand' : 'gold'}.mjs`);
@@ -604,10 +620,11 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
         if (lc.checks.includes('playout') && does) doubts.push(...(await checkPlayouts(items, does, lc.judge)));
         const per = new Map<string, Set<string>>();
         for (const d of doubts) per.set(d.slot, new Set([...(per.get(d.slot) ?? []), d.check]));
-        // A failed item test counts double: measured on four saved packs it was nearly always right (9 false of 139),
-        // while quote and playout each doubt many right cards; together, or with a test, they are worth a repair.
-        const weight = (s: string) => [...(per.get(s) ?? [])].reduce((n, k) => n + (k === 'test' ? 2 : 1), 0);
-        const sure = doubts.filter((d) => weight(d.slot) >= (lc.minAgree ?? 1));
+        // Which doubts go to repair: by default any check; `repairOn` narrows it. Measured on four saved packs against the
+        // card-checked reference, item tests written by Sonnet with the API listing found 39 of 57 wrong cards with 16 false
+        // alarms of 139, while code quotes and playout summaries each doubt most right cards: report those, repair on tests.
+        const weight = (s: string) => [...(per.get(s) ?? [])].filter((k) => !lc.repairOn || lc.repairOn.includes(k as Doubt['check'])).length;
+        const sure = doubts.filter((d) => (!lc.repairOn || lc.repairOn.includes(d.check)) && weight(d.slot) >= (lc.minAgree ?? 1));
         lineRounds++;
         metrics.lineDoubts = new Set(sure.map((d) => d.slot)).size;
         s6.gates.push({ gate: 'line-to-code', pass: !sure.length, metrics: { items: items.length, doubted: per.size, quote: doubts.filter((d) => d.check === 'quote').length, tests: doubts.filter((d) => d.check === 'test').length, playout: doubts.filter((d) => d.check === 'playout').length, sent: metrics.lineDoubts }, findings: sure.map((d) => `${d.slot} ${d.check}: ${d.reason.slice(0, 200)}`) } as GateResult);
