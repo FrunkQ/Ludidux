@@ -53,7 +53,7 @@ for (let g = 0; g < games; g++) {
     line.push(`${seat} ${k} ${sc}${s.result?.winners.includes(seat) ? ' (won)' : ''}`);
   }
   console.log(`game ${g}: ${line.join(', ')}${rec.error ? `  ERROR ${rec.error}` : ''}`);
-  if (dir) appendFileSync(join(dir, 'games.jsonl'), JSON.stringify({ game: g, seed, players: rec.players, scores: Object.fromEntries(s.seats.map((x) => [x, scoreOf(rt, s, x)])), winners: s.result?.winners ?? [], answers: rec.answers.length, error: rec.error, why: rec.moves.filter((m) => m.why?.notes || m.why?.summary).slice(0, 40).map((m) => ({ n: m.n, seat: m.seat, said: m.said, why: m.why?.summary })) }) + '\n');
+  if (dir) appendFileSync(join(dir, 'games.jsonl'), JSON.stringify({ game: g, seed, players: rec.players, scores: Object.fromEntries(s.seats.map((x) => [x, scoreOf(rt, s, x)])), winners: s.result?.winners ?? [], answers: rec.answers.length, error: rec.error, why: rec.moves.filter((m) => m.why?.notes || (m.why?.summary && m.why.summary !== 'Only one legal move.')).slice(0, Number(opt('keep-why', '200'))).map((m) => ({ n: m.n, seat: m.seat, player: m.player, said: m.said, why: m.why?.summary, ...(m.why?.notes ? { notes: m.why.notes } : {}) })) }) + '\n');
 }
 const summary = Object.fromEntries(
   Object.entries(per).map(([k, v]) => [k, { seats: v.seatsPlayed, meanScore: Number((v.scores.reduce((a, x) => a + x, 0) / Math.max(1, v.scores.length)).toFixed(2)), best: Math.max(...v.scores), wins: v.wins, msPerMove: v.moves ? Math.round(v.ms / v.moves) : 0 }]),

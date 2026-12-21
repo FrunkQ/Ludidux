@@ -4,7 +4,7 @@
 // move's reason so the workbench's "Why?" shows it. Jev (a decision model) gives
 // option probabilities, not words, so its reason is the ranking.
 //
-// Importing this file registers the kinds: jev, claude-haiku, claude-sonnet.
+// Importing this file registers the kinds: jev, claude-haiku, claude-sonnet, coach-haiku, coach-sonnet.
 // Settings come from the environment so table-match and the workbench server share them:
 //   LUDIDUX_RULES   rules text file shown to the model (default none)
 //   LUDIDUX_NAMES   JSON file slot -> plain name (private, for local packs; default none)
@@ -17,12 +17,13 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Json } from '@ludidux/graph';
 import { legalAnswers, view, type GameState, type Runtime, type SeatId } from '@ludidux/core';
-import { registerPlayer, type Player, type Considered } from '@ludidux/referee';
+import { registerPlayer, rolloutPlayer, type Player, type Considered } from '@ludidux/referee';
 import { AnthropicModel, costOf } from '../pipeline/model.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const read = (env: string) => (process.env[env] && existsSync(process.env[env]!) ? readFileSync(process.env[env]!, 'utf8') : '');
-const names: Record<string, string> = (() => {
+// LUDIDUX_NAMES maps a slot to a plain name, or to { name, text } with the card's own words (private, verified).
+const names: Record<string, string | { name: string; text?: string }> = (() => {
   try {
     return JSON.parse(read('LUDIDUX_NAMES') || '{}');
   } catch {
@@ -50,7 +51,12 @@ const grouped = (xs: string[]) => {
   for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
   return [...n].map(([x, k]) => (k > 1 ? `${k} x ${x}` : x));
 };
-const label = (slot: string) => (names[slot] ? `${names[slot]} [${slot}]` : slot);
+const label = (slot: string) => {
+  const n = names[slot];
+  if (!n) return slot;
+  if (typeof n === 'string') return `${n} [${slot}]`;
+  return `${n.name} [${slot}]${n.text ? ` ("${n.text}")` : ''}`;
+};
 
 /** The seat's view in words: scores and counters, every zone it can see, sizes of the rest. */
 export function describeView(rt: Runtime, s: GameState, seat: SeatId): string {
@@ -153,6 +159,43 @@ function claudePlayer(seed: string, model: string, name: string): Player {
   };
 }
 
+/**
+ * Coach: the search player picks the move (quick playouts, free), then Claude explains
+ * the plan behind it and gives a learner tip. The words follow the move actually made,
+ * never a different one; the playout scores are shown to Claude as evidence.
+ */
+function coachPlayer(seed: string, model: string, name: string): Player {
+  const search = rolloutPlayer(seed, { samples: 6, depth: 10 }, 'rollout');
+  return {
+    name,
+    async decide(rt, s, seat) {
+      const d = search.decide(rt, s, seat) as Awaited<ReturnType<Player['decide']>>;
+      const c = context(rt, s, seat);
+      if (c.legal.length === 1) return d;
+      const cap = Number(process.env.LUDIDUX_PLAYER_CAP ?? 10);
+      if (monthSpent('stream.play.claude') >= cap) return { ...d, why: { ...d.why!, notes: `(No explanation: Claude allowance of $${cap} this month reached.)` } };
+      const chosen = describeOption(s, d.answer.choice);
+      const top = (d.why?.considered ?? []).slice(0, 4).map((x) => `${describeOption(s, x.choice)}: ${x.score.toFixed(1)}`).join('\n');
+      const system = [
+        'You are a board game coach sitting beside a learner. A search player has already chosen the move for this seat by playing quick test games from each option. Explain, in plain words a learner can follow, the plan that makes the chosen move good here, using only what this seat can see and the rules. Do not argue for a different move. If the reason is unclear, say what the move sets up.',
+        read('LUDIDUX_RULES') ? `The rules:\n${read('LUDIDUX_RULES')}` : '',
+        'Answer with JSON only: {"why": "<one or two plain sentences>", "tip": "<one short lesson a learner can reuse>"}',
+      ].filter(Boolean).join('\n\n');
+      const prompt = `${c.state}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => o.words).join('\n')}\n\nChosen: ${chosen}\nTest-game results for the best options (score against the leader, higher is better):\n${top}`;
+      try {
+        const reply = await new AnthropicModel(model).call({ job: 'stream.play.claude', system, prompt, maxTokens: 2000, effort: 'low' });
+        record({ run: seed, job: 'stream.play.claude', model: reply.model, tokens: reply.tokens, usd: costOf(reply.model, reply.tokens) });
+        const out = JSON.parse(reply.text.slice(reply.text.indexOf('{'), reply.text.lastIndexOf('}') + 1)) as { why?: string; tip?: string };
+        return { answer: d.answer, why: { summary: out.why ?? d.why!.summary, notes: out.tip ? `Tip: ${out.tip}` : undefined, considered: d.why?.considered } };
+      } catch (e) {
+        return { ...d, why: { ...d.why!, notes: `(No explanation: ${(e as Error).message.slice(0, 120)})` } };
+      }
+    },
+  };
+}
+
 registerPlayer({ id: 'jev', label: 'Jev (quick, cheap)', about: 'A fast decision model picks one of the listed options from what its seat can see. Gives a ranking, not words.', sync: false, paid: true, make: (seed) => jevPlayer(seed) });
 registerPlayer({ id: 'claude-haiku', label: 'Claude Haiku (explains)', about: 'Picks from what its seat can see and says why in plain words, with a tip for a learner.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-haiku-5-5', 'claude-haiku') });
 registerPlayer({ id: 'claude-sonnet', label: 'Claude Sonnet (explains well)', about: 'As Haiku, with deeper play and clearer teaching. Costs more per move.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-sonnet-5-5', 'claude-sonnet') });
+registerPlayer({ id: 'coach-haiku', label: 'Search + Haiku coach', about: 'Quick playouts choose the move (strong, free); Claude Haiku explains the plan and gives a tip.', sync: false, paid: true, make: (seed) => coachPlayer(seed, 'claude-haiku-5-5', 'coach-haiku') });
+registerPlayer({ id: 'coach-sonnet', label: 'Search + Sonnet coach', about: 'Quick playouts choose the move; Claude Sonnet explains the plan and gives a tip. Clearer teaching, costs more.', sync: false, paid: true, make: (seed) => coachPlayer(seed, 'claude-sonnet-5-5', 'coach-sonnet') });
