@@ -21,6 +21,10 @@ export interface ItemEffect {
   amount: string;
   /** you, one opponent, each opponent, all players, the owner... */
   who: string;
+  /** Where it comes from: the supply, the deck, a face-up display, a discard pile, your hand, another player, a card or space, nowhere (made by the rule). */
+  from?: string;
+  /** Where it goes: you, another player, the supply, a discard pile, a card or space, nowhere (removed from the game or the score). */
+  to?: string;
 }
 export interface ItemLine {
   slot: string;
@@ -59,8 +63,8 @@ export function itemsAsk(brief: string, batch: SheetItem[]): string {
   return `Game systems brief:
 ${brief}
 
-For each item below, write what it does as one structured line, using the brief's names for resources and players. Read every part of the item's words: an opponent part, a second option, a cost, and "/" (a free mix, not a fixed split) are easy to drop. Write only what this item itself does: leave out rules shared by every item of its kind (a space must be empty, supply limits, refilling a display), which the core rules already cover.
-Return JSON in one \`\`\`items block: [{"slot": "...", "timing": "when placed | when played | when bought | start of round | end of game | ...", "cost": "what must be paid or given up, or none", "effects": [{"what": "resource or component", "change": "gain | spend | pay | steal | convert | give | draw | discard | move | score", "amount": "2, or 2 in any mix of A/B", "who": "you | one opponent | each opponent | all players | owner"}], "choices": "who chooses what, fixed or any mix, or none", "conditions": "what must be true to use it, or none", "lasts": "once | ongoing | end of game"}]
+For each item below, write what it does as one structured line, using the brief's names for resources and players. Read every part of the item's words: an opponent part, a second option, a cost, and "/" (a free mix, not a fixed split) are easy to drop. Write only what this item itself does: leave out rules shared by every item of its kind (a space must be empty, supply limits, refilling a display), which the core rules already cover. For every effect say where it comes from and where it goes, as the item's words say: "draw" from a deck, "take" from a face-up display and "gain" from the supply are different rules.
+Return JSON in one \`\`\`items block: [{"slot": "...", "timing": "when placed | when played | when bought | start of round | end of game | ...", "cost": "what must be paid or given up, or none", "effects": [{"what": "resource or component", "change": "gain | spend | pay | steal | convert | give | draw | discard | move | score", "amount": "2, or 2 in any mix of A/B", "who": "you | one opponent | each opponent | all players | owner", "from": "the supply | the deck | a face-up display | a discard pile | your hand | another player | a card or space | nowhere", "to": "you | another player | the supply | a discard pile | a card or space | nowhere"}], "choices": "who chooses what, fixed or any mix, or none", "conditions": "what must be true to use it, or none", "lasts": "once | ongoing | end of game"}]
 Items:
 ${batch.map((x) => `- ${x.slot}: ${x.note}`).join('\n')}`;
 }
@@ -81,7 +85,7 @@ export function parseItems(text: string): ItemLine[] {
 /** A structured line in plain words, for the judge and for the encode prompt. */
 export function renderItem(l: ItemLine): string {
   if (l.text) return l.text;
-  const fx = (l.effects ?? []).map((e) => `${e.who} ${e.change} ${e.amount} ${e.what}`.replace(/\s+/g, ' ').trim());
+  const fx = (l.effects ?? []).map((e) => `${e.who} ${e.change} ${e.amount} ${e.what}${e.from ? ` from ${e.from}` : ''}${e.to ? ` to ${e.to}` : ''}`.replace(/\s+/g, ' ').trim());
   const parts = [`Timing: ${l.timing || 'not given'}.`, `Effects: ${fx.length ? fx.join('; ') : 'none'}.`];
   if (l.cost && !/^none$/i.test(l.cost)) parts.push(`Cost: ${l.cost}.`);
   if (l.choices && !/^none$/i.test(l.choices)) parts.push(`Choices: ${l.choices}.`);
@@ -239,7 +243,7 @@ export async function validateItems(items: SheetItem[], lines: Record<string, st
 export function fixAsk(checks: ItemCheck[]): string {
   const q = new Map(ITEM_QUESTIONS.map((x) => [x.id, x.text]));
   const bad = checks.filter((c) => c.status === 'fix' || c.status === 'missing');
-  return `These structured lines do not match their item's words. Rewrite each one following the item exactly, as JSON in one \`\`\`items block, in the same shape as before: [{"slot": "...", "timing": "...", "cost": "...", "effects": [{"what": "...", "change": "...", "amount": "...", "who": "..."}], "choices": "...", "conditions": "...", "lasts": "..."}].
+  return `These structured lines do not match their item's words. Rewrite each one following the item exactly, as JSON in one \`\`\`items block, in the same shape as before: [{"slot": "...", "timing": "...", "cost": "...", "effects": [{"what": "...", "change": "...", "amount": "...", "who": "...", "from": "...", "to": "..."}], "choices": "...", "conditions": "...", "lasts": "..."}].
 ${bad.map((c) => (c.status === 'missing' ? `- ${c.slot}: no line was written. The item says: "${c.note}"` : `- ${c.slot}: the item says "${c.note}"; your line says "${c.ours}". Failed: ${c.failed.map((f) => (q.get(f) ? `${f} (${q.get(f)})` : f)).join('; ')}`)).join('\n')}
 ${ITEM_HINTS}`;
 }

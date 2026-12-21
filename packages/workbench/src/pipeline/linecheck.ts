@@ -20,7 +20,8 @@ export interface ItemLineRef {
 }
 export interface Doubt {
   slot: string;
-  check: 'quote' | 'test' | 'playout';
+  /** places: the code takes from a place the line does not name, or never draws from the deck the line names (flowcheck.ts). */
+  check: 'quote' | 'test' | 'playout' | 'places';
   reason: string;
 }
 

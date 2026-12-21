@@ -30,6 +30,7 @@ import { checkCards, type CardJudge } from './cardcheck.js';
 import { checkPlayouts, checkQuotes, classApi, doubtsFinding, itemTestsAsk, itemTestsFixAsk, parseQuotes, quotesAsk, testDoubts, tscErrorsByFile, type Doubt } from './linecheck.js';
 import { BRIEF_ASK, fixAsk, itemBatches, itemsAsk, parseItems, renderItem, validateItems, type ItemJudge, type ItemLine } from './items.js';
 import { isGap } from '../gaps.js';
+import { flowMismatches, type ItemFlows, type PlaceClass } from './flowcheck.js';
 
 export interface PipelineOptions {
   root: string;
@@ -78,7 +79,7 @@ export interface PipelineOptions {
    * against the item's line. `model` writes the quotes and tests (a cheap one will do); `judge` compares.
    * Items doubted by at least `minAgree` checks go into one repair round.
    */
-  lineChecks?: { checks: ('quote' | 'tests' | 'playout')[]; model: ModelClient; testModel?: ModelClient; judge: CardJudge; minAgree?: number; repairOn?: ('quote' | 'test' | 'playout')[] };
+  lineChecks?: { checks: ('quote' | 'tests' | 'playout' | 'places')[]; model: ModelClient; testModel?: ModelClient; judge: CardJudge; minAgree?: number; repairOn?: ('quote' | 'test' | 'playout' | 'places')[] };
   log?: (line: string) => void;
   /** Live viewing (the local workbench): called whenever run.json is saved. */
   onUpdate?: (run: Run) => void;
@@ -618,6 +619,15 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
           doubts.push(...td.doubts);
         }
         if (lc.checks.includes('playout') && does) doubts.push(...(await checkPlayouts(items, does, lc.judge)));
+        // Free and static: where each item's code takes things from, against where its line says (flowcheck.ts).
+        const flows = (check as { itemFlows?: ItemFlows[] }).itemFlows;
+        if (lc.checks.includes('places') && flows) {
+          const zones = (check as { zonePlaces?: { name: string; place: PlaceClass }[] }).zonePlaces ?? [];
+          for (const m of flowMismatches(flows, new Map(Object.entries(itemLines)), zones)) {
+            const why = [...(m.codeOnly.length ? [`the code takes from ${m.codeOnly.join(' and ')}, which the line does not name`] : []), ...(m.wordsOnly.length ? [`the line draws from ${m.wordsOnly.join(' and ')}, which the code never touches`] : [])];
+            doubts.push({ slot: m.slot, check: 'places', reason: why.join('; ') });
+          }
+        }
         const per = new Map<string, Set<string>>();
         for (const d of doubts) per.set(d.slot, new Set([...(per.get(d.slot) ?? []), d.check]));
         // Which doubts go to repair: by default any check; `repairOn` narrows it. Measured on four saved packs against the
@@ -627,9 +637,9 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
         const sure = doubts.filter((d) => (!lc.repairOn || lc.repairOn.includes(d.check)) && weight(d.slot) >= (lc.minAgree ?? 1));
         lineRounds++;
         metrics.lineDoubts = new Set(sure.map((d) => d.slot)).size;
-        s6.gates.push({ gate: 'line-to-code', pass: !sure.length, metrics: { items: items.length, doubted: per.size, quote: doubts.filter((d) => d.check === 'quote').length, tests: doubts.filter((d) => d.check === 'test').length, playout: doubts.filter((d) => d.check === 'playout').length, sent: metrics.lineDoubts }, findings: sure.map((d) => `${d.slot} ${d.check}: ${d.reason.slice(0, 200)}`) } as GateResult);
+        s6.gates.push({ gate: 'line-to-code', pass: !sure.length, metrics: { items: items.length, doubted: per.size, quote: doubts.filter((d) => d.check === 'quote').length, tests: doubts.filter((d) => d.check === 'test').length, playout: doubts.filter((d) => d.check === 'playout').length, places: doubts.filter((d) => d.check === 'places').length, sent: metrics.lineDoubts }, findings: sure.map((d) => `${d.slot} ${d.check}: ${d.reason.slice(0, 200)}`) } as GateResult);
         writeFileSync(join(dir, 'linecheck.json'), JSON.stringify({ doubts, sent: sure }, null, 1));
-        log(`line-to-code: ${doubts.length} doubts (quote ${doubts.filter((d) => d.check === 'quote').length}, tests ${doubts.filter((d) => d.check === 'test').length}, playout ${doubts.filter((d) => d.check === 'playout').length}); ${metrics.lineDoubts} items sent to repair`);
+        log(`line-to-code: ${doubts.length} doubts (quote ${doubts.filter((d) => d.check === 'quote').length}, tests ${doubts.filter((d) => d.check === 'test').length}, playout ${doubts.filter((d) => d.check === 'playout').length}, places ${doubts.filter((d) => d.check === 'places').length}); ${metrics.lineDoubts} items sent to repair`);
         if (sure.length) failures.push(doubtsFinding(sure, itemLines));
       }
       const pass = failures.length === 0;

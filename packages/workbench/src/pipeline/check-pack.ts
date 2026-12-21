@@ -15,6 +15,7 @@ import { fidelity } from '../fidelity.js';
 import { auditScripts } from '../scripts.js';
 import { sheetDiff } from './repair.js';
 import { cardActivity, describeCards, inertCards } from './cardcheck.js';
+import { itemFlows, zonePlaces } from './flowcheck.js';
 
 // Optional: --sheet <components.json> compares the pack with the approved component sheet.
 const argv = process.argv.slice(2);
@@ -43,6 +44,13 @@ try {
     } catch (e) {
       out.cardError = String((e as Error).message ?? e).slice(0, 300);
     }
+  }
+  // Where each item takes things from and puts them, read statically from its code (flowcheck.ts).
+  try {
+    out.itemFlows = itemFlows(pack).map(({ moves: _m, ...f }) => f);
+    out.zonePlaces = zonePlaces(pack);
+  } catch (e) {
+    out.flowError = String((e as Error).message ?? e).slice(0, 300);
   }
   out.lint = lintPack(pack).map((i) => `${i.level}: ${i.message}`);
   // Static link check: every declared rule must be tagged on at least one block.

@@ -90,19 +90,19 @@ const helperJudge: HelperJudge | undefined = !hc ? undefined : hc === 'fake' ? n
 const cc = opt('card-check');
 const cardJudge: CardJudge | undefined = !cc ? undefined : cc === 'fake' ? new FakeCardJudge() : cc === 'jev' || cc.startsWith('typesafe/') ? new JevCardJudge(cc === 'jev' ? undefined : cc, { ledger, run: runId }) : new ClientCardJudge(new AnthropicModel(cc), ledger, runId);
 const itemJudge: ItemJudge | undefined = !cc ? undefined : cc === 'fake' ? new FakeItemJudge() : cc === 'jev' || cc.startsWith('typesafe/') ? new JevItemJudge(cc === 'jev' ? undefined : cc, { ledger, run: runId }) : new ClientItemJudge(new AnthropicModel(cc), ledger, runId);
-// --line-checks quote,tests,playout: line-to-code checks once the pack passes (linecheck.ts), judged by --card-check's
+// --line-checks quote,tests,playout,places (places is free and static: flowcheck.ts): line-to-code checks once the pack passes (linecheck.ts), judged by --card-check's
 // judge (Jev by default); --line-model writes the quotes and item tests (default claude-haiku-5-5); --line-agree N:
 // items must be doubted by N checks to go into repair (default 1). Off by default; paid calls go in the ledger.
 const lcs = opt('line-checks');
 const lineChecks = !lcs ? undefined : {
-  checks: lcs.split(',').map((x) => x.trim()) as ('quote' | 'tests' | 'playout')[],
+  checks: lcs.split(',').map((x) => x.trim()) as ('quote' | 'tests' | 'playout' | 'places')[],
   model: fake ? model : (new AnthropicModel(opt('line-model', 'claude-haiku-5-5')!) as ModelClient),
   judge: cardJudge ?? (fake ? new FakeCardJudge() : new JevCardJudge(undefined, { ledger, run: runId })),
   minAgree: Number(opt('line-agree', '1')),
   // --line-test-model: the writer of the item tests, if not --line-model (measured: Sonnet's tests caught nearly twice Haiku's).
   testModel: fake || !opt('line-test-model') ? undefined : (new AnthropicModel(opt('line-test-model')!) as ModelClient),
   // --line-repair test,quote,playout: which checks' doubts go to repair (default all); the others are reported only.
-  repairOn: opt('line-repair') ? (opt('line-repair')!.split(',').map((x) => x.trim()) as ('quote' | 'test' | 'playout')[]) : undefined,
+  repairOn: opt('line-repair') ? (opt('line-repair')!.split(',').map((x) => x.trim()) as ('quote' | 'test' | 'playout' | 'places')[]) : undefined,
 };
 // --hide-module <name> (repeatable) leaves a Kit module out of the context pack, for runs without the mechanism library.
 // --hide-pack <name> (repeatable) leaves another worked example pack out too, to measure a helper on its own.
