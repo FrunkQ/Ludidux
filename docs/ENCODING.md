@@ -601,6 +601,51 @@ const A = abilities.define({ zones, inPlay: ['tableau'], abilities: [
 - Inside an ability, read the event with `it.event('name')` (the Core's
   `field(record, name)`).
 
+## Turn order and the first player: the `turnOrder` helper
+
+Rulebooks say first player, start player, lead player, dealer; "pass the start
+player token to the left", "the last player becomes first player", "turn order
+follows the track", "the player in last place goes first", "bid for turn
+order", "snake order", "reverse", "skip the next player", "take another turn",
+"once you pass you are out of the round", "the first to pass starts next
+round". One helper keeps the order (a list of seats), the first player, the
+direction of play, and per seat the turns to skip, extra turns owed and when it
+passed. All of it is public.
+
+```ts
+import { turnOrder } from '@ludidux/kit';
+const T = turnOrder.define({ marker: true });   // marker: any component, kept in a per-seat zone firstPlayer
+zones: [...T.zones()], vars: [...T.vars()]
+T.start(seat | 'random', { markerFrom: zone('box') })   // default: the first seat
+T.round((s) => body)            // every seat takes a turn in this round's order (T.turn inside)
+eachSeat(T.order(), ...)        // or give T.order() to ending.rounds / workers.rounds
+T.passMarker('next' | 'back' | 'last'); T.setFirst(seat)
+T.setBy((s) => counter('track', s), { desc: true, ties: 'previous' })   // track, score, previous result
+T.bid({ max: (s) => counter('coins', s), sealed: true, pay: (s, n) => transfer(n, 'coins', s, 'supply') })
+T.setTo(list); T.reverseOrder()                 // an order picked elsewhere; snake order
+T.untilAllPass((s) => ... T.pass(s) ...)        // turns go round until everyone has passed
+T.setBy((s) => T.passedAt(s))                   // first to pass goes first next round
+T.play((s) => body, { until })                  // continuous play: T.reverse(), T.skip(T.next(s)), T.extraTurn(s), T.nextIs(seat)
+```
+
+- Changes to the order made during a round count from the next round
+  (`eachSeat` reads the order when the round starts). In continuous play
+  (`T.play`) the next seat is worked out after every turn, so reversing and
+  skipping take effect at once.
+- `T.turn(seat, body)` is one turn with skips and extra turns; `T.round`,
+  `T.untilAllPass` and `T.play` use it. An extra turn is lost if the seat
+  passed or went out meanwhile. Seats that are out are never next.
+- Ties in `setBy` keep the order they had (`'previous'`), swap round
+  (`'reverse'`) or go round the table from the first player (`'table'`). The
+  first of the new order takes the marker.
+- Passing uses the seat status `passed`; `untilAllPass` brings every seat back
+  in at its start and end, and `passedAt` is kept until the next one.
+- `T.position(seat)` (from 1) is a key for "later in turn order wins the tie".
+- Other helpers work the order out, this one keeps it: `T.setTo(fame.order())`
+  from a track, `T.setBy((s) => A.bidOf(s), { desc: true })` or
+  `T.setBy((s) => A.passOrder(s))` after an auction. `T.bid` is a plain
+  one-bid-each for turn order; for raise-or-pass bidding use `auction`.
+
 ## Pitfalls (each one has bitten a past attempt)
 
 1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The
