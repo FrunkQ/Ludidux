@@ -345,6 +345,35 @@ with; when every one it holds must go, nothing is asked.
 Every counter amount moves through `transfer` (pitfall 16), so the referee can
 see where each point came from and went.
 
+## Markets and displays: rows that refill
+
+Anything laid out face up for players to pick from, and topped up when one is
+taken, is a display: a market row, river, offer, conveyor, the face-up quests or
+buildings for sale. Cards, tiles, dice, tokens: the helper does not care.
+
+```ts
+import { market, rollFace } from '@ludidux/kit';
+const row = market.row({ from: zone('deck'), size: 5, fill: 'slide', costs: [0, 1, 2, 3, 4] });
+zones: [..., ...row.zones(), market.reserveZone()]
+row.refill()                                   // first deal, and after every take
+row.choose(seat, 'pick', { where: (c) => le(row.price(c), counter('coins', seat)) })
+row.buy(seat, $('pick'), zone('tableau', seat), { counter: 'coins' })
+```
+
+- `fill: 'inPlace'` (default) puts the new item in the gap; `'slide'` moves
+  everything toward slot 1 (the cheap end) and adds at the far end.
+- Price = printed `cost` prop + `costs[slot - 1]`. `fee: { counter }` instead
+  leaves a coin on each item passed over, collected by whoever takes it.
+  Several resources: `buy(..., { pay: (price) => ... })`.
+- `market.tiers([{ from, size }, ...])`: one line per level, each from its own
+  deck; lines count from 1.
+- `row.reserve(seat, c, { limit, then })` and `market.reserveTop(seat, deck)`
+  hold an item for later; buying it later pays the printed price only.
+- `row.wipe(discard)`, `row.wipeWhile(cond, discard, { max })` ("if three wilds
+  show, discard the row and deal again"), `row.drop(discard)` (the item in slot
+  1 leaves each round).
+- Dice on offer: `onFill: (d) => rollFace(d)`.
+
 ## Pitfalls (each one has bitten a past attempt)
 
 1. A prompt that can be empty needs `ifNone: 'skip'`, or the game stops. The

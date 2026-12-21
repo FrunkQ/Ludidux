@@ -58,6 +58,10 @@ export const CASES: RecognitionCase[] = [
   { rule: 'Hand your whole hand to the player on your right.', right: ['hand', 'draft'] },
   { rule: 'Lead any card; the others must play the same suit if they can, and the highest takes all four.', right: ['tricks'] },
   { rule: 'Lay down three or more cards of the same rank, or in sequence in one suit.', right: ['rummy'] },
+  { rule: 'When you buy a contract from the offer, slide the others along and turn up a new one at the end.', right: ['market.row'] },
+  { rule: 'To take a card further along, leave one coin on every card you pass.', right: ['market.row'] },
+  { rule: 'Keep three level-one and three level-two buildings face up, each topped up from its own pile.', right: ['market.tiers'] },
+  { rule: 'Instead of buying, you may put one card from the display face up in front of you to buy on a later turn (no more than two).', right: ['market.reserve'] },
 ];
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');

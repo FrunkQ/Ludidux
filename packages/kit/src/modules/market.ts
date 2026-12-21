@@ -39,3 +39,4 @@ export const gain = (card: E<Comp> | E<Maybe<Comp>>, to: E<Zone>): Stmt => move(
 /** Number of empty piles among the given slots. */
 export const emptyPiles = (slots: string[]): E<List<Zone>> => filter(piles(slots), (z) => isEmpty(cards(z)));
 
+export * from './marketrow.js';
