@@ -9,7 +9,8 @@
 //   npx tsx packages/workbench/src/menu-recognition.ts --judge fake   (free dry run)
 //
 // Jev goes through OpenRouter's Choice endpoint (OPENROUTER_API_KEY), as the
-// helper double check does. About 70 calls a run, well under a cent.
+// helper double check does. About 70 calls a run, about 3 cents (21 Dec: 32/35 without
+// the words, 34/35 with them, same answers over two runs).
 
 import { createHash } from 'node:crypto';
 import { HELPER_MENU, renderMenu } from '@ludidux/kit';
