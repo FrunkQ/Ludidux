@@ -224,6 +224,38 @@ and pieces.
 See `packs/hundred-four` (race to a penalty total, lowest wins) and
 `packs/seventeen-piles` (most points, then fewest turns).
 
+## Tracks with bonuses: the `tracks` helper
+
+A marker moving along numbered spaces (score, reputation, fame, tech levels,
+temperature, threat, time, turn order) is a number, whatever shows it on the
+board: a cube, disc, pawn, a die or card used as a marker. Do not move a
+marker component and read its place; `import { tracks } from '@ludidux/kit'`.
+
+- **Define it.** `const T = tracks.define({ name: 'fame', last: 10, first?,
+  start?, perSeat?: true, end?: 'stop' | 'loop', spaces?, values?, past?,
+  eachStep? })`; declare `counters: [...T.counters()]` and
+  `vars: [...T.vars()]`. One track per tech, god or level when there are
+  several.
+- **Move it.** `T.advance(me, n)` stops at the last space (steps beyond go to
+  `past(seat, extra)`) unless the track loops; `T.retreat(me, n)` stops at the
+  first space; `T.moveTo(me, k)`. Read `T.pos`, `T.space`, `T.laps`,
+  `T.atLeast(me, k)`, `T.atEnd(me)`, `T.value(me)` (the number printed on
+  the space), `T.leaders()`.
+- **Bonuses.** `spaces: [{ at: 5, then: (s) => ... }]`, or `{ every: 10 }`.
+  `when: 'reach'` (default: each seat once, first time it reaches or passes),
+  `'each pass'`, `'land'` (ends exactly there), `'drop below'`. `first:
+  'only'` gives `then` to the first seat to get there and `later` to the rest.
+  `eachStep(seat, steps)` once per move ("1 point per step"). Bonuses fire
+  after the marker moves, in the order of travel.
+- **A shared track** (`perSeat: false`): temperature, threat, doom. The seat
+  passed to `advance` takes the bonuses; `T.atEnd()` is the end trigger
+  condition for `ending.triggerWhen`.
+- **A score track** is the score: `{ counter: 'vp', quantity: true, end:
+  'loop' }` moves the points by `transfer` from `'nowhere'`, so each point
+  still says where it came from.
+- **Turn order**: `eachSeat(seatOrder(T.order({ lowest?, ties: 'first arrived
+  first' | 'last arrived first' })), ...)`.
+
 ## Boards and pieces that move: the `board` helpers
 
 Do not write move generation, attack tests or path finding in script blocks. The

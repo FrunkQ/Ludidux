@@ -35,5 +35,8 @@ export * as objectives from './modules/objectives.js';
 // Worker placement: any pieces, dice, cards or tokens placed on any components acting as action spaces; blocking,
 // capacity, bumping, later resolution, recall.
 export * as workers from './modules/workers.js';
+// Tracks: a marker moving along numbered spaces (score, reputation, tech, temperature, turn order), with bonuses
+// at spaces, thresholds, every Nth space and past the end. The position is a number, whatever shows it.
+export * as tracks from './modules/tracks.js';
 export { HELPER_MENU, MATCHING, SCRIPT_RULES, menuIds, menuFiles, renderMenu, type ComponentRole, type MenuGroup, type MenuRow } from './menu.js';
 export { helperHooks, helperOf, noteProblems, scriptSignals, checkedKind, signalWords, type ScriptSignals } from './scripts.js';
