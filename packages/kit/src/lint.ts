@@ -20,6 +20,8 @@ const BINDERS: Record<string, string[]> = {
 export function lintPack(pack: GamePack): LintIssue[] {
   const issues: LintIssue[] = [];
   const err = (code: string, message: string, where?: string) => issues.push({ level: 'error', code, message, where });
+  // Reading packs written before transfer existed (saved model runs): LUDIDUX_ALLOW_ADJUST=1 makes that one rule a warning.
+  const oldPacks = typeof process !== 'undefined' && process.env?.LUDIDUX_ALLOW_ADJUST === '1';
   const warn = (code: string, message: string, where?: string) => issues.push({ level: 'warn', code, message, where });
 
   const zones = new Map(pack.zones.map((z) => [z.name, z]));
@@ -83,7 +85,7 @@ export function lintPack(pack: GamePack): LintIssue[] {
           if (!counters.has(n)) err('unknown-counter', `counter "${n}" is not declared`, where);
           // Quantities (points, resources, money, tokens) change only by transfer, which says where they come from and go.
           const def = (pack.counters ?? []).find((c) => c.name === n);
-          if (def && def.kind !== 'bookkeeping' && (b.k === 'adjust' || b.k === 'setCounter')) warn('counter-needs-transfer', `counter "${n}" is a quantity: change it with transfer(amount, '${n}', from, to), saying where it comes from and where it goes ('supply' or 'nowhere' when the rule creates or destroys it); declare it kind: 'bookkeeping' only for round numbers, markers and flags`, where);
+          if (def && def.kind !== 'bookkeeping' && (b.k === 'adjust' || b.k === 'setCounter')) (oldPacks ? warn : err)('counter-needs-transfer', `counter "${n}" is a quantity: change it with transfer(amount, '${n}', from, to), saying where it comes from and where it goes ('supply' or 'nowhere' when the rule creates or destroys it); declare it kind: 'bookkeeping' only for round numbers, markers and flags`, where);
           if (b.k === 'transfer' && def?.kind === 'bookkeeping') err('transfer-bookkeeping', `counter "${n}" is bookkeeping: set it with setCounter, not transfer`, where);
           if (b.k === 'transfer' && def?.supply && !counters.has(def.supply)) err('unknown-counter', `counter "${n}" names supply counter "${def.supply}", which is not declared`, where);
           break;

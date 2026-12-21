@@ -8,8 +8,7 @@ import {
   definePack, eachSeat, emit, endGame, eq, filter, first, forEach, gather, ge, gt, has, isEmpty, isNull, let_, lit,
   loop, lt, map, move, moveAll, mul, ne, not, or, peek, prompt, prop, repeat, runEffect, seatCount, seats, seq,
   setStatus, setVar, shuffle, status, sum, top, v, when, zone,
-  type Comp, type E, type List, type Seat, type Stmt,
-} from '@ludidux/kit';
+  type Comp, type E, type List, type Seat, type Stmt, transfer } from '@ludidux/kit';
 
 // ---------------------------------------------------------------- helpers (Kit macros: expand to blocks)
 
@@ -143,7 +142,7 @@ const flow: Stmt = seq(
       ),
       // Round end: highest hand wins; tie broken by highest total in discard; still tied, all tied win
       let_('winners', roundWinners),
-      R('R10', forEach($<List<Seat>>('winners'), (s) => adjust('tokens', s, 1))),
+      R('R10', forEach($<List<Seat>>('winners'), (s) => transfer(1, 'tokens', 'nowhere', s))),
       R('R10', setVar('start', null, first($<List<Seat>>('winners')))),
       R('R11', when(any(seats(), (s) => ge(counter('tokens', s), target2p)), endGame(filter(seats(), (s) => ge(counter('tokens', s), target2p))))),
     ),

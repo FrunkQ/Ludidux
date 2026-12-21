@@ -481,18 +481,29 @@ function applyEffect(ctx: Ctx, n: Stmt, chain: Chain, c: ops.Cause, stack: Frame
       if (!def) throw new EngineError(`transfer: no counter "${n.counter}" in this pack`, n.id);
       let amount = ev(n.amount) as number;
       if (!Number.isSafeInteger(amount) || amount < 0) throw new EngineError(`transfer of ${n.counter}: ${amount} is not a whole number of 0 or more`, n.id);
-      // Each end as a counter key, or null for an end without one (an unlimited supply, nowhere).
-      const end = (e: Extract<Stmt, { k: 'transfer' }>['from']): string | null => ('seat' in e ? key(n.counter, ev(e.seat) as SeatId) : e.place === 'supply' && def.supply ? key(def.supply, null) : null);
-      const from = end(n.from), to = end(n.to);
-      const have = from === null ? Infinity : (s.counters[from] ?? 0);
+      // Each end: a counter (a seat's, or the supply counter), marks on a component (tokens piled on a card or space),
+      // or none (an unlimited supply, nowhere). What a source can give: down to its counter's min (a counter without a
+      // min may go below zero, as debts and penalties do); marks never below zero.
+      type End = Extract<Stmt, { k: 'transfer' }>['from'];
+      const at = (e: End): { counter: string; min: number } | { comp: string } | null => {
+        if ('seat' in e) return { counter: key(n.counter, ev(e.seat) as SeatId), min: def.min ?? -Infinity };
+        if ('comp' in e) return { comp: ev(e.comp) as string };
+        if (e.place === 'supply' && def.supply) return { counter: key(def.supply, null), min: rt.counterDefs.get(def.supply)?.min ?? -Infinity };
+        return null;
+      };
+      const markName = (e: End) => ('comp' in e ? (e.mark ?? n.counter) : n.counter);
+      const from = at(n.from), to = at(n.to);
+      const have = from === null ? Infinity : 'comp' in from ? (s.components[from.comp]?.marks?.[markName(n.from)] ?? 0) : (s.counters[from.counter] ?? 0) - from.min;
       if (have < amount) {
         if (n.short === 'error') throw new EngineError(`transfer of ${amount} ${n.counter}: the source has only ${have}`, n.id);
         if (n.short !== 'partial') return;
         amount = have;
       }
       if (!amount) return;
-      if (from !== null) ops.setCounter(rt, s, from, (s.counters[from] ?? 0) - amount, c);
-      if (to !== null) ops.setCounter(rt, s, to, (s.counters[to] ?? 0) + amount, c);
+      if (from && 'comp' in from) ops.mark(rt, s, from.comp, markName(n.from), -amount, c);
+      else if (from) ops.setCounter(rt, s, from.counter, (s.counters[from.counter] ?? 0) - amount, c);
+      if (to && 'comp' in to) ops.mark(rt, s, to.comp, markName(n.to), amount, c);
+      else if (to) ops.setCounter(rt, s, to.counter, (s.counters[to.counter] ?? 0) + amount, c);
       return;
     }
     case 'setVar': {

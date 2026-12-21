@@ -13,7 +13,7 @@ describe('interpreter bindings', () => {
       rules: [],
       zones: [],
       components: [],
-      counters: [{ name: 'hits', perSeat: true }],
+      counters: [{ name: 'hits', perSeat: true, kind: 'bookkeeping' }],
       flow: seq(eachSeat(clockwise(), (s) => seq(let_('me', s), when(eq(s, lit('s1') as unknown as E<Seat>), inner))), endGame(seats())),
     });
     const rt = new Runtime(pack);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Scenario } from '@ludidux/referee';
-import { adjust, counter, definePack, endGame, lintPack, lit, seats, seq, setCounter, transfer, type E, type GamePack, type Seat } from './index.js';
+import { adjust, counter, definePack, endGame, lintPack, lit, seats, seq, setCounter, top, transfer, zone, type E, type GamePack, type Seat } from './index.js';
 
 const S = (s: string) => lit(s) as unknown as E<Seat>;
 
@@ -15,8 +15,8 @@ const pack = (flow: GamePack['flow'], counters: GamePack['counters']): GamePack 
   flow,
 });
 const coins: GamePack['counters'] = [
-  { name: 'coins', perSeat: true, initial: 3, supply: 'bank' },
-  { name: 'bank', initial: 5 },
+  { name: 'coins', perSeat: true, initial: 3, min: 0, supply: 'bank' },
+  { name: 'bank', initial: 5, min: 0 },{ name: 'debt', perSeat: true },
   { name: 'vp', perSeat: true },
   { name: 'round', kind: 'bookkeeping' },
 ];
@@ -33,12 +33,19 @@ describe('transfer: every quantity comes from somewhere and goes somewhere', () 
     expect([g.counter('coins', 's1'), g.counter('bank')]).toEqual([0, 8]);
     expect(play(transfer(9, 'coins', 'supply', S('s1'))).counter('coins', 's1')).toBe(3);
   });
+  it('a counter without a min may go below zero (debts, penalties)', () => {
+    expect(play(transfer(4, 'debt', S('s1'), 'nowhere')).counter('debt', 's1')).toBe(-4);
+  });
   it('an amount can be any expression, such as everything a seat holds', () => {
     expect(play(transfer(counter('coins', S('s1')), 'coins', S('s1'), 'nowhere')).counter('coins', 's1')).toBe(0);
   });
   it('the lint asks for transfer on quantities and leaves bookkeeping counters alone', () => {
     const issues = lintPack(pack(seq(adjust('coins', S('s1'), 1), setCounter('round', null, 2), transfer(1, 'round', 'nowhere', 'supply'), endGame(seats())), coins));
-    expect(issues.filter((i) => i.code === 'counter-needs-transfer').length).toBe(1);
+    expect(issues.filter((i) => i.code === 'counter-needs-transfer' && i.level === 'error').length).toBe(1);
     expect(issues.some((i) => i.code === 'transfer-bookkeeping')).toBe(true);
+  });
+  it('moves tokens onto and off a component (a pile on a card or space)', () => {
+    const g = play(seq(transfer(2, 'coins', S('s1'), { on: top(zone('deck')), mark: 'coin' }), transfer(1, 'coins', { on: top(zone('deck')), mark: 'coin' }, S('s2'))));
+    expect([g.counter('coins', 's1'), g.counter('coins', 's2')]).toEqual([1, 4]);
   });
 });

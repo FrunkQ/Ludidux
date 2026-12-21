@@ -14,7 +14,7 @@ import {
   $, R, add, and, brk, cards, chooseComponent, chooseOption, clockwise, cond, count, counter, definePack, eachSeat, endGame,
   eq, isNull, filter, first, forEach, ge, gt, isEmpty, le, let_, list, lit, loop, move, moveAll, mul, ne, nextSeat, not, or, prompt,
   prop, seats, seatCount, seq, setCounter, setVar, shuffle, sub, sum, top, v, when, zone, adjust, runEffect, range,
-  deckbuilding, market, ending,
+  deckbuilding, market, ending, transfer, scoreChange,
   type Comp, type E, type List, type Seat, type Stmt, type ComponentDef,
 } from '@ludidux/kit';
 
@@ -76,7 +76,7 @@ const plus = (cardsN: number, actions: number, buys: number, coins: number): Stm
   ...(cardsN ? [drawCards(me, cardsN)] : []),
   ...(actions ? [adjust('actions', me, actions)] : []),
   ...(buys ? [adjust('buys', me, buys)] : []),
-  ...(coins ? [adjust('coins', me, coins)] : []),
+  ...(coins ? [transfer(coins, 'coins', 'nowhere', me)] : []),
 ];
 
 const EFFECTS: Record<string, Stmt> = {
@@ -207,8 +207,8 @@ const buyPhase: Stmt = seq(
   // Play every treasure; the first t2 also pays each pending bonus (C3).
   R('R5', forEach(filter(cards(hand(me)), (c) => isTreasure(c)), (c) => seq(
     move(c, play(me)),
-    adjust('coins', me, prop(c, 'coins')),
-    when(and(eq(prop(c, 'coins'), 2), eq(counter('t2Played', me), 0)), R('C3', seq(setCounter('t2Played', me, 1), adjust('coins', me, counter('bonusT2', me))))),
+    transfer(prop(c, 'coins'), 'coins', 'nowhere', me),
+    when(and(eq(prop(c, 'coins'), 2), eq(counter('t2Played', me), 0)), R('C3', seq(setCounter('t2Played', me, 1), transfer(counter('bonusT2', me), 'coins', 'nowhere', me)))),
   ))),
   R(
     'R6',
@@ -217,7 +217,7 @@ const buyPhase: Stmt = seq(
         when(eq(counter('buys', me), 0), brk('buys')),
         pickOrDone(me, topsOf(pilesWithin(ALL_SLOTS, { max: counter('coins', me) })), 'buy', 'buy'),
         when(isEmpty($<List<Comp>>('buy')), brk('buys')),
-        adjust('coins', me, sub(0, prop(picked('buy'), 'cost'))),
+        transfer(prop(picked('buy'), 'cost'), 'coins', me, 'nowhere'),
         adjust('buys', me, -1),
         move(picked('buy'), discard(me)),
       ),
@@ -235,13 +235,13 @@ const flow: Stmt = seq(
     eachSeat(clockwise(), (s) =>
       seq(
         let_('player', s),
-        R('R3', seq(setCounter('actions', me, 1), setCounter('buys', me, 1), setCounter('coins', me, 0), setCounter('bonusT2', me, 0), setCounter('t2Played', me, 0))),
+        R('R3', seq(setCounter('actions', me, 1), setCounter('buys', me, 1), transfer(counter('coins', me), 'coins', me, 'nowhere'), setCounter('bonusT2', me, 0), setCounter('t2Played', me, 0))),
         actionPhase,
         buyPhase,
         R('R7', cleanUp(me, 5)),
         adjust('turns', me, 1),
         R('R8', when(gameOver, seq(
-          forEach(seats(), (x) => setCounter('vp', x, points(x))),
+          forEach(seats(), (x) => scoreChange(points(x), 'vp', x)),
           // Most points wins; tied seats with fewer turns win; still tied, they share the win.
           ending.end([(x) => points(x), { key: (x) => counter('turns', x), lowest: true }]),
         ))),
@@ -294,13 +294,13 @@ export default definePack({
   zones: [...deckZones(), ...supplyZones(ALL_SLOTS), { name: 'trash', shape: 'set', visibility: 'public' }],
   components,
   counters: [
-    { name: 'actions', perSeat: true, min: 0 },
-    { name: 'buys', perSeat: true, min: 0 },
+    { name: 'actions', kind: 'bookkeeping', perSeat: true, min: 0 },
+    { name: 'buys', kind: 'bookkeeping', perSeat: true, min: 0 },
     { name: 'coins', perSeat: true, min: 0 },
-    { name: 'bonusT2', perSeat: true, min: 0 },
-    { name: 't2Played', perSeat: true, min: 0, max: 1 },
-    { name: 'sifted', perSeat: true, min: 0 },
-    { name: 'turns', perSeat: true, min: 0 },
+    { name: 'bonusT2', kind: 'bookkeeping', perSeat: true, min: 0 },
+    { name: 't2Played', kind: 'bookkeeping', perSeat: true, min: 0, max: 1 },
+    { name: 'sifted', kind: 'bookkeeping', perSeat: true, min: 0 },
+    { name: 'turns', kind: 'bookkeeping', perSeat: true, min: 0 },
     { name: 'vp', perSeat: true },
   ],
   vars: [{ name: 'unaffected', perSeat: true, initial: 0 }],

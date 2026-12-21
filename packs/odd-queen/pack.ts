@@ -63,6 +63,6 @@ export default definePack({
     { name: 'pairs', shape: 'row', visibility: 'public', perSeat: true },
   ],
   components,
-  counters: [{ name: 'turns', min: 0, max: MAX_TURNS }],
+  counters: [{ name: 'turns', kind: 'bookkeeping', min: 0, max: MAX_TURNS }],
   flow,
 });

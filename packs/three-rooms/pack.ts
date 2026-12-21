@@ -179,7 +179,7 @@ export const threeRooms: GamePack = definePack({
     { slot: 'rubble', type: 'overlay', count: 1, shape: 'token', props: { cost: 2 }, zone: 'box', rule: 'R1' },
   ],
   cooperative: true,
-  counters: [{ name: 'round', initial: 0, min: 0, max: ROUNDS }],
+  counters: [{ name: 'round', kind: 'bookkeeping', initial: 0, min: 0, max: ROUNDS }],
   vars: [...M.vars],
   flow,
   hooks: M.hooks,

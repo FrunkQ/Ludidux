@@ -154,8 +154,8 @@ export interface CounterDef {
   supply?: string;
 }
 
-/** One end of a transfer: a seat's counter, the counter's supply, or nowhere (the rule creates or destroys the amount). */
-export type TransferEnd = { seat: Expr } | { place: 'supply' | 'nowhere' };
+/** One end of a transfer: a seat's counter, the counter's supply, tokens piled on a component (its marks, named as the counter unless mark says), or nowhere (the rule creates or destroys the amount). */
+export type TransferEnd = { seat: Expr } | { place: 'supply' | 'nowhere' } | { comp: Expr; mark?: string };
 
 export interface VarDef {
   name: string;

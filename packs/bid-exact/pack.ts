@@ -9,8 +9,7 @@ import type { HookApi } from '@ludidux/core';
 import {
   $, R, add, adjust, best, chooseOption, clockwise, counter, definePack, eachSeat, endGame, eq, forEach, gather, let_, lit, loop, move,
   nextSeat, playingcards, prompt, repeat, scriptValue, seats, seq, setCounter, setVar, shuffle, sum, top, tricks, v, when, zone,
-  type List, type Seat, type Stmt,
-} from '@ludidux/kit';
+  type List, type Seat, type Stmt, transfer } from '@ludidux/kit';
 
 const { standardDeck } = playingcards;
 const SIZES = [7, 6, 5, 4, 3, 2, 1];
@@ -47,7 +46,7 @@ const round = (n: number): Stmt =>
     R('R3', eachSeat(clockwise(nextSeat(dealer)), (s) => seq(let_('player', s), prompt(me, chooseOption(scriptValue<List<Json>>('bids', me)), 'b', { label: 'bid' }), setCounter('bid', me, $<number>('b'))))),
     R('R4', setVar('leader', null, nextSeat(dealer))),
     R('R4', loop(tricks.playTrick(), { label: 'tricks', until: eq(sum(seats(), (s) => counter('tricks', s)), size) })),
-    R('R5', forEach(seats(), (s) => when(eq(counter('tricks', s), counter('bid', s)), adjust('score', s, add(lit(10), counter('bid', s)))))),
+    R('R5', forEach(seats(), (s) => when(eq(counter('tricks', s), counter('bid', s)), transfer(add(lit(10), counter('bid', s)), 'score', 'nowhere', s)))),
     setVar('dealer', null, nextSeat(dealer)),
   );
 
@@ -77,8 +76,8 @@ export default definePack({
   ],
   components: standardDeck({ zone: 'stock' }),
   counters: [
-    { name: 'bid', perSeat: true, min: 0, max: 7 },
-    { name: 'tricks', perSeat: true, min: 0, max: 7 },
+    { name: 'bid', kind: 'bookkeeping', perSeat: true, min: 0, max: 7 },
+    { name: 'tricks', kind: 'bookkeeping', perSeat: true, min: 0, max: 7 },
     { name: 'score', perSeat: true, min: 0, max: 200 },
   ],
   vars: [

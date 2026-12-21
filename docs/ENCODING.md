@@ -705,7 +705,7 @@ T.play((s) => body, { until })                  // continuous play: T.reverse(),
    to seat, giving and stealing are seat to seat, scoring is nowhere to seat. A pool of
    fixed size is a global counter named as the counter's `supply`. Only counters
    declared `kind: 'bookkeeping'` (round number, marker positions, flags) use
-   `setCounter` or `adjust`; the lint warns on the others.
+   `setCounter` or `adjust`; the lint refuses them on any other counter. Tokens piled on a card or space are an end too: `{ on: comp, mark }`.
 
 ## Checking your work
 

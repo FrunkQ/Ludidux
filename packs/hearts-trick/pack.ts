@@ -9,8 +9,7 @@ import type { HookApi } from '@ludidux/core';
 import {
   $, R, allSeats, and, best, cards, chooseOption, clockwise, counter, definePack, eachSeat, endGame, eq, forEach, let_, lit, loop,
   move, moveAll, neg, nextSeat, not, prompt, repeat, scriptValue, seats, seq, setCounter, setVar, shuffle, top, v, when, zone,
-  type Comp, type E, type List, type Seat, type Stmt, count, hands, map, prop, sum,
-} from '@ludidux/kit';
+  type Comp, type E, type List, type Seat, type Stmt, count, hands, map, prop, sum, transfer } from '@ludidux/kit';
 import { playingcards } from '@ludidux/kit';
 
 const { standardDeck } = playingcards;
@@ -104,7 +103,7 @@ const flow: Stmt = seq(
   R('R3', setVar('leader', null, hands.holder(twoOfClubs))),
   R('R3', seq(let_('c', hands.findHeld(twoOfClubs)), toTrick(card, leader as never))),
   loop(trick, { label: 'tricks', until: eq(cardsLeft(), lit(0)) }),
-  R('R7', forEach(seats(), (s) => setCounter('points', s, scriptValue<number>('points', s)))),
+  R('R7', forEach(seats(), (s) => transfer(scriptValue<number>('points', s), 'points', 'nowhere', s))),
   R('R7', endGame(best(seats(), (s) => counter('points', s), { lowest: true }))),
 );
 

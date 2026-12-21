@@ -11,8 +11,7 @@ import {
   list, loop, move, playingcards, prompt, repeat, script, scriptValue, seats, seq, setCounter, setVar, top, when, zone, shuffle,
   brk, sum, neg,
   type Comp, type List, type Seat, type Stmt,
-  deckOrder,
-} from '@ludidux/kit';
+  deckOrder, transfer } from '@ludidux/kit';
 
 const { standardDeck } = playingcards;
 const MELDS = 18;
@@ -100,7 +99,7 @@ const a = $<Json>('a');
 
 const goOut: Stmt = R('R6', seq(
   forEach(seats(), (s) => setCounter('left', s, scriptValue<number>('handValue', s))),
-  setCounter('points', me, sum(seats(), (s) => counter('left', s))),
+  transfer(sum(seats(), (s) => counter('left', s)), 'points', 'nowhere', me),
   endGame(list(me)),
 ));
 
@@ -162,9 +161,9 @@ export default definePack({
   components: standardDeck({ zone: 'stock' }),
   counters: [
     { name: 'points', perSeat: true, min: 0, max: 500 },
-    { name: 'left', perSeat: true, min: 0, max: 500 },
-    { name: 'turns', min: 0, max: MAX_TURNS },
-    { name: 'restocks', min: 0, max: 2 },
+    { name: 'left', kind: 'bookkeeping', perSeat: true, min: 0, max: 500 },
+    { name: 'turns', kind: 'bookkeeping', min: 0, max: MAX_TURNS },
+    { name: 'restocks', kind: 'bookkeeping', min: 0, max: 2 },
   ],
   vars: [{ name: 'taken', initial: null }],
   flow,

@@ -9,8 +9,7 @@ import type { HookApi } from '@ludidux/core';
 import {
   $, R, adjust, best, cards, chooseOption, clockwise, count, counter, definePack, eachSeat, endGame, eq, filter, forEach, gt, isEmpty,
   let_, lit, loop, move, not, playingcards, prompt, prop, repeat, reveal, scriptValue, seats, seq, setVar, shuffle, top, v, when, zone,
-  type Comp, type List, type Num, type Seat, type Stmt, hands,
-} from '@ludidux/kit';
+  type Comp, type List, type Num, type Seat, type Stmt, hands, transfer } from '@ludidux/kit';
 
 const { standardDeck } = playingcards;
 
@@ -36,7 +35,7 @@ const rank = $<Num>('rank');
 const ofRank = (z: ReturnType<typeof zone>, r: typeof rank) => filter(cards(z), (c) => eq(prop(c, 'rank'), r));
 
 /** Lay down every complete rank the player holds. */
-const books: Stmt = R('R3', hands.collectSets(zone('hand', me), zone('books', me), 'rank', 4, () => seq(adjust('books', me, 1), adjust('booksMade', null, 1))));
+const books: Stmt = R('R3', hands.collectSets(zone('hand', me), zone('books', me), 'rank', 4, () => seq(transfer(1, 'books', 'nowhere', me), adjust('booksMade', null, 1))));
 
 const oneAsk: Stmt = seq(
   setVar('again', null, lit(0)),
@@ -99,7 +98,7 @@ export default definePack({
   components: standardDeck({ zone: 'pool' }),
   counters: [
     { name: 'books', perSeat: true, min: 0, max: 13 },
-    { name: 'booksMade', min: 0, max: 13 },
+    { name: 'booksMade', kind: 'bookkeeping', min: 0, max: 13 },
   ],
   vars: [{ name: 'again', initial: 0 }],
   flow,

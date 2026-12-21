@@ -9,8 +9,7 @@ import type { HookApi } from '@ludidux/core';
 import {
   R, add, counter, definePack, endGame, eq, forEach, gt, lit, list, loop, move, playingcards, repeat, reveal, scriptValue, seq,
   setCounter, setVar, shuffle, top, tricks, v, when, zone, sub, $,
-  type Seat, type Stmt,
-} from '@ludidux/kit';
+  type Seat, type Stmt, scoreChange } from '@ludidux/kit';
 
 const { standardDeck } = playingcards;
 const S = (s: string) => lit(s) as never as ReturnType<typeof $<Seat>>;
@@ -34,8 +33,8 @@ const flow: Stmt = seq(
   R('R3', loop(tricks.playTrick(), { label: 'tricks', until: eq(add(ab, cd), lit(13)) })),
   R('R4', when(
     gt(ab, cd),
-    seq(setCounter('points', S('s1'), sub(ab, lit(6))), setCounter('points', S('s3'), sub(ab, lit(6))), endGame(list(S('s1'), S('s3')))),
-    seq(setCounter('points', S('s2'), sub(cd, lit(6))), setCounter('points', S('s4'), sub(cd, lit(6))), endGame(list(S('s2'), S('s4')))),
+    seq(scoreChange(sub(ab, lit(6)), 'points', S('s1')), scoreChange(sub(ab, lit(6)), 'points', S('s3')), endGame(list(S('s1'), S('s3')))),
+    seq(scoreChange(sub(cd, lit(6)), 'points', S('s2')), scoreChange(sub(cd, lit(6)), 'points', S('s4')), endGame(list(S('s2'), S('s4')))),
   )),
 );
 
@@ -57,7 +56,7 @@ export default definePack({
   ],
   components: standardDeck({ zone: 'stock' }),
   counters: [
-    { name: 'tricks', perSeat: true, min: 0, max: 13 },
+    { name: 'tricks', kind: 'bookkeeping', perSeat: true, min: 0, max: 13 },
     { name: 'points', perSeat: true, min: 0, max: 7 },
   ],
   vars: [

@@ -8,8 +8,7 @@
 import {
   $, R, adjust, allSeats, and, best, cards, chooseComponent, count, counter, definePack, endGame, eq, filter, first, forEach, ge, gt,
   legacy, let_, max, move, prompt, prop, repeat, reveal, seats, seq, shuffle, sub, top, when, zone,
-  type Comp, type E, type List, type Num, type Seat, type Stmt,
-} from '@ludidux/kit';
+  type Comp, type E, type List, type Num, type Seat, type Stmt, transfer } from '@ludidux/kit';
 
 const RANKS = 20; // ranks 1 to 10, two of each
 const ENVELOPE = [11, 11, 12, 12, 13, 13];
@@ -26,7 +25,7 @@ const round: Stmt = seq(
   R('R2', forEach(seats(), (s) => reveal(cards(zone('pick', s))))),
   R('R2', let_('high', max(seats(), (s) => pickRank(s)))),
   R('R2', let_('top', filter(seats(), (s) => eq(pickRank(s), $<Num>('high'))))),
-  R('R2', when(eq(count($<List<Seat>>('top')), 1), adjust('points', first($<List<Seat>>('top')) as E<Seat>, 1))),
+  R('R2', when(eq(count($<List<Seat>>('top')), 1), transfer(1, 'points', 'nowhere', first($<List<Seat>>('top')) as E<Seat>))),
   R('R2', forEach(seats(), (s) => move(top(zone('pick', s)), zone('played', s)))),
 );
 

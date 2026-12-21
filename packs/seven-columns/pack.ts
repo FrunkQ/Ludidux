@@ -125,9 +125,9 @@ export default definePack({
   ],
   components: standardDeck({ zone: 'stock' }),
   counters: [
-    { name: 'redeals', min: 0, max: REDEALS },
-    { name: 'home', min: 0, max: 52 },
-    { name: 'moves', min: 0, max: MAX_MOVES },
+    { name: 'redeals', kind: 'bookkeeping', min: 0, max: REDEALS },
+    { name: 'home', kind: 'bookkeeping', min: 0, max: 52 },
+    { name: 'moves', kind: 'bookkeeping', min: 0, max: MAX_MOVES },
   ],
   flow,
   scoreCounter: 'home',

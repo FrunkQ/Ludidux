@@ -9,8 +9,7 @@ import type { HookApi } from '@ludidux/core';
 import {
   $, R, adjust, cards, chooseOption, count, definePack, eachSeat, clockwise, endGame, eq, gt, isEmpty, let_, list, lit, loop, move,
   prompt, repeat, scriptValue, seats, seq, setCounter, setVar, shuffle, top, v, when, zone, forEach, neg, best, counter, playingcards,
-  type Comp, type List, type Seat, type Stmt,
-} from '@ludidux/kit';
+  type Comp, type List, type Seat, type Stmt, transfer } from '@ludidux/kit';
 
 const { standardDeck } = playingcards;
 // Suit names in prop order (0-3). Used as the named-suit answers, so the buttons read plainly.
@@ -60,7 +59,7 @@ const playCard: Stmt = seq(
 );
 
 function scorePenalties(): Stmt {
-  return forEach(seats(), (s) => setCounter('penalty', s, scriptValue<number>('penalty', s)));
+  return forEach(seats(), (s) => transfer(scriptValue<number>('penalty', s), 'penalty', 'nowhere', s));
 }
 
 const turn = (s: ReturnType<typeof $<Seat>>) =>
@@ -113,7 +112,7 @@ export default definePack({
   components: standardDeck({ zone: 'stock' }),
   counters: [
     { name: 'penalty', perSeat: true, min: 0, max: 500 },
-    { name: 'passes', min: 0, max: 7 },
+    { name: 'passes', kind: 'bookkeeping', min: 0, max: 7 },
   ],
   vars: [{ name: 'suit', initial: null }],
   flow,

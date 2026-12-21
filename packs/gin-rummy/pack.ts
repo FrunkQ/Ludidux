@@ -13,8 +13,7 @@ import type { HookApi } from '@ludidux/core';
 import {
   $, R, adjust, cards, counter, chooseOption, count, definePack, endGame, eq, isNull, let_, list, lit, loop, move, ne, neg, nextSeat,
   prompt, scriptValue, seats, seq, setCounter, setVar, shuffle, top, v, when, zone, forEach, repeat, gt, playingcards, rummy,
-  type Comp, type E, type List, type Seat, type Stmt,
-} from '@ludidux/kit';
+  type Comp, type E, type List, type Seat, type Stmt, scoreChange } from '@ludidux/kit';
 
 const { indexOf, standardDeck } = playingcards;
 const KNOCK = 10;
@@ -219,8 +218,8 @@ const score = when(
   R('R9', endGame(seats())),
   seq(
     R('R10', let_('pts', scriptValue<number>('knockerPoints', v('knocker'), nextSeat(v<Seat>('knocker'))))),
-    R('R10', setCounter('points', v<Seat>('knocker'), $<number>('pts'))),
-    R('R10', setCounter('points', nextSeat(v<Seat>('knocker')), neg($<number>('pts')))),
+    R('R10', scoreChange($<number>('pts'), 'points', v<Seat>('knocker'))),
+    R('R10', scoreChange(neg($<number>('pts')), 'points', nextSeat(v<Seat>('knocker')))),
     R('R10', when(gt($<number>('pts'), 0), endGame(list(v<Seat>('knocker'))), endGame(list(nextSeat(v<Seat>('knocker')))))),
   ),
 );
@@ -263,8 +262,8 @@ export default definePack({
   components: standardDeck({ zone: 'stock' }),
   counters: [
     { name: 'points', perSeat: true, min: -200, max: 200 },
-    { name: 'passes', min: 0, max: 2 },
-    { name: 'upcardDraws', min: 0, max: MAX_UPCARD_DRAWS },
+    { name: 'passes', kind: 'bookkeeping', min: 0, max: 2 },
+    { name: 'upcardDraws', kind: 'bookkeeping', min: 0, max: MAX_UPCARD_DRAWS },
   ],
   vars: [
     { name: 'phase', initial: 'first' },

@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { Runtime, newGame, type ComponentDef, type CounterDef, type GameState, type Stmt, type ZoneDef } from '@ludidux/core';
 import {
-  add, adjust, cards, cond, counter, definePack, endGame, eq, lit, marksOf, mark, prop, seats, seq, setFace, top, move, zone, ge,
-  ending, scoring, deckSetup, type Comp, type E, type Seat,
+  add, scoreChange, cards, cond, counter, definePack, endGame, eq, lit, marksOf, mark, prop, seats, seq, setFace, top, move, zone, ge,
+  ending, scoring, deckSetup, type Comp, type E, type Num, type Seat, type Val,
 } from '../index.js';
 
 const BOX: ZoneDef = { name: 'box', shape: 'set', visibility: 'public' };
@@ -26,15 +26,17 @@ function play(opts: { flow: Stmt; zones?: ZoneDef[]; components?: ComponentDef[]
 }
 
 const S = (id: string) => lit(id) as unknown as E<Seat>;
+/** Scores and money change by transfer (from nowhere, or back to it when negative): plain adjust is for bookkeeping only. */
+const change = (c: string, s: E<Seat>, n: Val<Num>) => scoreChange(typeof n === 'number' ? (lit(n) as E<Num>) : n, c, s);
 /** Seat s gains its own seat number in points each turn (s1 +1, s2 +2, s3 +3). */
-const gain = (s: E<Seat>) => adjust('score', s, cond(eq(s, S('s1')), 1, cond(eq(s, S('s2')), 2, 3)));
+const gain = (s: E<Seat>) => change('score', s, cond(eq(s, S('s1')), 1, cond(eq(s, S('s2')), 2, 3)));
 const byScore = [(s: E<Seat>) => counter('score', s)];
 
 describe('end of game: set off now, happens later', () => {
   it('finishes the round once someone reaches a score, so everyone has as many turns', () => {
     const g = play({
       flow: seq(
-        ending.rounds({ turn: (s) => seq(adjust('turns', s, 1), gain(s), ending.triggerWhen(ge(counter('score', s), 5), 'end of round', s)) }),
+        ending.rounds({ turn: (s) => seq(change('turns', s, 1), gain(s), ending.triggerWhen(ge(counter('score', s), 5), 'end of round', s)) }),
         ending.end(byScore),
       ),
     });
@@ -47,7 +49,7 @@ describe('end of game: set off now, happens later', () => {
   it('gives every other player one more turn, or everyone one more turn', () => {
     const run = (then: ending.Then) => play({
       flow: seq(
-        ending.rounds({ turn: (s) => seq(adjust('turns', s, 1), gain(s), ending.triggerWhen(ge(counter('score', s), 4), then, s)) }),
+        ending.rounds({ turn: (s) => seq(change('turns', s, 1), gain(s), ending.triggerWhen(ge(counter('score', s), 4), then, s)) }),
         ending.end(byScore),
       ),
     });
@@ -65,7 +67,7 @@ describe('end of game: set off now, happens later', () => {
       zones: [{ name: 'stack', shape: 'stack', visibility: 'hidden' }, { name: 'board', shape: 'set', visibility: 'public', perSeat: true }],
       components: Array.from({ length: 5 }, (_, i) => ({ slot: `t${i}`, type: 'tile', shape: 'square' as const, count: 1, zone: 'stack' })),
       flow: seq(
-        ending.rounds({ turn: (s) => seq(adjust('turns', s, 1), move(top(zone('stack')), zone('board', s)), ending.triggerWhen(ending.emptied(zone('stack')), 'end of turn', s)) }),
+        ending.rounds({ turn: (s) => seq(change('turns', s, 1), move(top(zone('stack')), zone('board', s)), ending.triggerWhen(ending.emptied(zone('stack')), 'end of turn', s)) }),
         ending.end([(s) => adjust0(s)]),
       ),
     });
@@ -74,7 +76,7 @@ describe('end of game: set off now, happens later', () => {
   });
 
   it('lasts a fixed number of rounds and announces the last one', () => {
-    const g = play({ flow: seq(ending.rounds({ rounds: 4, turn: (s) => adjust('turns', s, 1) }), ending.end(byScore)) });
+    const g = play({ flow: seq(ending.rounds({ rounds: 4, turn: (s) => change('turns', s, 1) }), ending.end(byScore)) });
     expect(g.c('turns')).toEqual([4, 4, 4]);
     expect(g.events('lastRound').map((e) => e.data.round)).toEqual([4]);
     expect(g.s.vars['endRound']).toBe(4);
@@ -86,7 +88,7 @@ const adjust0 = (s: E<Seat>) => counter('turns', s);
 
 describe('winners and tie-breaks', () => {
   const setup = (score: number[], money: number[], turns: number[]) =>
-    seq(...[0, 1, 2].flatMap((i) => [adjust('score', S(`s${i + 1}`), score[i]), adjust('money', S(`s${i + 1}`), money[i]), adjust('turns', S(`s${i + 1}`), turns[i])]));
+    seq(...[0, 1, 2].flatMap((i) => [change('score', S(`s${i + 1}`), score[i]), change('money', S(`s${i + 1}`), money[i]), change('turns', S(`s${i + 1}`), turns[i])]));
   const keys = [(s: E<Seat>) => counter('score', s), (s: E<Seat>) => counter('money', s), { key: (s: E<Seat>) => counter('turns', s), lowest: true }];
 
   it('cascades: most points, then most money, then fewest turns', () => {
@@ -121,14 +123,14 @@ describe('scoring patterns', () => {
     expect(score((s) => scoring.majority(s, amt, [10, 5], { ties: 'none' }))).toEqual([0, 0, 0]);
     expect(score((s) => scoring.majority(s, amt, [10, 5, 2]))).toEqual([7, 7, 2]);
     // Fewest loses 6 (points taken away, never below zero by default).
-    const ten = seq(...['s1', 's2', 's3'].map((x) => adjust('score', S(x), 10)));
+    const ten = seq(...['s1', 's2', 's3'].map((x) => change('score', S(x), 10)));
     expect(score((s) => scoring.majority(s, amt, [-6], { fewest: true }), { flow: ten })).toEqual([10, 10, 4]);
     // Fewer than atLeast takes no place.
     expect(score((s) => scoring.majority(s, amt, [10, 5], { atLeast: 3 }))).toEqual([7, 7, 0]);
   });
 
   it('majorities read the counter they add to without changing the answer midway', () => {
-    const g = play({ flow: seq(adjust('score', S('s1'), 3), adjust('score', S('s2'), 3), adjust('score', S('s3'), 1), scoring.awardAll('score', (s) => scoring.majority(s, (t) => counter('score', t), [4])), endGame(seats())) });
+    const g = play({ flow: seq(change('score', S('s1'), 3), change('score', S('s2'), 3), change('score', S('s3'), 1), scoring.awardAll('score', (s) => scoring.majority(s, (t) => counter('score', t), [4])), endGame(seats())) });
     expect(g.c('score')).toEqual([5, 5, 1]);
   });
 
@@ -184,7 +186,7 @@ describe('scoring patterns', () => {
 
   it('adds points through another step when the pack has one', () => {
     const calls: string[] = [];
-    const via: scoring.Award = (c, s, p) => { calls.push(c); return adjust('money', s, p); };
+    const via: scoring.Award = (c, s, p) => { calls.push(c); return change('money', s, p); };
     const g = play({ flow: seq(scoring.awardAll('score', () => lit(2) as never, { award: via }), endGame(seats())) });
     expect(g.c('money')).toEqual([2, 2, 2]);
     expect(g.c('score')).toEqual([0, 0, 0]);

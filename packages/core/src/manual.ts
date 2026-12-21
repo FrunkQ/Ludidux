@@ -225,7 +225,7 @@ function stmtWords(s: Stmt, notes: GamePack['scriptNotes']): string | null {
     }
     case 'transfer': {
       const by = num(s.amount);
-      const place = (e: { seat?: unknown; place?: string }) => (e.place === 'supply' ? 'the supply' : e.place === 'nowhere' ? 'nowhere' : "a player's");
+      const place = (e: { seat?: unknown; place?: string; comp?: unknown }) => (e.place === 'supply' ? 'the supply' : e.place === 'nowhere' ? 'nowhere' : e.comp ? 'a component' : "a player's");
       return `Moves ${by ?? 'some'} ${nice(s.counter)} from ${place(s.from)} to ${place(s.to)}`;
     }
     case 'setCounter':

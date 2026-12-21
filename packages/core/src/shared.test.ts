@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   $, R, add, best, cards, chooseZone, clockwise, counter, definePack, eachSeat, endGame, faceOf, gt, isEmpty, list, loop, move, prop,
-  adjust, prompt, rollFace, seats, seq, setFace, shuffle, sum, top, when, zone, zonesOf, ownersOf, count, lit, lintPack,
+  transfer, prompt, rollFace, seats, seq, setFace, shuffle, sum, top, when, zone, zonesOf, ownersOf, count, lit, lintPack,
   type Seat,
 } from '@ludidux/kit';
 import { simulate } from '@ludidux/referee';
@@ -40,7 +40,7 @@ const pack = definePack({
         prompt(s, chooseZone(zonesOf('castle', s)), 'where'),
         move(top(zone('deck')), castle),
         when(gt(faceOf(top(zone('pool'))), 3), move(top(zone('deck')), zone('secret', { seats: ownersOf(castle) }))),
-        adjust('score', s, add(sum(cards(zone('pool')), (d) => prop(d, 'pips')), count(cards(castle)))),
+        transfer(add(sum(cards(zone('pool')), (d) => prop(d, 'pips')), count(cards(castle))), 'score', 'nowhere', s),
       )),
       { label: 'game' },
     ),
