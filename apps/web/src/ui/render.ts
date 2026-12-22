@@ -134,12 +134,14 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
     h('span', { class: 'slot' }, c.slot),
   );
   lie(el, c);
-  const on = (riders.get(c.id) ?? []).filter((z) => z.items?.length && !SIDES.includes(z.name));
+  // Small pieces on a card or space are drawn on it; components of its own sort (cards under a card) would hide it, so they go below.
+  const below = (z: ZoneView) => !SIDES.includes(z.name) && z.items!.some((i) => i.type === c.type);
+  const on = (riders.get(c.id) ?? []).filter((z) => z.items?.length && !SIDES.includes(z.name) && !below(z));
   if (on.length) el.append(h('div', { class: 'riders' }, ...on.flatMap((z) => z.items!.map((i) => componentEl(i, legal, o)))));
-  const around = (riders.get(c.id) ?? []).filter((z) => z.items?.length && SIDES.includes(z.name));
+  const around = (riders.get(c.id) ?? []).filter((z) => z.items?.length && (SIDES.includes(z.name) || below(z)));
   const hit = legal.get(c.id);
   // Cards attached to its sides are drawn round it, each on its own side.
-  const placed = (inner: HTMLElement) => (around.length ? h('div', { class: 'around' }, inner, ...around.map((z) => h('div', { class: `around-${z.name}` }, ...z.items!.map((i) => componentEl(i, legal, o))))) : inner);
+  const placed = (inner: HTMLElement) => (around.length ? h('div', { class: 'around' }, inner, ...around.map((z) => h('div', { class: `around-${below(z) ? 'under' : z.name}` }, ...z.items!.map((i) => componentEl(i, legal, o))))) : inner);
   if (hit) {
     const { p, choice } = hit;
     const btn = h('button', { ...answerAttrs(p, choice, o, 'comp-choice choice'), 'aria-label': `choose ${describeComponent(c)}` });
