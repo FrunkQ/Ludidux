@@ -112,9 +112,13 @@ try {
   out.scripts = auditScripts(pack, { games: 10 });
   if (goldName) {
     const gold = (await allPacks())[goldName];
+    // Meaning mode: the strict compare counts layout, so a pack that deals the same cards in another order differed
+    // right after setup in every game (0 of 30 for every saved run, 30 of 30 for the reference against itself).
+    // Whole games rarely agree on a large game; `depth` (median answers before the first difference) shows progress.
     out.fidelity = counts.map((seats) => {
-      const f = fidelity(gold, pack, { seats, games: Math.max(10, Math.floor(games / 10)), seed: 'gate', ignoreCounters });
-      return { seats, games: f.games, agreed: f.agreed, divergences: f.divergences.slice(0, 3).map((d) => ({ seed: d.seed, at: d.at, what: d.what, gold: d.gold, candidate: d.candidate })) };
+      const f = fidelity(gold, pack, { seats, games: Math.max(10, Math.floor(games / 10)), seed: 'gate', ignoreCounters, meaning: true });
+      const ats = f.divergences.map((d) => d.at).sort((a, b) => a - b);
+      return { seats, games: f.games, agreed: f.agreed, depth: ats.length ? ats[Math.floor(ats.length / 2)] : null, divergences: f.divergences.slice(0, 3).map((d) => ({ seed: d.seed, at: d.at, what: d.what, gold: d.gold, candidate: d.candidate })) };
     });
   }
 } catch (e) {

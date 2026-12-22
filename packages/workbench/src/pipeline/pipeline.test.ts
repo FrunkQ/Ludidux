@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { packs } from '../../../../packs/registry.js';
-import { costOf, FakeModel, isConnectionError, Ledger, namedBlocks, retryOnConnection, type ModelRequest } from './model.js';
+import { cacheMark, costOf, FakeModel, isConnectionError, Ledger, namedBlocks, retryOnConnection, type ModelRequest } from './model.js';
 import { CODE_MAX, codeEffort, componentMatch, componentSheet, isWholePack, minimumTests, sh, sheetNotes, withNotes } from './pipeline.js';
 
 const req = (maxTokens: number): ModelRequest => ({ job: 'x', system: 's', prompt: 'p', maxTokens });
@@ -17,6 +17,14 @@ describe('pipeline plumbing', () => {
     expect(() => ledger.check('claude-opus-5-5', req(20_000))).toThrow(/spending cap/);
     expect(() => ledger.check('claude-haiku-5-5', req(20_000))).not.toThrow();
     expect(() => ledger.check('some-unpriced-model', req(10))).toThrow(/no price/);
+  });
+
+  it('prices hour-long cache writes at 2x and asks for them only when told', () => {
+    // 1M written for five minutes = 1.25 x $4; for an hour = 2 x $4.
+    expect(costOf('claude-opus-5-5', { in: 0, out: 0, cacheRead: 0, cacheWrite: 1e6 })).toBeCloseTo(5);
+    expect(costOf('claude-opus-5-5', { in: 0, out: 0, cacheRead: 0, cacheWrite: 1e6, cacheWrite1h: 1e6 })).toBeCloseTo(8);
+    expect(cacheMark({})).toEqual({ type: 'ephemeral' });
+    expect(cacheMark({ cacheTtl: '1h' })).toEqual({ type: 'ephemeral', ttl: '1h' });
   });
 
   it('reads named code blocks from a reply', async () => {

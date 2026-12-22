@@ -27,7 +27,7 @@ import type { ScriptAudit } from '../scripts.js';
 import { doubleCheck, helperRepairPrompt, type CheckedScript, type HelperJudge } from './helper-check.js';
 import { brokenFiles, unchanged } from './repair.js';
 import { checkCards, type CardJudge } from './cardcheck.js';
-import { checkPlayouts, checkQuotes, classApi, doubtsFinding, itemTestsAsk, itemTestsFixAsk, parseQuotes, quotesAsk, testDoubts, tscErrorsByFile, type Doubt } from './linecheck.js';
+import { checkPlayouts, checkQuotes, classApi, doubtsFinding, itemTestsAsk, itemTestsFixAsk, parseQuotes, QUOTE_BATCH, quotesAsk, testDoubts, tscErrorsByFile, type Doubt } from './linecheck.js';
 import { BRIEF_ASK, fixAsk, itemBatches, itemsAsk, parseItems, renderItem, validateItems, type ItemJudge, type ItemLine } from './items.js';
 import { isGap } from '../gaps.js';
 import { flowMismatches, type ItemFlows, type PlaceClass } from './flowcheck.js';
@@ -268,7 +268,10 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
   let context = o.context;
 
   const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0, webSearch?: ModelRequest['webSearch'], effort = o.effort): Promise<{ text: string; job: JobRecord; sources: string[]; searches: number }> => {
-    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${context.text}`, prompt, attachments: o.rulebook, maxTokens, effort, webSearch };
+    // The context the later stages re-send (narrowed after the brief, or all of it into encode and the
+    // referee) is cached for an hour: a long encode or referee round outlasts the five-minute cache.
+    const cacheTtl = context !== o.context || stage === 'encode' || stage === 'referee' ? ('1h' as const) : undefined;
+    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${context.text}`, prompt, attachments: o.rulebook, maxTokens, effort, webSearch, cacheTtl };
     if (o.signal?.aborted) throw new Error('stopped by the person');
     o.ledger.check(o.model.model, req);
     const reply = await o.model.call(req);
@@ -538,7 +541,8 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
 
     // 6 referee + repair
     const s6 = stage('referee');
-    const rounds = o.repairRounds ?? 4;
+    let rounds = o.repairRounds ?? 4;
+    let extraRound = false; // one repair round past the limit, for items the re-check after a line repair still doubts
     let lastFailures: string[] = [];
     let refusedNote = '';
     let scripts: ScriptAudit[] = [];
@@ -567,6 +571,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
       return `\nBefore these script blocks are kept, see whether a helper does the job (the rows' Kit files are in the context above):\n${lines.join('\n')}\nUse a helper where one fits. Keep a script only where none does, and say why in its scriptNotes whyNot.\n`;
     };
     let lineRounds = 0;
+    let lineSent = 0; // items the first line-to-code round sent to repair
     writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../tsconfig.json', include: ['candidate/**/*.ts'] }));
     writeFileSync(join(dir, 'vitest.config.mjs'), `export default { test: { root: ${JSON.stringify(o.root)}, testTimeout: 120000, include: [${JSON.stringify(cand.replace(/\\/g, '/') + '/tests/**/*.test.ts')}] } };\n`);
     const tsc = join(o.root, 'node_modules', 'typescript', 'bin', 'tsc');
@@ -631,22 +636,28 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
         metrics.cardsToLookAt = mm.length;
         if (mm.length) s6.gates.push({ gate: 'cards-from-playouts', pass: true, metrics: { flagged: mm.length }, findings: mm.map((m) => `${m.slot}: ${m.does}`) } as GateResult);
       }
-      // Line-to-code checks, once everything else passes, for one repair round at most (linecheck.ts).
-      if (!failures.length && o.lineChecks && Object.keys(itemLines).length && lineRounds < 1) {
+      // Line-to-code checks, once everything else passes (linecheck.ts). After a repair they sent items to, the
+      // free checks run once more (the item tests already written, and places): in b9 two of the nine items sent
+      // came back still wrong and nothing looked again. What they still doubt gets one more repair round.
+      const recheck = lineRounds === 1 && lineSent > 0;
+      if (!failures.length && o.lineChecks && Object.keys(itemLines).length && (lineRounds < 1 || recheck)) {
         const lc = o.lineChecks;
+        const want = (k: 'quote' | 'tests' | 'playout' | 'places') => lc.checks.includes(k) && (!recheck || k === 'tests' || k === 'places');
         const items = Object.entries(itemLines).map(([slot, line]) => ({ slot, line }));
         const doubts: Doubt[] = [];
-        if (lc.checks.includes('quote')) {
+        if (want('quote')) {
           const quotes: Record<string, string> = {};
-          for (const part of itemBatches(items, 30)) {
+          for (const part of itemBatches(items, QUOTE_BATCH)) {
             const rq = await askLine('quotes', `pack.ts:\n\`\`\`ts\n${packTs}\n\`\`\`\n\n${quotesAsk(part)}`, 16000, round);
             s6.jobs.push(rq.job);
             Object.assign(quotes, parseQuotes(rq.text));
           }
           writeFileSync(join(dir, 'quotes.json'), JSON.stringify(quotes, null, 1));
+          const unquoted = items.filter((i) => !(i.slot in quotes)).length;
+          if (unquoted) log(`code quotes: ${unquoted} of ${items.length} items not reached by any reply (not checked)`);
           doubts.push(...(await checkQuotes(items, quotes, lc.judge)));
         }
-        if (lc.checks.includes('tests')) {
+        if (want('tests')) {
           // Written once from the lines alone (the model never sees the pack), with the run's own passing tests as the API example.
           // Kept outside candidate/ so a bad generated test never fails the pack's own type check.
           const cdir = join(dir, 'cand-items');
@@ -700,10 +711,10 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
           if (td.dropped.length) log(`item tests: ${td.dropped.length} dropped as bad tests (the gold pack fails them too)`);
           doubts.push(...td.doubts);
         }
-        if (lc.checks.includes('playout') && does) doubts.push(...(await checkPlayouts(items, does, lc.judge)));
+        if (want('playout') && does) doubts.push(...(await checkPlayouts(items, does, lc.judge)));
         // Free and static: where each item's code takes things from, against where its line says (flowcheck.ts).
         const flows = (check as { itemFlows?: ItemFlows[] }).itemFlows;
-        if (lc.checks.includes('places') && flows) {
+        if (want('places') && flows) {
           const zones = (check as { zonePlaces?: { name: string; place: PlaceClass }[] }).zonePlaces ?? [];
           for (const m of flowMismatches(flows, new Map(Object.entries(itemLines)), zones)) {
             const why = [...(m.codeOnly.length ? [`the code takes from ${m.codeOnly.join(' and ')}, which the line does not name`] : []), ...(m.wordsOnly.length ? [`the line draws from ${m.wordsOnly.join(' and ')}, which the code never touches`] : [])];
@@ -719,10 +730,15 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
         const sure = doubts.filter((d) => (!lc.repairOn || lc.repairOn.includes(d.check)) && weight(d.slot) >= (lc.minAgree ?? 1));
         lineRounds++;
         metrics.lineDoubts = new Set(sure.map((d) => d.slot)).size;
-        s6.gates.push({ gate: 'line-to-code', pass: !sure.length, metrics: { items: items.length, doubted: per.size, quote: doubts.filter((d) => d.check === 'quote').length, tests: doubts.filter((d) => d.check === 'test').length, playout: doubts.filter((d) => d.check === 'playout').length, places: doubts.filter((d) => d.check === 'places').length, sent: metrics.lineDoubts }, findings: sure.map((d) => `${d.slot} ${d.check}: ${d.reason.slice(0, 200)}`) } as GateResult);
-        writeFileSync(join(dir, 'linecheck.json'), JSON.stringify({ doubts, sent: sure }, null, 1));
-        log(`line-to-code: ${doubts.length} doubts (quote ${doubts.filter((d) => d.check === 'quote').length}, tests ${doubts.filter((d) => d.check === 'test').length}, playout ${doubts.filter((d) => d.check === 'playout').length}, places ${doubts.filter((d) => d.check === 'places').length}); ${metrics.lineDoubts} items sent to repair`);
-        if (sure.length) failures.push(doubtsFinding(sure, itemLines));
+        if (!recheck) lineSent = metrics.lineDoubts;
+        // The re-check may take one repair round past the limit; with none left its doubts are reported, not failed.
+        const canRepair = !recheck || round < rounds || !extraRound;
+        if (recheck && sure.length && round >= rounds && !extraRound) { rounds++; extraRound = true; }
+        s6.gates.push({ gate: recheck ? 'line-recheck' : 'line-to-code', pass: !sure.length, metrics: { items: items.length, doubted: per.size, quote: doubts.filter((d) => d.check === 'quote').length, tests: doubts.filter((d) => d.check === 'test').length, playout: doubts.filter((d) => d.check === 'playout').length, places: doubts.filter((d) => d.check === 'places').length, sent: metrics.lineDoubts }, findings: sure.map((d) => `${d.slot} ${d.check}: ${d.reason.slice(0, 200)}`) } as GateResult);
+        writeFileSync(join(dir, recheck ? 'linecheck-recheck.json' : 'linecheck.json'), JSON.stringify({ doubts, sent: sure }, null, 1));
+        log(`${recheck ? 'line re-check after repair' : 'line-to-code'}: ${doubts.length} doubts (quote ${doubts.filter((d) => d.check === 'quote').length}, tests ${doubts.filter((d) => d.check === 'test').length}, playout ${doubts.filter((d) => d.check === 'playout').length}, places ${doubts.filter((d) => d.check === 'places').length}); ${metrics.lineDoubts} items sent to repair`);
+        if (sure.length && canRepair) failures.push(doubtsFinding(sure, itemLines));
+        else if (sure.length) log(`line re-check: ${metrics.lineDoubts} items still doubted, no repair round left (reported, not failed)`);
       }
       const pass = failures.length === 0;
       scripts = check.scripts ?? [];
@@ -856,10 +872,13 @@ ${HELPER_ASK}`, CODE_MAX, round + 1, codeEffort(o.effort));
       const m: Record<string, number> = {};
       const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), '100', o.gold.name], o.root, 900_000);
       try {
-        const check = JSON.parse(c.out.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '{}') as { fidelity?: { games: number; agreed: number; divergences: unknown[] }[] };
+        const check = JSON.parse(c.out.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '{}') as { fidelity?: { games: number; agreed: number; depth?: number | null; divergences: unknown[] }[] };
         const f = check.fidelity ?? [];
         m.fidelityGames = f.reduce((a, x) => a + x.games, 0);
         m.fidelityAgreed = f.reduce((a, x) => a + x.agreed, 0);
+        // Smallest median, over the seat counts, of answers played before the first difference.
+        const depths = f.map((x) => x.depth).filter((d): d is number => typeof d === 'number');
+        if (depths.length) m.fidelityDepth = Math.min(...depths);
         writeFileSync(join(dir, 'fidelity.json'), JSON.stringify(f, null, 1));
       } catch {
         m.fidelityGames = 0;
@@ -907,7 +926,7 @@ ${HELPER_ASK}`, CODE_MAX, round + 1, codeEffort(o.effort));
       }
       m.modelCalls = stages.reduce((a, st) => a + st.jobs.length, 0);
       stages.push({ name: 'runthrough', status: 'skipped', gates: [{ gate: 'measures', pass: m.fidelityGames > 0 && m.fidelityAgreed === m.fidelityGames && !m.heldbackFailed, metrics: m, findings: [] }], jobs: [] });
-      log(`measures: fidelity ${m.fidelityAgreed}/${m.fidelityGames} games agree, held-back ${m.heldbackPassed ?? 0} passed ${m.heldbackFailed ?? 0} failed${o.gold.name === 'gin-rummy' ? `, OpenSpiel games agree ${['random', 'knocky', 'greedy', 'gin'].map((f) => m[`gin-${f}-200.gameAgreement`]).join(' / ')}` : ''}${o.gold.name === 'chess' ? `, chess moves agree ${m['chess.transitionAccuracy']}, games ${m['chess.gameAgreement']}` : ''}`);
+      log(`measures: fidelity ${m.fidelityAgreed}/${m.fidelityGames} games agree${m.fidelityDepth !== undefined ? ` (first difference after ${m.fidelityDepth} answers, median)` : ''}, held-back ${m.heldbackPassed ?? 0} passed ${m.heldbackFailed ?? 0} failed${o.gold.name === 'gin-rummy' ? `, OpenSpiel games agree ${['random', 'knocky', 'greedy', 'gin'].map((f) => m[`gin-${f}-200.gameAgreement`]).join(' / ')}` : ''}${o.gold.name === 'chess' ? `, chess moves agree ${m['chess.transitionAccuracy']}, games ${m['chess.gameAgreement']}` : ''}`);
     }
   } catch (e) {
     const msg = String((e as Error).message ?? e);
