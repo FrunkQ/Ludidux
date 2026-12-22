@@ -24,6 +24,12 @@ export interface RecognitionCase {
 }
 
 export const CASES: RecognitionCase[] = [
+  // Not a card: the same concept on another component (Alex, 22 Dec: "flip a tile/card/dice/coin... all flip mechanisms").
+  { rule: 'Flip the quest tile over to its completed side.', right: ['cards.state'] },
+  { rule: 'Turn the coin over; it now shows its silver side.', right: ['cards.state', 'dice.faces'] },
+  { rule: 'Reveal one ship token per player; in turn order each player takes one.', right: ['draft'] },
+  { rule: 'Shuffle the contract back into the contract pile.', right: ['shuffle-types'] },
+  { rule: 'Put a gold cube from the box onto this building tile for each worker on it.', right: ['counters.marks', 'transfer'] },
   { rule: 'Draw one card per player. Keep one and pass the rest to the player on your left.', right: ['draft'] },
   { rule: 'Roll the dice into the middle. Starting with the first player, each player takes one die.', right: ['draft'] },
   { rule: 'Choose a token from the face-up offer; going clockwise, each other player does the same.', right: ['draft'] },
