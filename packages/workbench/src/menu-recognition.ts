@@ -10,7 +10,8 @@
 //
 // Jev goes through OpenRouter's Choice endpoint (OPENROUTER_API_KEY), as the
 // helper double check does. About 70 calls a run, about 3 cents (21 Dec: 32/35 without
-// the words, 34/35 with them, same answers over two runs).
+// the words, 34/35 with them, same answers over two runs; 22 Dec, 60 cases after more helper rows:
+// 56-58/60 without, 60/60 with them over two runs).
 
 import { createHash } from 'node:crypto';
 import { HELPER_MENU, renderMenu } from '@ludidux/kit';
@@ -27,7 +28,7 @@ export const CASES: RecognitionCase[] = [
   { rule: 'Roll the dice into the middle. Starting with the first player, each player takes one die.', right: ['draft'] },
   { rule: 'Choose a token from the face-up offer; going clockwise, each other player does the same.', right: ['draft'] },
   { rule: 'Turn this card sideways. It cannot be used again until the next round.', right: ['cards.state'] },
-  { rule: 'Exhaust this tile to gain one stone.', right: ['cards.state'] },
+  { rule: 'Exhaust this tile to gain one stone.', right: ['cards.state', 'abilities.powers'] },
   { rule: 'Tuck this card beneath one of the cards in your area.', right: ['cards.state'] },
   { rule: 'Look at the top three cards of the deck and put them back in any order.', right: ['deck-order'] },
   { rule: 'Put this card fourth from the top of the draw pile.', right: ['deck-order'] },
@@ -39,7 +40,7 @@ export const CASES: RecognitionCase[] = [
   { rule: 'Each other player adds a wound card to their discard pile.', right: ['gain'] },
   { rule: 'Rip up this card. It is out of every future game.', right: ['legacy'] },
   { rule: 'At the end of your turn, discard down to seven cards.', right: ['hand'] },
-  { rule: 'The player holding the lowest card goes first.', right: ['hand'] },
+  { rule: 'The player holding the lowest card goes first.', right: ['hand', 'turns.order'] },
   { rule: 'Lay the tile so that every side matches the tile next to it.', right: ['tiles'] },
   { rule: 'Score one point for each finished road you have a follower on.', right: ['tiles'] },
   { rule: 'Before play with three players, take out every card marked 4+.', right: ['deck-setup'] },
@@ -53,7 +54,7 @@ export const CASES: RecognitionCase[] = [
   { rule: 'If the space is taken, send that meeple back to its owner and stand yours there.', right: ['workers.bump'] },
   { rule: 'When everyone has placed, go through the buildings in order; then all family members go home.', right: ['workers.recall'] },
   { rule: 'At the end of the round, hand the sun token to the player on your left.', right: ['turns.first'] },
-  { rule: 'Whoever is furthest behind on the fame track plays first next round.', right: ['turns.order'] },
+  { rule: 'Whoever is furthest behind on the fame track plays first next round.', right: ['turns.order', 'tracks.order'] },
   { rule: 'Playing this card sends play back the other way and the next player misses a go.', right: ['turns.during'] },
   { rule: 'Once you decline to act you sit out the rest of the round; whoever declined first leads next round.', right: ['turns.pass'] },
   { rule: 'Move up to three spaces. You cannot enter a space with an enemy in it.', right: ['maps.figures', 'board.spaces'] },
