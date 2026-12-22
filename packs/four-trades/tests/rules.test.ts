@@ -52,7 +52,7 @@ describe('the crew limit (T4)', () => {
 
 describe('whole games', () => {
   it('finish with no invariant broken, every rule used', () => {
-    const r = simulate(pack, { seats: 3, games: 3, bots: 'random' });
+    const r = simulate(pack, { seats: 3, games: 3, bots: 'random', sealedEvery: 1 });
     expect(r.failures).toBe(0);
     // W1 needs a second work finished, which random play seldom does; it has its own test above.
     expect(r.stats.rulesNeverFired.filter((x) => x !== 'W1')).toEqual([]);

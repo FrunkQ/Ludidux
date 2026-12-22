@@ -8,7 +8,7 @@
 
 import {
   $, R, abilities, add, and, any, attach, brk, cards, chooseComponent, chooseOption, cond, count, counter, deckOrder, deckSetup, definePack, distinct, ending, eq, filter, flat, forEach, ge, gt,
-  isEmpty, isNull, le, let_, list, lit, lt, map, min, move, moveAll, mul, ne, not, or, prompt, prop, range, scoring, seats, seq, shuffle, sub, sum, uses, when, zone, hands,
+  isEmpty, isNull, le, let_, list, lit, lt, map, min, move, moveAll, mul, ne, not, or, orElse, prompt, prop, range, scoring, seats, seq, shuffle, sub, sum, uses, when, zone, hands,
   type Comp, type ComponentDef, type E, type List, type Num, type Seat, type ZoneDef,
 } from '@ludidux/kit';
 
@@ -120,7 +120,7 @@ const turn = (s: E<Seat>) => seq(
     when(eq($('from'), 'pool'), seq(prompt(me, chooseComponent(cards(pool)), 'took', { label: 'take' }), move($<Comp>('took'), hand(me)))),
   )))),
   when(eq($('act'), 'host'), R('R3', seq(
-    prompt(me, chooseComponent(hostsPlayable), 'card', { label: 'play a host' }),
+    prompt(me, chooseComponent(orElse(hostsPlayable, cards(hand(me)))), 'card', { label: 'play a host' }),
     let_('cost', prop($<Comp>('card'), 'cost')),
     move($<Comp>('card'), zone('area', me)),
     pay($<Num>('cost')),

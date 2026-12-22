@@ -790,6 +790,8 @@ T.play((s) => body, { until })                  // continuous play: T.reverse(),
    not the fix, because it changes the flow on the phone only.
    `orElse(matching, hand)` writes that fallback: check that something matches
    first, then prompt with it.
+   The referee makes this check every 25th secrecy check, so raising `--secrecy-every`
+   to save time all but switches it off: pass `--sealed-every 1` with it.
 11. Work out a prompt's choices inside the prompt (`chooseOption(scriptValue(...))`
    or the choice spec), not in an earlier block that stores them in a binding or
    var. Scenario tests rig hands after a prompt has opened and then re-ask it;

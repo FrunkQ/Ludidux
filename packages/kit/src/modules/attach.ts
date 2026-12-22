@@ -29,7 +29,7 @@
 
 import type { Stmt, ZoneDef } from '@ludidux/core';
 import {
-  $, and, any, cards, chooseZone, cond, count, eq, filter, flat, has, hostOf, isEmpty, isNull, let_, list, lit, lt, map, move, not, or, prompt, prop, seq, typeOf, when, zone, zoneOf,
+  $, and, any, cards, chooseZone, cond, count, eq, filter, flat, has, hostOf, isEmpty, isNull, let_, list, lit, lt, map, move, not, or, orElse, prompt, prop, seq, typeOf, when, zone, zoneOf,
   ne, type Comp, type E, type List, type Maybe, type Num, type Seat, type Val, type Zone,
 } from '../builders.js';
 import { read, show, type UseRead } from './uses.js';
@@ -75,6 +75,7 @@ export function define(cfg: AttachConfig) {
     return flat(list(...bySide((name, no) =>
       cond<List<Zone>>(eq(side, no), map(filter(hosts(seat), (h) => placeOk(rd, h, name, no)), (h) => sideZone(h, name)), list<Zone>()))));
   };
+  const everyPlace = (seat: E<Seat>): E<List<Zone>> => flat(list(...bySide((name) => map(hosts(seat), (h) => sideZone(h, name)))));
   const host = (c: E<Comp>): E<Maybe<Comp>> => hostOf(zoneOf(c));
 
   return {
@@ -121,8 +122,11 @@ export function define(cfg: AttachConfig) {
       return seq(
         let_('attachCard', c),
         ...(opts.use === undefined ? [] : [let_('attachUse', opts.use)]),
-        prompt(seat, chooseZone(places), 'attachPlace', { label: 'choose where', ifNone: 'skip' }),
-        when(not(isNull(place)), seq(move(card, place), ...(opts.use === undefined ? [] : [show(card, use)]), ...(opts.then ? [opts.then(card, hostOf(place) as E<Comp>)] : []))),
+        // Checked before asking, and the list falls back to every place: the card may still be hidden, and on the other seats' phones a stand-in for it may fit nowhere.
+        when(not(isEmpty(places)), seq(
+          prompt(seat, chooseZone(orElse(places, everyPlace(seat))), 'attachPlace', { label: 'choose where' }),
+          move(card, place), ...(opts.use === undefined ? [] : [show(card, use)]), ...(opts.then ? [opts.then(card, hostOf(place) as E<Comp>)] : []),
+        )),
       );
     },
   };

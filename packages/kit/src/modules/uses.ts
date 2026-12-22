@@ -20,7 +20,7 @@
 
 import type { ComponentDef, Stmt } from '@ludidux/core';
 import {
-  $, and, chooseComponent, chooseOption, eq, filter, first, gt, count, isNull, isEmpty, le, let_, lit, not, or, prompt, prop, range, seq, setFace, when,
+  $, and, chooseComponent, chooseOption, eq, filter, first, gt, count, isNull, isEmpty, le, let_, lit, not, or, orElse, prompt, prop, range, seq, setFace, when,
   type Comp, type E, type List, type Maybe, type Num, type Seat, type Val,
 } from '../builders.js';
 
@@ -82,13 +82,13 @@ export const playable = (opts: ChooseOpts): E<List<Comp>> =>
  */
 export function choose(seat: E<Seat>, opts: ChooseOpts, then: (c: E<Comp>, use: E<Num>) => Stmt): Stmt {
   const c = $<Comp>('useCard'), no = $<Num>('useNo');
-  return seq(
-    prompt(seat, chooseComponent(playable(opts)), 'useCard', { label: 'choose a card', ifNone: 'skip' }),
-    when(not(isNull(c)), seq(
-      when(gt(count(allowedUses(c, opts)), 1),
-        prompt(seat, chooseOption(allowedUses(c, opts)), 'useNo', { label: 'choose which use' }),
-        let_('useNo', first(allowedUses(c, opts)))),
-      then(c, no),
-    )),
-  );
+  const most = opts.most ?? 2;
+  // Checked before asking, and each list falls back to everything: on the other seats' phones the hand is stand-ins that may allow nothing.
+  return when(not(isEmpty(playable(opts))), seq(
+    prompt(seat, chooseComponent(orElse(playable(opts), opts.from)), 'useCard', { label: 'choose a card' }),
+    when(gt(count(allowedUses(c, opts)), 1),
+      prompt(seat, chooseOption(orElse(allowedUses(c, opts), range(1, most))), 'useNo', { label: 'choose which use' }),
+      let_('useNo', first(allowedUses(c, opts)))),
+    then(c, no),
+  ));
 }

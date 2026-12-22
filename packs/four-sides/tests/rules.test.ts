@@ -55,7 +55,7 @@ describe('a guest attached to a host carries its ability (G3)', () => {
 
 describe('whole games', () => {
   it('finish with no invariant broken, every rule used', () => {
-    const r = simulate(pack, { seats: 3, games: 1, bots: 'random' });
+    const r = simulate(pack, { seats: 3, games: 2, bots: 'random', sealedEvery: 1 });
     expect(r.failures).toBe(0);
     expect(r.stats.rulesNeverFired).toEqual([]);
   });
