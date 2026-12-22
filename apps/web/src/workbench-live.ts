@@ -24,7 +24,7 @@ type Ask = { kind: 'sheet' | 'rulings' | 'repair'; data: any; at: string } | nul
 
 const ROLES = ['rulebook', 'faq', 'errata', 'cards', 'house'] as const;
 const ROLE_LABEL: Record<string, string> = { rulebook: 'Rulebook', faq: 'FAQ', errata: 'Errata', cards: 'Card list', house: 'House rules' };
-const MODEL_LABEL: Record<string, string> = { fake: 'Dry run (no model, free)', 'claude-haiku-5-5': 'Haiku 5.5', 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-fable-5-2': 'Fable 5.2' };
+const MODEL_LABEL: Record<string, string> = { fake: 'Dry run (no model, free)', 'claude-haiku-5-5': 'Haiku 5.5', 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-sonnet-5-5': 'Sonnet 5.5 (older)', 'claude-opus-5-5': 'Opus 5.5', 'claude-fable-5-2': 'Fable 5.2' };
 const FORM_KEY = 'ludidux.workbench.live';
 
 let info: Info | null | undefined; // undefined = not asked yet, null = no local workbench here

@@ -40,12 +40,19 @@ export interface ModelRequest {
   effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
   /** Let the model run a general web search (Anthropic's server-side tool). */
   webSearch?: { maxUses: number; blockedDomains?: string[] };
+  /**
+   * Keep the cached system text (and attachments) for an hour instead of five minutes. For the context
+   * a stage re-sends after long gaps: b9 lost every repair's cache read because each referee round
+   * (a long encode, playouts, line checks) outlasted five minutes. An hour's write costs 2x base, not 1.25x.
+   */
+  cacheTtl?: '1h';
 }
 
 export interface ModelReply {
   text: string;
   model: string;
-  tokens: { in: number; out: number; cacheRead: number; cacheWrite: number; searches?: number };
+  /** cacheWrite counts every cache write; cacheWrite1h says how many of them were hour-long writes (priced 2x, not 1.25x). */
+  tokens: { in: number; out: number; cacheRead: number; cacheWrite: number; cacheWrite1h?: number; searches?: number };
   /** Pages the web search returned (links only). */
   sources?: string[];
   stop: string;
@@ -66,9 +73,21 @@ export const SEARCH_PRICE = 0.01;
 export const PRICES: Record<string, { in: number; out: number }> = {
   'claude-fable-5-2': { in: 8, out: 40 },
   'claude-opus-5-5': { in: 4, out: 20 },
+  'claude-sonnet-5-6': { in: 2, out: 10 },
   'claude-sonnet-5-5': { in: 2, out: 10 },
   'claude-haiku-5-5': { in: 0.1, out: 0.5 },
   fake: { in: 0, out: 0 },
+};
+
+/** The current Sonnet; `--model sonnet` means this one. The older id stays selectable by name. */
+export const SONNET = 'claude-sonnet-5-6';
+/** Short names for the command line and the workbench. */
+export const MODEL_ALIASES: Record<string, string> = { sonnet: SONNET, opus: 'claude-opus-5-5', haiku: 'claude-haiku-5-5', fable: 'claude-fable-5-2' };
+export const resolveModel = (id: string): string => MODEL_ALIASES[id] ?? id;
+/** Written into run.json: results from models that changed under a name are not like for like. */
+export const MODEL_NOTES: Record<string, string> = {
+  'claude-sonnet-5-6': 'Sonnet 5.6 from 22 Dec 2026; Sonnet runs before then (b1 to b9) used claude-sonnet-5-5, so they are not like for like.',
+  'claude-sonnet-5-5': 'Sonnet 5.5, the Sonnet of runs b1 to b9 (to 22 Dec 2026); claude-sonnet-5-6 replaced it as the default.',
 };
 
 /** Prices for models named by a link (OpenRouter, a local server ...), added when the link is used. */
@@ -85,7 +104,8 @@ export function priceOf(model: string): { in: number; out: number } | undefined 
 export function costOf(model: string, t: ModelReply['tokens']): number {
   const p = priceOf(model);
   if (!p) throw new Error(`no price for model ${model}: add it to PRICES before spending`);
-  return (t.in * p.in + t.cacheWrite * p.in * 1.25 + t.cacheRead * p.in * 0.1 + t.out * p.out) / 1e6 + (t.searches ?? 0) * SEARCH_PRICE;
+  const hour = Math.min(t.cacheWrite1h ?? 0, t.cacheWrite);
+  return (t.in * p.in + (t.cacheWrite - hour) * p.in * 1.25 + hour * p.in * 2 + t.cacheRead * p.in * 0.1 + t.out * p.out) / 1e6 + (t.searches ?? 0) * SEARCH_PRICE;
 }
 
 export interface LedgerEntry {
@@ -163,6 +183,9 @@ export async function retryOnConnection<T>(fn: () => Promise<T>, waitsMs: number
   }
 }
 
+/** The cache breakpoint a request asks for: five minutes by default, an hour with cacheTtl. */
+export const cacheMark = (req: Pick<ModelRequest, 'cacheTtl'>): { type: 'ephemeral'; ttl?: '1h' } => (req.cacheTtl === '1h' ? { type: 'ephemeral', ttl: '1h' } : { type: 'ephemeral' });
+
 /** How to reach Anthropic when not from the environment: a key, or an address and headers (a joined Ovid server). */
 export interface AnthropicAccess {
   apiKey?: string;
@@ -173,7 +196,11 @@ export interface AnthropicAccess {
 
 /** The real thing. The key comes from ANTHROPIC_API_KEY (or an `ant auth login` profile) unless access says otherwise. */
 export class AnthropicModel implements ModelClient {
-  constructor(readonly model: string, private access?: AnthropicAccess) {}
+  readonly model: string;
+  /** model: an id, or a short name (sonnet = the current Sonnet, see MODEL_ALIASES). */
+  constructor(model: string, private access?: AnthropicAccess) {
+    this.model = resolveModel(model);
+  }
 
   call(req: ModelRequest): Promise<ModelReply> {
     return retryOnConnection(() => this.once(req), undefined, (m) => console.log(`  ${req.job}: ${m}`));
@@ -186,9 +213,10 @@ export class AnthropicModel implements ModelClient {
     const content: unknown[] = [];
     // One cache breakpoint after the last attachment caches them all (the API allows only 4 per request).
     const atts = req.attachments ?? [];
+    const mark = cacheMark(req);
     atts.forEach((a, i) => {
       const title = `${SOURCE_LABEL[a.role ?? 'rulebook']}: ${a.name}`;
-      const cache = i === atts.length - 1 ? { cache_control: { type: 'ephemeral' } } : {};
+      const cache = i === atts.length - 1 ? { cache_control: mark } : {};
       content.push(
         a.kind === 'image'
           ? { type: 'image', source: { type: 'base64', media_type: a.mediaType ?? 'image/jpeg', data: a.data }, ...cache }
@@ -203,7 +231,7 @@ export class AnthropicModel implements ModelClient {
       ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: req.webSearch.maxUses, ...(req.webSearch.blockedDomains?.length ? { blocked_domains: req.webSearch.blockedDomains } : {}) }]
       : undefined;
     const messages: unknown[] = [{ role: 'user', content }];
-    const tokens = { in: 0, out: 0, cacheRead: 0, cacheWrite: 0, searches: 0 };
+    const tokens = { in: 0, out: 0, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0, searches: 0 };
     const sources: string[] = [];
     let text = '';
     let stop = '';
@@ -213,7 +241,7 @@ export class AnthropicModel implements ModelClient {
       const stream = client.messages.stream({
         model: this.model,
         max_tokens: req.maxTokens,
-        system: [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }],
+        system: [{ type: 'text', text: req.system, cache_control: mark }],
         output_config: { effort: req.effort ?? 'medium' },
         messages,
         ...(tools ? { tools } : {}),
@@ -222,7 +250,7 @@ export class AnthropicModel implements ModelClient {
       const msg = (await stream.finalMessage()) as unknown as {
         content: { type: string; text?: string; content?: unknown }[];
         stop_reason: string;
-        usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number; server_tool_use?: { web_search_requests?: number } };
+        usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number; cache_creation?: { ephemeral_1h_input_tokens?: number }; server_tool_use?: { web_search_requests?: number } };
         container?: { id: string } | null;
       };
       const u = msg.usage;
@@ -230,6 +258,8 @@ export class AnthropicModel implements ModelClient {
       tokens.out += u.output_tokens;
       tokens.cacheRead += u.cache_read_input_tokens ?? 0;
       tokens.cacheWrite += u.cache_creation_input_tokens ?? 0;
+      // Hour-long writes: as reported, or all writes of an hour-cached request when the breakdown is missing.
+      tokens.cacheWrite1h += u.cache_creation?.ephemeral_1h_input_tokens ?? (req.cacheTtl === '1h' ? u.cache_creation_input_tokens ?? 0 : 0);
       tokens.searches += u.server_tool_use?.web_search_requests ?? 0;
       if (msg.container?.id) container = msg.container.id;
       for (const b of msg.content) {

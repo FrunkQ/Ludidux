@@ -17,9 +17,18 @@ describe('line-to-code checks', () => {
   });
   it('an item with no quoted code is doubted without asking the judge; a judged "no" is doubted with its line', async () => {
     const judge = new FakeCardJudge((q) => (q.slot === 'card-1' ? 'no' : 'yes'));
-    const d = await checkQuotes(items, { 'card-1': 'gain(me, F, 2)', 'card-2': 'gain(me, G, 4)' }, judge);
+    const d = await checkQuotes(items, { 'card-1': 'gain(me, F, 2)', 'card-2': 'gain(me, G, 4)', 'card-3': '' }, judge);
     expect(d.map((x) => [x.slot, x.check])).toEqual([['card-3', 'quote'], ['card-1', 'quote']]);
     expect(d[0].reason).toBe('no code carries this item out');
+  });
+  it('an item the reply never reached is not doubted', async () => {
+    const judge = new FakeCardJudge(() => 'yes');
+    expect(await checkQuotes(items, { 'card-1': 'gain(me, F, 2)' }, judge)).toEqual([]);
+  });
+  it('shared code quoted once under @name is expanded; a reply cut off mid-block keeps its finished entries', () => {
+    expect(parseQuotes('```quotes\n{"@S1": "dispatch(c)", "card-1": "@S1 | row 1", "card-2": "@S1"}\n```')).toEqual({ 'card-1': 'dispatch(c) | row 1', 'card-2': 'dispatch(c)' });
+    expect(parseQuotes('Here.\n```quotes\n{\n "@S1": "share()",\n "card-1": "@S1 | a(\\"x\\")",\n "card-2": "half of a quo')).toEqual({ 'card-1': 'share() | a("x")' });
+    expect(quotesAsk(items)).toContain('ONCE under a name starting with @');
   });
   it('item tests: the ask carries the example and the lines; failures name their item; tests the gold pack fails are dropped', () => {
     const ask = itemTestsAsk(items, 'EXAMPLE TESTS', { zones: [] });
