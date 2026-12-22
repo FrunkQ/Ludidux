@@ -16,11 +16,15 @@ import { auditScripts } from '../scripts.js';
 import { sheetDiff } from './repair.js';
 import { cardActivity, describeCards, inertCards } from './cardcheck.js';
 import { itemFlows, zonePlaces } from './flowcheck.js';
+import { effectWords, uncoveredItems } from './coverage.js';
 
 // Optional: --sheet <components.json> compares the pack with the approved component sheet.
 const argv = process.argv.slice(2);
 const si = argv.indexOf('--sheet');
 const sheetFile = si >= 0 ? argv.splice(si, 2)[1] : undefined;
+// Optional: --items <items.json> (the checked item lines) lists items whose effect nothing in the pack carries out (coverage.ts).
+const ii = argv.indexOf('--items');
+const itemsFile = ii >= 0 ? argv.splice(ii, 2)[1] : undefined;
 const [file, gamesArg, goldName] = argv;
 // The gold game's answer key may name bookkeeping counters that fidelity should not compare.
 const keyFile = goldName ? join(dirname(fileURLToPath(import.meta.url)), '../../../../packs', goldName, 'key', 'answer-key.json') : '';
@@ -47,8 +51,10 @@ try {
   }
   // Where each item takes things from and puts them, read statically from its code (flowcheck.ts).
   try {
-    out.itemFlows = itemFlows(pack).map(({ moves: _m, ...f }) => f);
+    const flows = itemFlows(pack);
+    out.itemFlows = flows.map(({ moves: _m, ...f }) => f);
     out.zonePlaces = zonePlaces(pack);
+    if (itemsFile && existsSync(itemsFile)) out.uncoveredItems = uncoveredItems(pack, flows, effectWords(JSON.parse(readFileSync(itemsFile, 'utf8'))));
   } catch (e) {
     out.flowError = String((e as Error).message ?? e).slice(0, 300);
   }

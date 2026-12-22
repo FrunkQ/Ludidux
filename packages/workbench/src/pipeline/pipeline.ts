@@ -31,6 +31,7 @@ import { checkPlayouts, checkQuotes, classApi, doubtsFinding, itemTestsAsk, item
 import { BRIEF_ASK, fixAsk, itemBatches, itemsAsk, parseItems, renderItem, validateItems, type ItemJudge, type ItemLine } from './items.js';
 import { isGap } from '../gaps.js';
 import { flowMismatches, type ItemFlows, type PlaceClass } from './flowcheck.js';
+import { admissions } from './coverage.js';
 
 export interface PipelineOptions {
   root: string;
@@ -38,6 +39,8 @@ export interface PipelineOptions {
   model: ModelClient;
   ledger: Ledger;
   context: ContextPack;
+  /** Once the systems brief is written: the context pack for every later call (only the helpers the brief names). */
+  narrowContext?: (brief: string) => ContextPack;
   rulebook: Attachment[];
   /** Tier label for comparisons (for example "opus-5.5"). */
   tier: string;
@@ -252,9 +255,11 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
   const extra = o.rulebook.filter((a) => (a.role ?? 'rulebook') !== 'rulebook');
   const sourcesNote = !extra.length ? '' : `\n\nSources attached besides the rulebook: ${extra.map((a) => `${a.name} (${a.role})`).join(', ')}. The pack follows the rules this table plays by, not only the printed rulebook. Where a FAQ or errata (official or fan-compiled; the person knows its provenance) answers a question or differs from the rulebook, follow it and give it as the ref (for example "FAQ: Ambassador"). House rules from the person override everything else (ref "House: ..."). Note each such point in the ambiguity list with the source that settled it. A card list gives card values and copy counts.`;
   let total = 0;
+  // The context pack every builder call carries; narrowed once the systems brief names the helpers (o.narrowContext).
+  let context = o.context;
 
   const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0, webSearch?: ModelRequest['webSearch'], effort = o.effort): Promise<{ text: string; job: JobRecord; sources: string[]; searches: number }> => {
-    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${o.context.text}`, prompt, attachments: o.rulebook, maxTokens, effort, webSearch };
+    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${context.text}`, prompt, attachments: o.rulebook, maxTokens, effort, webSearch };
     if (o.signal?.aborted) throw new Error('stopped by the person');
     o.ledger.check(o.model.model, req);
     const reply = await o.model.call(req);
@@ -263,7 +268,7 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     writeFileSync(join(dir, 'replies', `${req.job}.txt`), reply.text);
     log(`${req.job}: ${reply.tokens.in}+${reply.tokens.cacheRead} in, ${reply.tokens.out} out${reply.tokens.searches ? `, ${reply.tokens.searches} searches` : ''}, $${e.usd.toFixed(4)}, ${(reply.ms / 1000).toFixed(0)}s, stop ${reply.stop}`);
     const cut = reply.stop === 'max_tokens';
-    const job: JobRecord = { id: req.job, stage, role, model: reply.model, contextPack: o.context.id, inputs: o.rulebook.map((a) => a.name), outputs: [], tokens: { in: reply.tokens.in + reply.tokens.cacheRead + reply.tokens.cacheWrite, out: reply.tokens.out }, costUsd: e.usd, ms: reply.ms, round } as JobRecord;
+    const job: JobRecord = { id: req.job, stage, role, model: reply.model, contextPack: context.id, inputs: o.rulebook.map((a) => a.name), outputs: [], tokens: { in: reply.tokens.in + reply.tokens.cacheRead + reply.tokens.cacheWrite, out: reply.tokens.out }, costUsd: e.usd, ms: reply.ms, round } as JobRecord;
     (job as JobRecord & { stop?: string }).stop = reply.stop;
     if (cut || !reply.text.trim()) {
       const s = stages[stages.length - 1];
@@ -283,7 +288,7 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     total += e.usd;
     writeFileSync(join(dir, 'replies', `${req.job}.txt`), reply.text);
     log(`${req.job}: ${reply.tokens.in}+${reply.tokens.cacheRead} in, ${reply.tokens.out} out, $${e.usd.toFixed(4)}, ${(reply.ms / 1000).toFixed(0)}s (${m.model})`);
-    const job = { id: req.job, stage: 'referee', role, model: reply.model, contextPack: o.context.id, inputs: [], outputs: [], tokens: { in: reply.tokens.in + reply.tokens.cacheRead + reply.tokens.cacheWrite, out: reply.tokens.out }, costUsd: e.usd, ms: reply.ms, round } as JobRecord;
+    const job = { id: req.job, stage: 'referee', role, model: reply.model, contextPack: context.id, inputs: [], outputs: [], tokens: { in: reply.tokens.in + reply.tokens.cacheRead + reply.tokens.cacheWrite, out: reply.tokens.out }, costUsd: e.usd, ms: reply.ms, round } as JobRecord;
     return { text: reply.text, job };
   };
   const stage = (name: StageName): Stage => {
@@ -365,6 +370,15 @@ Approved component sheet (use these zone names and slots): ${JSON.stringify(shee
       s3.jobs.push(rb.job);
       const brief = fenced(rb.text, 'markdown')[0] ?? fenced(rb.text, 'md')[0] ?? rb.text;
       writeFileSync(join(dir, 'brief.md'), brief);
+      // From here on, only the helper files the brief names (the menu stays whole).
+      if (o.narrowContext) {
+        const before = context;
+        context = o.narrowContext(brief);
+        (run.config as Record<string, unknown>).narrowedContext = context.id;
+        s3.gates.push({ gate: 'context', pass: true, metrics: { filesBefore: before.files.length, charsBefore: before.text.length, files: context.files.length, chars: context.text.length, rows: context.rows?.length ?? 0 }, findings: [`rows: ${(context.rows ?? []).join(', ')}`, `files: ${context.files.filter((f) => !f.startsWith('docs/')).join(', ')}`] } as GateResult);
+        writeFileSync(join(dir, 'context.json'), JSON.stringify({ before: { id: before.id, files: before.files, chars: before.text.length }, after: { id: context.id, rows: context.rows, files: context.files, chars: context.text.length } }, null, 1));
+        log(`context narrowed to the brief's helpers: ${before.files.length} files ${before.text.length} chars -> ${context.files.length} files ${context.text.length} chars (${context.rows?.length ?? 0} rows)`);
+      }
       const items = noted.map((c) => ({ slot: c.slot, note: c.note! }));
       const lines: Record<string, ItemLine> = {};
       const batches = itemBatches(items);
@@ -468,7 +482,7 @@ ${rulings}Approved component sheet: ${JSON.stringify(sheet)}`, 64000);
 
     // 5 encode
     const s5 = stage('encode');
-    const r5 = await ask('encode', 'builder', `Stage 5, encode. Write pack.ts: one \`export default definePack({...})\` built with '@ludidux/kit', like the example packs. Tag every block with R('Rn', ...) for the spec rule it implements, and give every rule a ref. Prefer helpers from the menu; give every script block you write a scriptNotes entry (see the helper menu's last section). Use the approved component sheet exactly (zone names, slots, counts, props, counters).
+    const r5 = await ask('encode', 'builder', `Stage 5, encode. Write pack.ts: one \`export default definePack({...})\` built with '@ludidux/kit', like the example packs. Tag every block with R('Rn', ...) for the spec rule it implements, and give every rule a ref. Prefer helpers from the menu; give every script block you write a scriptNotes entry (see the helper menu's last section). Use the approved component sheet exactly (zone names, slots, counts, props, counters). Encode every item's full effect, each card, tile and space: a pack that leaves any out or marks it "not encoded yet" fails.
 The pack must pass these scenario tests:
 \`\`\`ts rules.test.ts
 ${tests}
@@ -480,7 +494,11 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
     s5.jobs.push(r5.job);
     let packTs = namedBlocks(r5.text)['pack.ts'] ?? fenced(r5.text, 'ts')[0] ?? '';
     writeFileSync(join(cand, 'pack.ts'), packTs);
-    s5.status = packTs ? 'pass' : 'fail';
+    // Every card written: a draft that says it left something out fails here and goes to repair with the
+    // list (the uncovered cards are listed once the pack loads, in the referee rounds below).
+    const admitted = admissions(packTs);
+    s5.gates.push({ gate: 'nothing-left-out', pass: !admitted.length, metrics: { admissions: admitted.length }, findings: admitted } as GateResult);
+    s5.status = packTs && !admitted.length ? 'pass' : 'fail';
     save();
 
     // 6 referee + repair
@@ -514,7 +532,8 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
       const minTests = minimumTests(specRules);
       metrics.testsMinimum = minTests;
       if (v.code === 0 && passed < minTests) failures.push(`Scenario tests: only ${passed} tests, at least ${minTests} needed (a third of the ${specRules} spec rules, at least 5 and at most 20). Add tests for the rules that have none, including the rulebook's worked examples and how the game ends and is scored.`);
-      const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), String(o.refereeGames ?? 200), '--sheet', join(dir, 'components.json')], o.root, 600_000);
+      const itemsArg = existsSync(join(dir, 'items.json')) ? ['--items', join(dir, 'items.json')] : [];
+      const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), String(o.refereeGames ?? 200), '--sheet', join(dir, 'components.json'), ...itemsArg], o.root, 600_000);
       let check: { loaded?: boolean; error?: string; sheetDiff?: string[]; lint?: string[]; scripts?: ScriptAudit[]; referee?: { seats: number; failures: number; first: unknown; rulesNeverFired: string[] }[] } = {};
       try {
         check = JSON.parse(c.out.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '{}');
@@ -525,6 +544,12 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
       // Checked first and listed first: a pack that renames the sheet's zones or slots cannot be tested or compared at all.
       metrics.sheetDifferences = check.sheetDiff?.length ?? 0;
       if (check.sheetDiff?.length) failures.unshift(`The pack does not match the approved component sheet:\n${check.sheetDiff.map((d) => `- ${d}`).join('\n')}\nUse the sheet's zone names, component slots and counts, and counter names exactly.`);
+      // Nothing left out: no comment admitting a gap, and every item whose line has an effect is carried out somewhere.
+      const admittedNow = admissions(readFileSync(join(cand, 'pack.ts'), 'utf8'));
+      const uncovered = (check as { uncoveredItems?: string[] }).uncoveredItems ?? [];
+      metrics.admissions = admittedNow.length;
+      metrics.uncoveredItems = uncovered.length;
+      if (admittedNow.length || uncovered.length) failures.push(`Every item must be encoded: nothing may be left out, simplified or marked "not encoded yet".${admittedNow.length ? `\nThe pack says it leaves things out:\n${admittedNow.map((a) => `- ${a}`).join('\n')}` : ''}${uncovered.length ? `\nThese items have an effect in their checked line that no code carries out (no code of their own, and their props do not hold the amounts): ${uncovered.join(', ')}. Write each one's effect as its line says.` : ''}\nIf a rule truly cannot be built with the Kit, write a script block for it with a scriptNotes entry; do not leave it out.`);
       const lintErr = (check.lint ?? []).filter((l) => l.startsWith('error'));
       if (lintErr.length) failures.push(`Lint:\n${lintErr.join('\n')}`);
       metrics.refereeFailures = (check.referee ?? []).reduce((a, r) => a + r.failures, 0);
