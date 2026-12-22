@@ -635,6 +635,36 @@ uses.choose(me, { from: cards(hand), allowed: (read, c, no) => not(isEmpty(A.ope
 
 See `packs/four-sides`, our own small game (rules in `docs/games/four-sides.md`).
 
+## One card, many jobs: `leadFollow`, `projects` and `limits`
+
+In some games a card is an action in hand, a material in one place, a helper in
+another and a building in a third. The places are only zones (see above). Three
+helpers cover the rules that usually come with them; each also works alone, and
+on any component.
+
+```ts
+const P = projects.define({ types: ['card'], need: (p) => prop(p, 'worth') });       // parts: same 'kind' by default
+const L = limits.define({ items: crew, most: (s) => add(2, count(P.done(s))),        // the limit moves
+  takes: (c) => cond<Num>(eq(prop(c, 'kind'), 4), 0, 1) });                          // and has exceptions
+const F = leadFollow.define({ from: hand, actions: 4, actionOf: (c) => prop(c, 'kind'),
+  run: { 1: gather, 2: build, 3: (s) => P.addOne(s, store(s)), 4: hire },
+  extra: (s, a) => count(filter(crew(s), (c) => eq(prop(c, 'kind'), a))),            // goes even without following
+  pass: drawCards, after: () => zone('pool') });
+zones: [...P.zones(), ...F.zones()], vars: [...F.vars()]
+F.turn(leader)
+```
+
+- **`leadFollow`**: `turn` is lead, follow, act, clear away. Use the parts
+  (`lead`, `followAll`, `actAll`, `clear`) when something happens in between.
+- **`projects`**: finished ones lie in their own zone, so a power that starts when
+  the building is finished is `abilities.define({ inPlay: [P.names.done] })`.
+  `base` takes a foundation from a supply that can run out.
+- **`limits`**: `most` is worked out each time it is asked. Prompt with
+  `L.fitting(seat, list)`; call `L.trim` only if the rules make a player give
+  something up when the limit drops.
+
+See `packs/four-trades`, our own small game (rules in `docs/games/four-trades.md`).
+
 ## Turn order and the first player: the `turnOrder` helper
 
 Rulebooks say first player, start player, lead player, dealer; "pass the start
@@ -709,6 +739,8 @@ T.play((s) => body, { until })                  // continuous play: T.reverse(),
    is empty only with the stand-ins stalls or diverges there (the referee's
    phone-copy check). Give a fallback, such as the whole hand; `ifNone: 'skip'` is
    not the fix, because it changes the flow on the phone only.
+   `orElse(matching, hand)` writes that fallback: check that something matches
+   first, then prompt with it.
 11. Work out a prompt's choices inside the prompt (`chooseOption(scriptValue(...))`
    or the choice spec), not in an earlier block that stores them in a binding or
    var. Scenario tests rig hands after a prompt has opened and then re-ask it;
