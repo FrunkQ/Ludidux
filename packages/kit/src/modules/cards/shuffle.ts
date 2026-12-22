@@ -1,6 +1,6 @@
 // Shuffle types, kept apart from deck order because rulebooks treat them
-// apart: the whole deck, part of a deck, one pile shuffled into another, a
-// card shuffled in. Every shuffle is a keyed draw, so a game replays exactly.
+// apart: the whole deck, part of a deck, one pile shuffled into another, one
+// item shuffled in. Any stack works: cards, tiles, tokens. Every shuffle is a keyed draw, so a game replays exactly.
 //
 // A shuffled deck's order is unknown to everyone at the table. When a real
 // deck stands in later, the table only has to honour that: nothing here reads

@@ -1,4 +1,4 @@
-// Deck setup: building the starting decks before play. Cards that only go in
+// Deck setup: building the starting decks and stacks before play. Components that only go in
 // at some player counts, decks trimmed to a size, dealing, starting decks per
 // seat or faction, stacked decks (split into piles, one special card in each,
 // each pile shuffled, piles stacked), tiered decks, and a few cards picked at

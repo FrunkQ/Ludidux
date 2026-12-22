@@ -1,8 +1,8 @@
-// Cards getting in mid-game: gaining a card into a deck, hand or discard pile
-// (yours or someone else's: status, wound or curse cards), adding cubes to a
-// bag, banishing to the box, swapping a card for its upgraded version. They
-// are all moves from a supply; these give them the usual words and the usual
-// choice of where the card lands.
+// Components getting in mid-game: gaining a card, tile or token into a deck,
+// hand, bag or discard pile (yours or someone else's: status, wound or curse
+// cards), adding cubes to a bag, banishing to the box, swapping an item for its
+// upgraded version. They are all moves from a supply, whatever the component;
+// these give them the usual words and the usual choice of where it lands.
 
 import type { Stmt } from '@ludidux/core';
 import { $, cards, count, filter, first, isNull, let_, move, not, seq, when, moveBetween, shuffle, zone, zoneOf, type Comp, type E, type List, type Maybe, type Zone } from '../../builders.js';

@@ -1,5 +1,5 @@
-// Deck order: putting a card anywhere in a deck, not only on top or at the
-// bottom, and reading or taking cards by position. Positions are counted the
+// Deck order: putting an item anywhere in a deck or stack, not only on top or
+// at the bottom, and reading or taking items by position. Positions are counted the
 // way a rulebook counts them: from the top, 1 = the top card.
 //
 // Nothing here asks what a component is: a stack of tiles, a pile of player

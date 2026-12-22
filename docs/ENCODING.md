@@ -16,6 +16,11 @@ something else (a die set to a face is a counter; a tile is held in a hand like
 a card). Rows marked NOT BUILT are known gaps: write script, and name the row as
 the closest helper in its note, so we can count the demand.
 
+Every row also has "Also called" (the words rulebooks and cards use for it,
+often without naming the mechanism: "draw one per player, keep one, pass the
+rest" is drafting) and "Works on" (the components it is usually used with).
+Match a rule by what it does, never by the noun: see the next section.
+
 ## Script blocks need a reason
 
 Script blocks (`hooks`) are fine for a game's own logic: a scoring formula, a
@@ -97,12 +102,24 @@ model a player decision any other way.
 Kit macros are plain TypeScript functions returning blocks (see `eliminate` and
 `chooseTarget` in `eight-ranks`). Use them freely: they expand to data.
 
-## Components: cards and tiles are one kind
+## Components: one kind for cards, tiles, tokens, dice, pieces and boards
 
-There is one kind of component. A tile is a thick card: anything you can do
-with one (hold it in a hand, deal it, place it on a grid, edge-match it, turn
-it, flip it, put tokens on it, tuck it under another) works on the other. Never
-ask whether something is a card or a tile; what differs is data on its row:
+There is one kind of component. A tile is a thick card, a coin is a two-sided
+token, a die is a token with six faces: anything you can do with one (hold it
+in a hand, deal it, draft it, place it on a grid, edge-match it, turn it, flip
+it, put tokens on it, tuck it under another, shuffle it into a stack) works on
+the others. Never ask whether something is a card or a tile; what differs is
+data on its row.
+
+So concepts are not tied to components. Flipping is flipping, whether the rules
+flip a card, a tile, a coin or a board; a quest, contract, ship or building is a
+component under the game's own name. When a rule says "card", ask whether the
+same thing could happen to any other component, and use the same helper if it
+could. Rules give numbers as parameters: "worth two", "draw three" and "the top
+five" are worth X, draw N and the top N, passed to the helper, never written
+into it.
+
+The data on a component's row:
 
 | Field on the component | What it says |
 | --- | --- |
@@ -125,7 +142,7 @@ Every component also carries, during play, how it lies:
   tile's rotation is its turn: `place(t, zone('board'), [x, y], { turn: r })`.
 - `mark(c, 'egg', 1)` puts tokens on it, `mark(c, 'egg', -1)` takes one off (never
   below zero); `marksOf(c, 'egg')` counts them. Use marks for plain counts on a
-  card (damage, eggs, doom). Use real components when the tokens come from a
+  component (damage, eggs, doom). Use real components when the tokens come from a
   limited supply that must be counted.
 - Moving to another zone, a component is straightened and its marks come off (a
   used card is discarded upright). It keeps its side. A zone where the rules say
@@ -136,7 +153,7 @@ Every component also carries, during play, how it lies:
   zone. `zone('under', { of: c })` reaches it, `tuck(c2, 'under', c)` puts a card
   under another, `hostOf(z)` gives the owner back. What is in it stays with its
   component wherever that component goes (cards tucked under a card in hand,
-  pieces riding on a board tile). Never keep this in vars keyed by card (pitfall 9).
+  pieces riding on a board tile). Never keep this in vars keyed by component (pitfall 9).
 - Zones shared by a set of seats: `{ name: 'castle', shape: 'grid', visibility:
   'public', shared: 'neighbours' }` gives one zone for each pair of seats sitting
   next to each other (a board between two players; just one with two seats), and
@@ -154,24 +171,24 @@ upside down), `tiles.regions(b)` the connected roads, walls and fields. See
 `packs/seventy-two-tiles`. Triangles and polyominoes are shapes only for now (no
 matching or placing helper yet).
 
-## Cards and decks: six small helpers
+## Cards, decks and stacks: small helpers for anything drawn, held or shuffled
 
-Do not write deck handling in script blocks. Six small helpers cover it; pick the
+Do not write deck handling in script blocks. Small helpers cover it; pick the
 ones the game needs and combine them. None of them asks what a component is, so
 a stack of tiles, a pile of player boards, a hand of tiles or a bag of dice works
 the same as a deck of cards.
 
 | Helper | Import | For |
 | --- | --- | --- |
-| Deck setup | `deckSetup` | Cards only in at some player counts (`removeForPlayers`, prop `players`), `trimTo`, `deal` round the table, `dealByOwner` (a prop names the seat number), `takeMatching`, `pickRandom`, `stacked` (split into piles, one seed card in each, each pile shuffled, stacked), `tiers` (stage I over II over III), `stackPiles`. |
+| Deck setup | `deckSetup` | Components only in at some player counts (`removeForPlayers`, prop `players`), `trimTo`, `deal` round the table, `dealByOwner` (a prop names the seat number), `takeMatching`, `pickRandom`, `stacked` (split into piles, one seed card in each, each pile shuffled, stacked), `tiers` (stage I over II over III), `stackPiles`. |
 | Deck order | `deckOrder` | Positions from the top, 1 = the top card: `putAt`, `putRandom` (anywhere or between two positions), `intoTop`, `intoBottomHalf`, `takeAt` (also from the bottom), `drawBottom`, `moveTop` (a run, order kept), `topN`, `nthFromTop`, `lookAndArrange` (look at the top N, put them back in any order, some to the bottom), `search`, `revealUntil`, `draw` with what happens when the deck runs out, `turnOver`, `shuffleOnTop`. |
-| Shuffle types | `shuffling` | `all`, `topPart`, `bottomPart`, `slice`, `shuffleIn` (a card shuffled back in), `pileInto`, `pileOnTop`. The block itself: `shuffle(z, { top, skip })`. |
-| Hands | `hands` | `holders` / `holder` (who holds a card with given props), `findHeld`, `withProp`, `sets` (values held at least n times), `collectSets` (pairs, books), `limit` (discard down), `drawUpTo`, `passZone` + `passHands` (left, right, alternating), `draftPick` (see Drafting). |
+| Shuffle types | `shuffling` | `all`, `topPart`, `bottomPart`, `slice`, `shuffleIn` (one item shuffled back in), `pileInto`, `pileOnTop`. The block itself: `shuffle(z, { top, skip })`. |
+| Hands | `hands` | `holders` / `holder` (who holds an item with given props), `findHeld`, `withProp`, `sets` (values held at least n times), `collectSets` (pairs, books), `limit` (discard down), `drawUpTo`, `passZone` + `passHands` (left, right, alternating), `draftPick` (see Drafting). |
 | Drafting | `drafting` | Take some, pass the rest on, whether or not the rules say "draft": `passAround` (one set from a starting seat goes once round the table, each keeps one: "draw one per player, keep one, pass the rest left"; only the starter draws), `takeInTurn` (an open row or rolled dice pool, taken in turn order), `draftHands` (everyone picks from their own hand at once and passes, rounds until the hands run down; `deal`, `pick`, `dir`, `stopAt`, `leftovers`), `draftPick` (one such pick), `offerZone` (where a passed set sits). Works the same for quests, contracts, tiles, dice and tokens. |
-| Cards getting in mid-game | `gaining` | `gain(c, to, 'top' \| 'bottom' \| 'random' \| 'shuffle')`, `gainFrom(supply, where, to)` (a wound into someone's discard pile), `upgrade` (swap for the upgraded version), `banish`. |
+| Components getting in mid-game | `gaining` | `gain(c, to, 'top' \| 'bottom' \| 'random' \| 'shuffle')`, `gainFrom(supply, where, to)` (a wound into someone's discard pile), `upgrade` (swap for the upgraded version), `banish`. |
 | Bags | `bag` | `bagZone`, `draw` (each pull a fresh keyed shuffle), `putBack`, `pushYourLuck` (pull until you stop or go bust). A bag is the deck code in bag words. |
 
-Running out of cards is part of the draw, not a separate check:
+Running out (of cards, tiles, anything drawn) is part of the draw, not a separate check:
 `deckOrder.draw(zone('deck', s), zone('hand', s), 2, { refill: zone('discard', s) })`
 reshuffles the discards; `{ refill, shuffle: false, keepTop: 1 }` turns them over
 leaving the top card; `'stop'` stops drawing; `{ run: endGame(...) }` ends the game.
