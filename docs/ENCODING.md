@@ -637,7 +637,7 @@ See `packs/four-sides`, our own small game (rules in `docs/games/four-sides.md`)
 
 ## One card, many jobs: `leadFollow`, `projects` and `limits`
 
-In some games a card is an action in hand, a material in one place, a helper in
+In some games a component is an action in hand, a material in one place, a helper in
 another and a building in a third. The places are only zones (see above). Three
 helpers cover the rules that usually come with them; each also works alone, and
 on any component.
@@ -646,7 +646,7 @@ on any component.
 const P = projects.define({ types: ['card'], need: (p) => prop(p, 'worth') });       // parts: same 'kind' by default
 const L = limits.define({ items: crew, most: (s) => add(2, count(P.done(s))),        // the limit moves
   takes: (c) => cond<Num>(eq(prop(c, 'kind'), 4), 0, 1) });                          // and has exceptions
-const F = leadFollow.define({ from: hand, actions: 4, actionOf: (c) => prop(c, 'kind'),
+const F = leadFollow.define({ from: hand, actions: 4, standsFor: (c) => list(prop(c, 'kind')),
   run: { 1: gather, 2: build, 3: (s) => P.addOne(s, store(s)), 4: hire },
   extra: (s, a) => count(filter(crew(s), (c) => eq(prop(c, 'kind'), a))),            // goes even without following
   pass: drawCards, after: () => zone('pool') });
@@ -664,6 +664,38 @@ F.turn(leader)
   something up when the limit drops.
 
 See `packs/four-trades`, our own small game (rules in `docs/games/four-trades.md`).
+
+## Wild, "either A or B", "counts as", worth X: `standsFor`
+
+These are one thing. A component carries the **set of kinds it can stand for**,
+and whoever uses it picks one at that moment. An ordinary one has a set of one, a
+wild has every kind, and "while you have this, your blue ones count as green"
+adds green to the set of the blue ones. It works on any component.
+
+```ts
+const W = standsFor.define({ kinds: 4, own: (c) => prop(c, 'kind'), any: (c) => eq(prop(c, 'wild'), 1),
+  also: [{ which: (c) => eq(prop(c, 'kind'), 3), as: 1, when: (s) => any(P.done(s), isHarbour) }] });
+hooks: { ...W.hooks }, vars: [...W.vars()]                       // for canPay and pay
+when(W.canPay(me, mine, { 1: 2, 3: 1 }), W.pay(me, mine, { 1: 2, 3: 1 }, zone('discard')))
+```
+
+| The rules say | Write |
+| --- | --- |
+| only in a phase, a place, or beside something | the test goes in `which` or `when` |
+| a wild that cannot be some kinds | `as: [1, 2]` instead of `any` |
+| worth X | `worth: (c) => prop(c, 'units')` |
+| its kind stays as named | a marker placed with it, read by `fixed` |
+| you may use a neighbour's | join the lists: `flat(list(mine, theirs))` (a fee is a `transfer`) |
+| ignore one requirement | `ignore: 1`: it lowers the need, it is not a wild |
+| take a placed wild back for the real thing | two moves: the real one in, the wild out |
+
+- Amounts held as numbers: `resources.define({ standsFor: { hybrid: { as: ['wood', 'brick'] } } })`.
+  Any N of one kind for one of another is `R.trade`.
+- **Final scoring is different**, because nobody is asked. `scoring.groups` needs
+  to be told whether a component that fits several groups counts `'once'` (the
+  best way of sharing them out is worked out) or `'many'` times. If the rules do
+  not say, raise it as an ambiguity.
+- A component that becomes a **copy** of another, power and all, is not covered yet.
 
 ## Turn order and the first player: the `turnOrder` helper
 

@@ -27,7 +27,7 @@ describe('helper menu', () => {
   });
   it('is grouped by rulebook names, with cross-use lines, and offers "none" and "unknown"', () => {
     const groups = HELPER_MENU.map((g) => g.name);
-    for (const name of ['Dice', 'Cards and decks', 'Bags and draws', 'Tiles', 'Boards', 'Pieces and workers', 'Counters, tokens and tracks', 'Resources and money', 'Markets and displays']) expect(groups).toContain(name);
+    for (const name of ['Dice', 'Cards and decks', 'Bags and draws', 'Tiles', 'Boards', 'Pieces and workers', 'Counters, tokens and tracks', 'Resources and money', 'Markets and displays']) expect(groups.some((g) => g.startsWith(name)), name).toBe(true);
     const text = renderMenu();
     expect(text).toMatch(/die set to a face used as a counter/);
     expect(text).toMatch(/"unknown" \(I don't know which helper fits\)/);

@@ -2,7 +2,7 @@
 // they filled: abilities and ownership of attached cards.
 import { describe, expect, it } from 'vitest';
 import { Runtime, applyAnswer, legalAnswers, newGame, type ComponentDef, type Stmt, type ZoneDef } from '@ludidux/core';
-import { $, abilities, attach, cards, chooseOption, cond, count, definePack, endGame, eq, filter, first, flat, isNull, let_, list, lit, move, prompt, prop, seats, seq, setCounter, transfer, uses, zone, type Comp, type E, type Num, type Seat } from '../index.js';
+import { $, abilities, attach, cards, chooseOption, cond, count, definePack, endGame, eq, filter, first, flat, isNull, let_, list, lit, move, not, prompt, prop, scoring, seats, seq, setCounter, transfer, uses, zone, type Comp, type E, type Num, type Seat } from '../index.js';
 
 const S1 = lit('s1') as E<Seat>, S2 = lit('s2') as E<Seat>;
 const A = attach.define({ hosts: ['area'], types: ['host', 'guest'] });
@@ -17,9 +17,9 @@ const COMPS: ComponentDef[] = [
 const nth = (n: number) => first(filter(flat(list(cards(zone('deck')), cards(zone('hand', S1)), cards(zone('area', S1)), cards(zone('area', S2)), A.attached(S1), A.attached(S2))), (c) => eq(prop(c, 'n'), n))) as E<Comp>;
 const COUNTERS = ['a', 'b', 'c', 'd'];
 
-function game(flow: Stmt, B?: ReturnType<typeof abilities.define>) {
+function game(flow: Stmt, B?: ReturnType<typeof abilities.define>, more: ComponentDef[] = []) {
   const pack = definePack({
-    id: 'ldx.test-attach', version: '0', players: { min: 2, max: 2 }, rules: [{ id: 'R1', ref: 'test' }], zones: ZONES, components: COMPS,
+    id: 'ldx.test-attach', version: '0', players: { min: 2, max: 2 }, rules: [{ id: 'R1', ref: 'test' }], zones: ZONES, components: [...COMPS, ...more],
     counters: [...COUNTERS.map((name) => ({ name, kind: 'bookkeeping' as const })), { name: 'coins', perSeat: true }],
     vars: B?.vars ?? [], triggers: B?.triggers ?? [], hooks: { ...B?.hooks }, flow: seq(flow, endGame(seats())),
   });
@@ -78,5 +78,20 @@ describe('attached cards belong to whoever has the host', () => {
     expect(g.s.counters['coins@s1'] ?? 0).toBe(0);
     expect(g.s.counters['coins@s2']).toBe(1);
     expect([g.s.counters.a, g.s.counters.b]).toEqual([2, 1]);
+  });
+});
+
+describe('scoring sets spread over several hosts', () => {
+  it('collects from every host a player has, splits into as many sets as it can, and leaves out the other player', () => {
+    const more: ComponentDef[] = [[1, 7], [2, 8], [3, 9], [1, 10], [2, 11], [1, 12]].map(([moth, n]) => uses.card({ slot: `m${n}`, type: 'guest', count: 1, zone: 'deck', props: { n }, uses: [{ side: 1, moth }, { side: 2, moth: 9 }] }));
+    const onTo = (n: number, host: number, side: string) => put(n, side, host, 1);
+    const g = game(seq(
+      move(nth(1), zone('area', S1)), move(nth(2), zone('area', S1)), move(nth(13), zone('area', S2)),
+      onTo(7, 1, 'top'), onTo(8, 1, 'left'), onTo(9, 2, 'top'), onTo(10, 2, 'right'), onTo(11, 2, 'bottom'), onTo(12, 13, 'top'),
+      // Two sets: 1-2-3 (6 points) and 1-2 (3 points). The third kind 1 lies with the other player.
+      set('a', scoring.differentSets(filter(A.attached(S1), (c) => not(isNull(prop(c, 'moth')))), (c) => prop(c, 'moth'), [0, 1, 3, 6])),
+      set('b', scoring.differentSets(filter(A.attached(S2), (c) => not(isNull(prop(c, 'moth')))), (c) => prop(c, 'moth'), [0, 1, 3, 6])),
+    ), undefined, [...more, { slot: 'h13', type: 'host', count: 1, zone: 'deck', props: { n: 13 } }]);
+    expect([g.s.counters.a, g.s.counters.b]).toEqual([9, 1]);
   });
 });
