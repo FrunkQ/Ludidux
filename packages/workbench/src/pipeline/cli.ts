@@ -18,7 +18,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allPacks } from '../../../../packs/local.js';
 import type { AnswerKey } from '../formats.js';
-import { buildContextPack, narrowContextPack } from './context.js';
+import { buildContextPack, contextForRows, narrowContextPack } from './context.js';
 import { AnthropicModel, FakeModel, Ledger, pdfPages, type Attachment, type ModelClient, type SourceRole } from './model.js';
 import { componentSheet, runPipeline } from './pipeline.js';
 import { ClientJudge, FakeJudge, JevJudge, type HelperJudge } from './helper-check.js';
@@ -117,6 +117,8 @@ const run = await runPipeline({
   context,
   // After the systems brief, only the helper files it names (--context all: every helper file, as before).
   narrowContext: opt('context') === 'all' ? undefined : (brief: string) => narrowContextPack(root, [game, ...many('hide-pack')], many('hide-module'), brief),
+  // A builder that asks for more helpers (NEED HELPERS: ids) gets those rows' files added.
+  widenContext: opt('context') === 'all' ? undefined : (rows: string[]) => contextForRows(root, [game, ...many('hide-pack')], many('hide-module'), rows),
   rulebook,
   tier: opt('tier') ?? modelId,
   gold: { name: game, pack: gold, key },

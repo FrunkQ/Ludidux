@@ -83,7 +83,37 @@ export function rowsNamed(text: string): string[] {
 
 /** The context pack narrowed to the helper files of the rows a text names. */
 export function narrowContextPack(root: string, exclude: string[], hideModules: string[], text: string): ContextPack {
-  const rows = rowsNamed(text);
+  return contextForRows(root, exclude, hideModules, rowsNamed(text));
+}
+
+/** Menu row ids that exist, from a list a model wrote (unknown ids dropped). */
+export function knownRows(ids: string[]): string[] {
+  const all = new Set(HELPER_MENU.flatMap((g) => g.rows.map((r) => r.id)));
+  return [...new Set(ids.map((x) => x.trim()).filter((x) => all.has(x)))];
+}
+
+/**
+ * Helper requests in a builder's reply: lines "NEED HELPERS: id, id - why". The model asks for
+ * more helper files instead of writing its own workaround (owner, 22 Dec: serve more on request
+ * before it hand-codes one).
+ */
+export function helperRequests(reply: string): { rows: string[]; unknown: string[]; why: string } | null {
+  const lines = [...reply.matchAll(/^\s*NEED HELPERS:\s*(.+)$/gim)].map((m) => m[1]);
+  if (!lines.length) return null;
+  const ids = lines.flatMap((l) => l.split(/\s[-–—:]\s|\(/)[0].split(/[,\s]+/)).map((x) => x.replace(/[`*'".;]/g, '').trim()).filter(Boolean);
+  const rows = knownRows(ids);
+  return { rows, unknown: ids.filter((x) => !rows.includes(x)), why: lines.join(' | ').slice(0, 500) };
+}
+
+/** Free word-overlap match of a description to menu rows (the menu recognition stand-in), best first. */
+export function suggestRows(words: string, n = 3): string[] {
+  const w = new Set((words.toLowerCase().match(/[a-z]+/g) ?? []).filter((x) => x.length > 3));
+  const scored = HELPER_MENU.flatMap((g) => g.rows.map((r) => ({ id: r.id, s: (`${r.name} ${r.useWhen} ${(r.aka ?? []).join(' ')}`.toLowerCase().match(/[a-z]+/g) ?? []).filter((x) => x.length > 3 && w.has(x)).length })));
+  return scored.filter((x) => x.s > 1).sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.id);
+}
+
+/** The context pack with the helper files of exactly these rows (and the example packs that use them). */
+export function contextForRows(root: string, exclude: string[], hideModules: string[], rows: string[]): ContextPack {
   const chosen = new Set(rows);
   const onlyFiles = [...new Set(HELPER_MENU.flatMap((g) => g.rows.filter((r) => chosen.has(r.id)).flatMap((r) => r.files ?? [])))];
   // The helpers' namespaces as packs import them (workers, drafting, market...), to pick example packs that use them.

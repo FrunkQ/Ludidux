@@ -32,6 +32,13 @@ import { BRIEF_ASK, fixAsk, itemBatches, itemsAsk, parseItems, renderItem, valid
 import { isGap } from '../gaps.js';
 import { flowMismatches, type ItemFlows, type PlaceClass } from './flowcheck.js';
 import { admissions } from './coverage.js';
+import { suggestRows } from './context.js';
+import { askWithHelpers } from './helperask.js';
+
+/** Helper-request rounds a builder may take per stage before it must write the code. */
+const HELPER_REQUESTS = 2;
+/** Told to every code-writing call: ask for helpers by menu row id before hand-coding a workaround. */
+const HELPER_ASK = 'If no helper you were shown fits a rule, ask for more by menu row id before writing your own code: reply with only a line `NEED HELPERS: <row id>, <row id> - why` and no code. Their Kit files are then added to the context and you are asked again (at most twice in a step). The menu lists every row.';
 
 export interface PipelineOptions {
   root: string;
@@ -41,6 +48,8 @@ export interface PipelineOptions {
   context: ContextPack;
   /** Once the systems brief is written: the context pack for every later call (only the helpers the brief names). */
   narrowContext?: (brief: string) => ContextPack;
+  /** A builder asked for more helpers (or was offered some): the context pack with exactly these rows' files. */
+  widenContext?: (rows: string[]) => ContextPack;
   rulebook: Attachment[];
   /** Tier label for comparisons (for example "opus-5.5"). */
   tier: string;
@@ -277,6 +286,32 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     }
     return { text: reply.text, job, sources: reply.sources ?? [], searches: reply.tokens.searches ?? 0 };
   };
+  // Helpers on request: a builder that finds no fitting helper may ask for more rows' files instead of
+  // writing its own workaround; at most HELPER_REQUESTS rounds per stage, each logged in run.json.
+  const helperAsked = new Map<string, number>();
+  const helperLog: { stage: string; role: string; round: number; rows: string[]; unknown: string[]; why: string; added: string[] }[] = [];
+  const askCode = async (jobs: JobRecord[], stage: StageName, role: string, prompt: string, maxTokens: number, round: number, effort?: ModelRequest['effort']) => {
+    const { reply, used } = await askWithHelpers({
+      prompt,
+      call: async (p, more) => {
+        const r = await ask(stage, more ? `${role}-more${more}` : role, p, maxTokens, round, undefined, effort);
+        jobs.push(r.job);
+        return r;
+      },
+      used: helperAsked.get(stage) ?? 0,
+      max: HELPER_REQUESTS,
+      rows: () => context.rows,
+      widen: o.widenContext ? (rows) => { context = o.widenContext!(rows); } : undefined,
+      onRequest: (req) => {
+        helperLog.push({ stage, role, round, ...req });
+        (run as Run & { helperRequests?: typeof helperLog }).helperRequests = helperLog;
+        save();
+        log(`${stage}.${role}: asked for helpers ${req.rows.join(', ') || '(none on the menu)'}${req.unknown.length ? `; not on the menu: ${req.unknown.join(', ')}` : ''}; ${req.added.length ? `served ${req.added.join(', ')} (${context.files.length} files, ${context.text.length} chars)` : 'already in the context'}`);
+      },
+    });
+    helperAsked.set(stage, used);
+    return reply;
+  };
   /** A call to the line-check model (quotes, item tests): no rulebook, no context pack, through the same ledger. */
   const askLine = async (role: string, prompt: string, maxTokens: number, round: number, model?: ModelClient): Promise<{ text: string; job: JobRecord }> => {
     const m = model ?? o.lineChecks!.model;
@@ -482,7 +517,7 @@ ${rulings}Approved component sheet: ${JSON.stringify(sheet)}`, 64000);
 
     // 5 encode
     const s5 = stage('encode');
-    const r5 = await ask('encode', 'builder', `Stage 5, encode. Write pack.ts: one \`export default definePack({...})\` built with '@ludidux/kit', like the example packs. Tag every block with R('Rn', ...) for the spec rule it implements, and give every rule a ref. Prefer helpers from the menu; give every script block you write a scriptNotes entry (see the helper menu's last section). Use the approved component sheet exactly (zone names, slots, counts, props, counters). Encode every item's full effect, each card, tile and space: a pack that leaves any out or marks it "not encoded yet" fails.
+    const r5 = await askCode(s5.jobs, 'encode', 'builder', `Stage 5, encode. Write pack.ts: one \`export default definePack({...})\` built with '@ludidux/kit', like the example packs. Tag every block with R('Rn', ...) for the spec rule it implements, and give every rule a ref. Prefer helpers from the menu; give every script block you write a scriptNotes entry (see the helper menu's last section). Use the approved component sheet exactly (zone names, slots, counts, props, counters). Encode every item's full effect, each card, tile and space: a pack that leaves any out or marks it "not encoded yet" fails.
 The pack must pass these scenario tests:
 \`\`\`ts rules.test.ts
 ${tests}
@@ -490,8 +525,8 @@ ${tests}
 Spec:
 ${spec}
 ${rulings}Approved component sheet: ${JSON.stringify(sheet)}
-Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, undefined, codeEffort(o.effort));
-    s5.jobs.push(r5.job);
+${HELPER_ASK}
+Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, codeEffort(o.effort));
     let packTs = namedBlocks(r5.text)['pack.ts'] ?? fenced(r5.text, 'ts')[0] ?? '';
     writeFileSync(join(cand, 'pack.ts'), packTs);
     // Every card written: a draft that says it left something out fails here and goes to repair with the
@@ -509,6 +544,28 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
     let scripts: ScriptAudit[] = [];
     let checked: CheckedScript[] | undefined;
     let passing: string | undefined; // the last pack that passed every gate (kept if a helper rewrite fails)
+    // Script blocks that name no fitting helper (closest none or unknown) or handle components: before one is
+    // accepted, offer the menu rows a free match suggests for what it does, with their files, once per block.
+    const offered = new Set<string>();
+    const offerHelpers = (round: number): string => {
+      const open = scripts.filter((x) => !offered.has(x.name) && (x.kind === 'component handling' || !x.note || ['', 'none', 'unknown'].includes((x.note.closest ?? '').trim().toLowerCase())));
+      const lines: string[] = [];
+      const rows = new Set<string>();
+      for (const x of open) {
+        offered.add(x.name);
+        const s = suggestRows(`${x.note?.does ?? ''} ${x.why.join(' ')}`);
+        s.forEach((r) => rows.add(r));
+        if (s.length) lines.push(`- ${x.name} (${x.note?.does ?? x.kind}): see ${s.join(', ')}`);
+      }
+      if (!lines.length) return '';
+      const had = new Set(context.rows ?? []);
+      const added = context.rows ? [...rows].filter((r) => !had.has(r)) : [];
+      if (added.length && o.widenContext) context = o.widenContext([...had, ...added]);
+      helperLog.push({ stage: 'referee', role: 'offer', round, rows: [...rows], unknown: [], why: lines.join(' | ').slice(0, 500), added });
+      (run as Run & { helperRequests?: typeof helperLog }).helperRequests = helperLog;
+      log(`referee round ${round}: offered helpers ${[...rows].join(', ')} for ${lines.length} script blocks${added.length ? ` (served ${added.join(', ')})` : ''}`);
+      return `\nBefore these script blocks are kept, see whether a helper does the job (the rows' Kit files are in the context above):\n${lines.join('\n')}\nUse a helper where one fits. Keep a script only where none does, and say why in its scriptNotes whyNot.\n`;
+    };
     let lineRounds = 0;
     writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../tsconfig.json', include: ['candidate/**/*.ts'] }));
     writeFileSync(join(dir, 'vitest.config.mjs'), `export default { test: { root: ${JSON.stringify(o.root)}, testTimeout: 120000, include: [${JSON.stringify(cand.replace(/\\/g, '/') + '/tests/**/*.test.ts')}] } };\n`);
@@ -683,7 +740,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, un
         const yes = checked.filter((c) => c.verdict?.answer === 'yes');
         log(`helper check (${o.helperJudge.model}): ${checked.filter((c) => c.verdict).map((c) => `${c.name} ${c.verdict!.answer}${c.verdict!.helper ? ` ${c.verdict!.helper}` : ''}`).join(', ')}`);
         if (yes.length && round < rounds) {
-          const rh = await ask('referee', 'helper', `${helperRepairPrompt(yes)}
+          const rh = await askCode(s6.jobs, 'referee', 'helper', `${helperRepairPrompt(yes)}
 
 Current pack.ts:
 \`\`\`ts pack.ts
@@ -692,10 +749,32 @@ ${packTs}
 Spec:
 ${spec}
 ${rulings}
-Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, CODE_MAX, round + 1, undefined, codeEffort(o.effort));
-          s6.jobs.push(rh.job);
+${HELPER_ASK}
+Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, CODE_MAX, round + 1, codeEffort(o.effort));
           const nb = namedBlocks(rh.text);
           if (nb['pack.ts'] && isWholePack(nb['pack.ts'])) {
+            packTs = nb['pack.ts'];
+            writeFileSync(join(cand, 'pack.ts'), packTs);
+            continue;
+          }
+        }
+      }
+      // A passing pack with script blocks no helper was offered for: offer the suggested rows once before accepting it.
+      if (pass && round < rounds) {
+        const offerNow = offerHelpers(round);
+        if (offerNow) {
+          const ro = await askCode(s6.jobs, 'referee', 'helper-offer', `The pack passes every check. ${offerNow}
+Current pack.ts:
+\`\`\`ts pack.ts
+${packTs}
+\`\`\`
+Spec:
+${spec}
+${rulings}
+${HELPER_ASK}
+Return the whole pack.ts in a block starting \`\`\`ts pack.ts (unchanged if no helper fits).`, CODE_MAX, round + 1, codeEffort(o.effort));
+          const nb = namedBlocks(ro.text);
+          if (nb['pack.ts'] && isWholePack(nb['pack.ts']) && nb['pack.ts'] !== packTs) {
             packTs = nb['pack.ts'];
             writeFileSync(join(cand, 'pack.ts'), packTs);
             continue;
@@ -730,8 +809,9 @@ Return the whole pack.ts in a block starting \`\`\`ts pack.ts`, CODE_MAX, round 
       lastFailures = failures;
       const must = brokenFiles(failures);
       const mustText = must.length ? `\nThese files fail their own checks, so your reply must include each of them whole, corrected: ${must.join(', ')}.${must.includes('rules.test.ts') ? ' The tests file is broken as written: fix it, do not only change pack.ts.' : ''}\n` : '';
-      const rr0 = await ask('referee', 'repair', `Repair round ${round + 1}. The pack failed these checks:
-${refusedNote ? `\n${refusedNote}\n` : ''}${again.length ? `\n${again.join('\n')}\n` : ''}${mustText}${hint}
+      const offer = offerHelpers(round);
+      const rr0 = await askCode(s6.jobs, 'referee', 'repair', `Repair round ${round + 1}. The pack failed these checks:
+${refusedNote ? `\n${refusedNote}\n` : ''}${again.length ? `\n${again.join('\n')}\n` : ''}${mustText}${hint}${offer}
 ${failures.join('\n\n')}
 ${never.length ? `\nFor information, not a failure: rules that did not fire in the random playouts: ${never.join(', ')}. Rare events often do not happen with random players; change nothing for this unless a fault stops the rule.\n` : ''}
 Current pack.ts:
@@ -745,8 +825,8 @@ ${tests}
 Spec:
 ${spec}
 ${rulings}
-Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts pack.ts . Only if a test itself contradicts the spec, also return the whole corrected test file in a block starting \`\`\`ts rules.test.ts and say in one line why.`, CODE_MAX, round + 1, undefined, codeEffort(o.effort));
-      s6.jobs.push(rr0.job);
+Fix the cause. Return the whole corrected pack.ts in a block starting \`\`\`ts pack.ts . Only if a test itself contradicts the spec, also return the whole corrected test file in a block starting \`\`\`ts rules.test.ts and say in one line why.
+${HELPER_ASK}`, CODE_MAX, round + 1, codeEffort(o.effort));
       refusedNote = '';
       let rr = rr0;
       // A reply that leaves out a file named as broken is not accepted: ask once more for that file.
