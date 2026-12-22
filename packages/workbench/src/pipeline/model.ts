@@ -73,9 +73,21 @@ export const SEARCH_PRICE = 0.01;
 export const PRICES: Record<string, { in: number; out: number }> = {
   'claude-fable-5-2': { in: 8, out: 40 },
   'claude-opus-5-5': { in: 4, out: 20 },
+  'claude-sonnet-5-6': { in: 2, out: 10 },
   'claude-sonnet-5-5': { in: 2, out: 10 },
   'claude-haiku-5-5': { in: 0.1, out: 0.5 },
   fake: { in: 0, out: 0 },
+};
+
+/** The current Sonnet; `--model sonnet` means this one. The older id stays selectable by name. */
+export const SONNET = 'claude-sonnet-5-6';
+/** Short names for the command line and the workbench. */
+export const MODEL_ALIASES: Record<string, string> = { sonnet: SONNET, opus: 'claude-opus-5-5', haiku: 'claude-haiku-5-5', fable: 'claude-fable-5-2' };
+export const resolveModel = (id: string): string => MODEL_ALIASES[id] ?? id;
+/** Written into run.json: results from models that changed under a name are not like for like. */
+export const MODEL_NOTES: Record<string, string> = {
+  'claude-sonnet-5-6': 'Sonnet 5.6 from 22 Dec 2026; Sonnet runs before then (b1 to b9) used claude-sonnet-5-5, so they are not like for like.',
+  'claude-sonnet-5-5': 'Sonnet 5.5, the Sonnet of runs b1 to b9 (to 22 Dec 2026); claude-sonnet-5-6 replaced it as the default.',
 };
 
 /** Prices for models named by a link (OpenRouter, a local server ...), added when the link is used. */
@@ -184,7 +196,11 @@ export interface AnthropicAccess {
 
 /** The real thing. The key comes from ANTHROPIC_API_KEY (or an `ant auth login` profile) unless access says otherwise. */
 export class AnthropicModel implements ModelClient {
-  constructor(readonly model: string, private access?: AnthropicAccess) {}
+  readonly model: string;
+  /** model: an id, or a short name (sonnet = the current Sonnet, see MODEL_ALIASES). */
+  constructor(model: string, private access?: AnthropicAccess) {
+    this.model = resolveModel(model);
+  }
 
   call(req: ModelRequest): Promise<ModelReply> {
     return retryOnConnection(() => this.once(req), undefined, (m) => console.log(`  ${req.job}: ${m}`));

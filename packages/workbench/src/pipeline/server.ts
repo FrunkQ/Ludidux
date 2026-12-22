@@ -59,7 +59,7 @@ const keys = chainKeys(fileKeys(), envKeys(process.env));
 let household: Household | null = loadHousehold();
 let joining: { state: 'waiting' | 'failed'; message?: string } | null = null;
 
-const CLAUDE_NAMES: Record<string, string> = { 'claude-fable-5-2': 'Claude Fable 5.2', 'claude-opus-5-5': 'Claude Opus 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5', 'claude-haiku-5-5': 'Claude Haiku 5.5' };
+const CLAUDE_NAMES: Record<string, string> = { 'claude-fable-5-2': 'Claude Fable 5.2', 'claude-opus-5-5': 'Claude Opus 5.5', 'claude-sonnet-5-6': 'Claude Sonnet 5.6', 'claude-sonnet-5-5': 'Claude Sonnet 5.5 (older)', 'claude-haiku-5-5': 'Claude Haiku 5.5' };
 /** Built in: each Claude model straight from Anthropic. The person adds others (OpenRouter, LM Studio, Ollama ...). */
 const builtInLinks = (): Link[] => Object.keys(PRICES).filter((m) => m !== 'fake').map((m) => ({ id: m, title: `${CLAUDE_NAMES[m] ?? m} (Anthropic)`, provider: 'anthropic', model: m }));
 const allLinks = (): (Link & { builtIn?: boolean })[] => [...builtInLinks().map((l) => ({ ...l, builtIn: true })), ...loadLinks().list.filter((l) => !builtInLinks().some((b) => b.id === l.id))];

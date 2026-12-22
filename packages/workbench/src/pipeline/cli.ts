@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { allPacks } from '../../../../packs/local.js';
 import type { AnswerKey } from '../formats.js';
 import { buildContextPack, contextForRows, narrowContextPack } from './context.js';
-import { AnthropicModel, FakeModel, Ledger, pdfPages, type Attachment, type ModelClient, type SourceRole } from './model.js';
+import { AnthropicModel, FakeModel, Ledger, pdfPages, resolveModel, type Attachment, type ModelClient, type SourceRole } from './model.js';
 import { componentSheet, runPipeline } from './pipeline.js';
 import { ClientJudge, FakeJudge, JevJudge, type HelperJudge } from './helper-check.js';
 import { ClientCardJudge, FakeCardJudge, JevCardJudge, type CardJudge } from './cardcheck.js';
@@ -44,7 +44,8 @@ if (!game || !packs[game]) {
 const gold = packs[game];
 const key = JSON.parse(readFileSync(join(root, 'packs', game, 'key', 'answer-key.json'), 'utf8')) as AnswerKey;
 const fake = flag('fake');
-const modelId = fake ? 'fake' : opt('model', 'claude-haiku-5-5')!;
+// --model takes an id or a short name: sonnet (the current Sonnet), opus, haiku, fable (model.ts MODEL_ALIASES).
+const modelId = fake ? 'fake' : resolveModel(opt('model', 'claude-haiku-5-5')!);
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
 const runId = `${game}-${(opt('tier') ?? modelId).replace(/[^\w.-]/g, '')}-${stamp}`;
 

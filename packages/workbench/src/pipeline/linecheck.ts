@@ -112,14 +112,24 @@ export function classApi(src: string, className: string): string {
 }
 
 /** The ask for one batch of item tests: from each line alone, with a passing test file as the example of the API. */
-export function itemTestsAsk(items: ItemLineRef[], example: string, sheet: unknown, api?: string): string {
+/**
+ * Test patterns for kinds of item whose faults slipped past single-step tests (b9, 22 Dec: most wrong cards
+ * took a goal but never completed or scored it). Generic: a goal may be any component.
+ */
+export const ITEM_TEST_PATTERNS = `Patterns for items that need more than one step (use them when an item's line does this):
+- An item that gives a goal to hold and complete (a quest, contract, order, mission; a card, tile or anything else): arrange the needs printed on the goal in the player's supply, use the item, take the goal, complete it the same turn if the rules allow, then expect the goal in the done place, the needs paid and the reward gained. Where the rules allow only one completion per turn, also expect that a second goal ready the same turn is not completed.
+- An item that completes a goal at once or adds a bonus when one is completed: expect the bonus only when the goal is completed.
+- An item with an owner benefit (a space or building another seat uses): have another seat use it and expect both the user's and the owner's gains.`;
+
+export function itemTestsAsk(items: ItemLineRef[], example: string, sheet: unknown, api?: string, glossary = ''): string {
   return `Write one small scenario test per item below, from its line alone, in the same style and with the same imports as this test file:
 \`\`\`ts
 ${example}
 \`\`\`
 ${api ? `The Scenario class has exactly these members and no others (call nothing else on it; a test that uses anything not listed here or defined in your file does not compile and is thrown away):\n${api}\n` : ''}
 Use only the functions, Scenario methods and helpers that the example file itself uses or defines; copy any helper you need into your file. Each test: arrange the least state the item needs (use the approved sheet's zones, slots and counters), play or use the item, then expect the changes its line says (what the player gains or pays, what opponents get or lose). Name each test with the item's slot first, e.g. it('intrigue-07: ...'). Do not test anything the line does not say.
-Return the file in one block that starts with \`\`\`ts items.test.ts
+${ITEM_TEST_PATTERNS}
+${glossary ? `${glossary}\n` : ''}Return the file in one block that starts with \`\`\`ts items.test.ts
 Approved component sheet: ${JSON.stringify(sheet)}
 Items:
 ${items.map((i) => `- ${i.slot}: ${i.line}`).join('\n')}`;

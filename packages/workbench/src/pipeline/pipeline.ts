@@ -22,7 +22,7 @@ import { hashOf, type Json } from '@ludidux/graph';
 import type { GamePack } from '@ludidux/core';
 import type { AnswerKey, GateResult, JobRecord, Run, Stage, StageName } from '../formats.js';
 import type { ContextPack } from './context.js';
-import { fenced, namedBlocks, type Attachment, type Ledger, type ModelClient, type ModelRequest } from './model.js';
+import { fenced, MODEL_NOTES, namedBlocks, type Attachment, type Ledger, type ModelClient, type ModelRequest } from './model.js';
 import type { ScriptAudit } from '../scripts.js';
 import { doubleCheck, helperRepairPrompt, type CheckedScript, type HelperJudge } from './helper-check.js';
 import { brokenFiles, unchanged } from './repair.js';
@@ -34,6 +34,7 @@ import { flowMismatches, type ItemFlows, type PlaceClass } from './flowcheck.js'
 import { admissions } from './coverage.js';
 import { suggestRows } from './context.js';
 import { askWithHelpers } from './helperask.js';
+import { GLOSSARY_ASK, GLOSSARY_MORE, glossaryRows, glossaryTable, mergeGlossary, parseGlossary, synonymsFor, unusedHelpers, USE_GLOSSARY, type GlossaryEntry } from './glossary.js';
 
 /** Helper-request rounds a builder may take per stage before it must write the code. */
 const HELPER_REQUESTS = 2;
@@ -252,7 +253,7 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     pack: { id: o.gold ? `${o.gold.pack.id}.candidate` : 'candidate', version: '0.0.0', hash: '' },
     game: o.gold?.name,
     tier: o.tier,
-    config: { model: o.model.model, effort: o.effort ?? 'medium', codeEffort: codeEffort(o.effort), context: o.context.id, repairRounds: o.repairRounds ?? 4, unaided: !!o.unaided, settle: !!o.settle, sources: o.rulebook.map((a) => ({ name: a.name, role: a.role ?? 'rulebook' })) },
+    config: { model: o.model.model, ...(MODEL_NOTES[o.model.model] ? { modelNote: MODEL_NOTES[o.model.model] } : {}), effort: o.effort ?? 'medium', codeEffort: codeEffort(o.effort), context: o.context.id, repairRounds: o.repairRounds ?? 4, unaided: !!o.unaided, settle: !!o.settle, sources: o.rulebook.map((a) => ({ name: a.name, role: a.role ?? 'rulebook' })) },
     stages,
     findings: [],
     ambiguities: [],
@@ -266,6 +267,8 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
   let total = 0;
   // The context pack every builder call carries; narrowed once the systems brief names the helpers (o.narrowContext).
   let context = o.context;
+  // The game's glossary (glossary.ts): built with the systems brief, extended by card reading, shown to every later builder.
+  let glossary: GlossaryEntry[] = [];
 
   const ask = async (stage: StageName, role: string, prompt: string, maxTokens: number, round = 0, webSearch?: ModelRequest['webSearch'], effort = o.effort): Promise<{ text: string; job: JobRecord; sources: string[]; searches: number }> => {
     // The context the later stages re-send (narrowed after the brief, or all of it into encode and the
@@ -404,14 +407,18 @@ Approved component sheet (use these zone names and slots): ${JSON.stringify(shee
     const itemLines: Record<string, string> = {};
     const itemAsks: { slot: string; note: string; ours: string }[] = [];
     if (noted.length) {
-      const rb = await ask('spec', 'brief', `Stage 3b, game systems brief.\nCore rules:\n${spec}\n\n${BRIEF_ASK}\nApproved component sheet: ${JSON.stringify(sheet)}`, 16000);
+      const rb = await ask('spec', 'brief', `Stage 3b, game systems brief and glossary.\nCore rules:\n${spec}\n\n${BRIEF_ASK}\n\n${GLOSSARY_ASK}\nApproved component sheet: ${JSON.stringify(sheet)}`, 24000);
       s3.jobs.push(rb.job);
       const brief = fenced(rb.text, 'markdown')[0] ?? fenced(rb.text, 'md')[0] ?? rb.text;
       writeFileSync(join(dir, 'brief.md'), brief);
-      // From here on, only the helper files the brief names (the menu stays whole).
+      glossary = parseGlossary(rb.text);
+      writeFileSync(join(dir, 'glossary.json'), JSON.stringify(glossary, null, 1));
+      s3.gates.push({ gate: 'glossary', pass: glossary.length > 0, metrics: { entries: glossary.length, names: glossary.reduce((a, e) => a + e.names.length, 0), mapped: glossary.filter((e) => e.rows.length).length }, findings: glossary.map((e) => `${e.id}: ${e.rows.join(', ') || 'no helper'}`) } as GateResult);
+      log(`glossary: ${glossary.length} entries, ${glossary.filter((e) => e.rows.length).length} mapped to helpers (${glossaryRows(glossary).join(', ')})`);
+      // From here on, only the helper files the brief and glossary name (the menu stays whole).
       if (o.narrowContext) {
         const before = context;
-        context = o.narrowContext(brief);
+        context = o.narrowContext(`${brief}\n${glossaryRows(glossary).join(', ')}`);
         (run.config as Record<string, unknown>).narrowedContext = context.id;
         s3.gates.push({ gate: 'context', pass: true, metrics: { filesBefore: before.files.length, charsBefore: before.text.length, files: context.files.length, chars: context.text.length, rows: context.rows?.length ?? 0 }, findings: [`rows: ${(context.rows ?? []).join(', ')}`, `files: ${context.files.filter((f) => !f.startsWith('docs/')).join(', ')}`] } as GateResult);
         writeFileSync(join(dir, 'context.json'), JSON.stringify({ before: { id: before.id, files: before.files, chars: before.text.length }, after: { id: context.id, rows: context.rows, files: context.files, chars: context.text.length } }, null, 1));
@@ -421,17 +428,21 @@ Approved component sheet (use these zone names and slots): ${JSON.stringify(shee
       const lines: Record<string, ItemLine> = {};
       const batches = itemBatches(items);
       for (let i = 0; i < batches.length; i++) {
-        const ri = await ask('spec', 'items', `Stage 3c, item rules (batch ${i + 1} of ${batches.length}).\n${itemsAsk(brief, batches[i])}`, 16000, i);
+        const ri = await ask('spec', 'items', `Stage 3c, item rules (batch ${i + 1} of ${batches.length}).\n${itemsAsk(`${brief}\n\n${glossaryTable(glossary)}`, batches[i])}\n${GLOSSARY_MORE}`, 16000, i);
         s3.jobs.push(ri.job);
         for (const l of parseItems(ri.text)) lines[l.slot] = l;
+        // Card reading extends the glossary: names an item uses that the glossary did not list.
+        const more = parseGlossary(ri.text);
+        if (more.length) glossary = mergeGlossary(glossary, more);
       }
+      writeFileSync(join(dir, 'glossary.json'), JSON.stringify(glossary, null, 1));
       const rendered = () => Object.fromEntries(Object.entries(lines).map(([s, l]) => [s, renderItem(l)]));
-      const check = async () => (o.itemJudge ? validateItems(items, rendered(), o.itemJudge) : items.map((it) => ({ slot: it.slot, note: it.note, ours: rendered()[it.slot] ?? '', status: rendered()[it.slot] ? ('ok' as const) : ('missing' as const), failed: [] })));
+      const check = async () => (o.itemJudge ? validateItems(items, rendered(), o.itemJudge, (card, ours) => synonymsFor(glossary, card, ours)) : items.map((it) => ({ slot: it.slot, note: it.note, ours: rendered()[it.slot] ?? '', status: rendered()[it.slot] ? ('ok' as const) : ('missing' as const), failed: [] })));
       let checks = await check();
       const first = { fix: checks.filter((c) => c.status === 'fix').length, missing: checks.filter((c) => c.status === 'missing').length };
       // One round back to the model for lines that failed a question or were never written.
       if (first.fix + first.missing) {
-        const rf = await ask('spec', 'items', `Stage 3c, item rules, corrections.\nGame systems brief:\n${brief}\n\n${fixAsk(checks)}`, 16000, batches.length);
+        const rf = await ask('spec', 'items', `Stage 3c, item rules, corrections.\nGame systems brief:\n${brief}\n\n${glossaryTable(glossary)}\n\n${fixAsk(checks)}`, 16000, batches.length);
         s3.jobs.push(rf.job);
         for (const l of parseItems(rf.text)) lines[l.slot] = l;
         checks = await check();
@@ -509,6 +520,7 @@ Ambiguities: ${JSON.stringify(amb)}`, 32000, 0, { maxUses: Math.min(o.settle.max
     const r4 = await ask('scenarios', 'builder', `Stage 4, scenario tests. Write tests/rules.test.ts for this game in the style of the example packs' tests (vitest, Scenario.given(pack, { seats }).arrange({...}).play(...)), importing the pack as \`import pack from '../pack.js';\`.
 One or more tests per rule id, including the rulebook's worked examples and the tricky cases from the ambiguity list. Test outcomes, not internals. Use only the zones, slots and counters of the approved sheet.
 Return the file in one block that starts with \`\`\`ts rules.test.ts
+${glossaryTable(glossary)}
 Spec:
 ${spec}
 ${rulings}Approved component sheet: ${JSON.stringify(sheet)}`, 64000);
@@ -521,7 +533,9 @@ ${rulings}Approved component sheet: ${JSON.stringify(sheet)}`, 64000);
     // 5 encode
     const s5 = stage('encode');
     const r5 = await askCode(s5.jobs, 'encode', 'builder', `Stage 5, encode. Write pack.ts: one \`export default definePack({...})\` built with '@ludidux/kit', like the example packs. Tag every block with R('Rn', ...) for the spec rule it implements, and give every rule a ref. Prefer helpers from the menu; give every script block you write a scriptNotes entry (see the helper menu's last section). Use the approved component sheet exactly (zone names, slots, counts, props, counters). Encode every item's full effect, each card, tile and space: a pack that leaves any out or marks it "not encoded yet" fails.
-The pack must pass these scenario tests:
+${glossary.length ? `${glossaryTable(glossary)}
+${USE_GLOSSARY}
+` : ''}The pack must pass these scenario tests:
 \`\`\`ts rules.test.ts
 ${tests}
 \`\`\`
@@ -612,6 +626,10 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
       metrics.admissions = admittedNow.length;
       metrics.uncoveredItems = uncovered.length;
       if (admittedNow.length || uncovered.length) failures.push(`Every item must be encoded: nothing may be left out, simplified or marked "not encoded yet".${admittedNow.length ? `\nThe pack says it leaves things out:\n${admittedNow.map((a) => `- ${a}`).join('\n')}` : ''}${uncovered.length ? `\nThese items have an effect in their checked line that no code carries out (no code of their own, and their props do not hold the amounts): ${uncovered.join(', ')}. Write each one's effect as its line says.` : ''}\nIf a rule truly cannot be built with the Kit, write a script block for it with a scriptNotes entry; do not leave it out.`);
+      // Glossary sets whose mapped helper the pack never calls, with no scriptNotes entry naming the row (glossary.ts).
+      const unused = unusedHelpers(packTs, glossary);
+      metrics.unusedHelpers = unused.length;
+      if (unused.length) failures.push(`The glossary maps these sets to helpers the pack never uses:\n${unused.map((u) => `- ${u.id}: ${u.rows.join(', ')}`).join('\n')}\nUse each set's helper (its Kit file and menu row are in the context), or ask for another (NEED HELPERS), or keep your own code with a comment naming the row and why it does not fit ("// workers not used: ...").`);
       const lintErr = (check.lint ?? []).filter((l) => l.startsWith('error'));
       if (lintErr.length) failures.push(`Lint:\n${lintErr.join('\n')}`);
       metrics.refereeFailures = (check.referee ?? []).reduce((a, r) => a + r.failures, 0);
@@ -643,7 +661,8 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
       if (!failures.length && o.lineChecks && Object.keys(itemLines).length && (lineRounds < 1 || recheck)) {
         const lc = o.lineChecks;
         const want = (k: 'quote' | 'tests' | 'playout' | 'places') => lc.checks.includes(k) && (!recheck || k === 'tests' || k === 'places');
-        const items = Object.entries(itemLines).map(([slot, line]) => ({ slot, line }));
+        // Each line carries the glossary's other names for what it mentions, so a judge treats synonyms as one thing.
+        const items = Object.entries(itemLines).map(([slot, line]) => ({ slot, line: line + synonymsFor(glossary, line) }));
         const doubts: Doubt[] = [];
         if (want('quote')) {
           const quotes: Record<string, string> = {};
@@ -671,7 +690,7 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
             const tm = lc.testModel ?? lc.model;
             const batches = itemBatches(items, 10);
             for (let k = 0; k < batches.length; k++) {
-              const rt = await askLine(`itemtests-${k}`, itemTestsAsk(batches[k], tests, sheet, api), 12000, round, tm);
+              const rt = await askLine(`itemtests-${k}`, itemTestsAsk(batches[k], tests, sheet, api, glossaryTable(glossary)), 12000, round, tm);
               s6.jobs.push(rt.job);
               writeFileSync(join(tdir, `items-${k}.test.ts`), namedBlocks(rt.text)['items.test.ts'] ?? fenced(rt.text, 'ts')[0] ?? '');
             }
@@ -838,6 +857,7 @@ Current tests/rules.test.ts:
 \`\`\`ts rules.test.ts
 ${tests}
 \`\`\`
+${glossaryTable(glossary)}
 Spec:
 ${spec}
 ${rulings}

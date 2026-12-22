@@ -222,7 +222,7 @@ export interface ItemCheck {
 }
 
 /** Every noted item through the judge. Items with no line are "missing" (asked back, no call made). */
-export async function validateItems(items: SheetItem[], lines: Record<string, string>, judge: ItemJudge): Promise<ItemCheck[]> {
+export async function validateItems(items: SheetItem[], lines: Record<string, string>, judge: ItemJudge, synonyms: (card: string, ours: string) => string = () => ''): Promise<ItemCheck[]> {
   const out: ItemCheck[] = [];
   for (const it of items) {
     const ours = lines[it.slot];
@@ -230,7 +230,8 @@ export async function validateItems(items: SheetItem[], lines: Record<string, st
       out.push({ slot: it.slot, note: it.note, ours: '', status: 'missing', failed: [] });
       continue;
     }
-    const c = classify(await judge.judge(it.note, ours, it.slot));
+    // The judge is told which names are the same thing (the game's glossary), so "quest" and "quest card" never disagree.
+    const c = classify(await judge.judge(it.note + synonyms(it.note, ours), ours, it.slot));
     // Free check beside the judge: a place the card names (the deck, a face-up display...) that the line never mentions.
     const places = missingPlaces(it.note, ours);
     if (places.length) out.push({ slot: it.slot, note: it.note, ours, status: 'fix', failed: [...c.failed, `PLACE (the card names ${places.join(' and ')}; the line does not)`] });
