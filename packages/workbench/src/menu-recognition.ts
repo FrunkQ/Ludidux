@@ -30,6 +30,8 @@ export const CASES: RecognitionCase[] = [
   { rule: 'Turn this card sideways. It cannot be used again until the next round.', right: ['cards.state'] },
   { rule: 'Exhaust this tile to gain one stone.', right: ['cards.state', 'abilities.powers'] },
   { rule: 'Tuck this card beneath one of the cards in your area.', right: ['cards.state'] },
+  { rule: 'Put this creature on the left of one of your trees. A tree has room for one creature on each of its sides.', right: ['attach'] },
+  { rule: 'This card shows two different animals. Pick one when you play it; the other is hidden and is worth nothing.', right: ['uses'] },
   { rule: 'Look at the top three cards of the deck and put them back in any order.', right: ['deck-order'] },
   { rule: 'Put this card fourth from the top of the draw pile.', right: ['deck-order'] },
   { rule: 'Search your deck for a card with a crown, put it in your hand, then shuffle.', right: ['deck-order'] },

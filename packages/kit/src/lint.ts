@@ -179,7 +179,7 @@ export function lintPack(pack: GamePack): LintIssue[] {
   for (const z of pack.zones) {
     if (z.shared && (z.perSeat || z.on)) err('zone-shared-and-more', `zone "${z.name}" is shared by seats; it cannot also be per seat or on components`);
     if (z.shared && z.shared !== 'neighbours' && z.shared !== 'pairs') err('zone-shared', `zone "${z.name}": shared must be "neighbours" or "pairs"`);
-    for (const k of z.keep ?? []) if (k !== 'turn' && k !== 'marks') err('zone-keep', `zone "${z.name}" keeps "${k}"; only "turn" and "marks" can be kept`);
+    for (const k of z.keep ?? []) if (k !== 'turn' && k !== 'marks' && k !== 'side') err('zone-keep', `zone "${z.name}" keeps "${k}"; only "turn", "marks" and "side" can be kept`);
     if (!z.on) continue;
     if (z.perSeat) err('zone-on-and-per-seat', `zone "${z.name}" cannot be both per seat and on components`);
     for (const t of z.on) if (!types.has(t)) err('unknown-type', `zone "${z.name}" is on type "${t}", which no component has`);

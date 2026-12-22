@@ -601,6 +601,40 @@ const A = abilities.define({ zones, inPlay: ['tableau'], abilities: [
 - Inside an ability, read the event with `it.event('name')` (the Core's
   `field(record, name)`).
 
+## Split cards and cards attached to cards: `uses` and `attach`
+
+Two different things look alike on the table:
+
+- **The same card means different things by where it lies** (a hand card that can
+  be a material, a worker, a building or points). That is only zones: one per
+  meaning, and each rule reads the prop it needs. No helper.
+- **A card is split into uses and playing it picks one.** Write it with
+  `uses.card({ slot, type, count, uses: [{ side: 1, cost: 2 }, { side: 2, cost: 0 }] })`.
+  In hand every use is readable (`use1_cost`, `use2_cost`); `uses.show(c, 2)` after
+  the move leaves only the chosen use's props, so the other half can never be
+  scored by mistake. Moved back to a hand or deck, every use is open again.
+
+`attach` puts cards on the sides of a host card, one per side unless `room` or
+`share` says otherwise:
+
+```ts
+const A = attach.define({ hosts: ['area'], types: ['host', 'guest'],
+  share: (read, there) => and(eq(read('guest'), 2), not(any(there, (x) => ne(prop(x, 'guest'), 2)))) });
+zones: [...A.zones()]
+uses.choose(me, { from: cards(hand), allowed: (read, c, no) => not(isEmpty(A.open(me, read('side'), c, no))) },
+  (c, use) => A.attach(me, c, { use, side: (read) => read('side') }))
+```
+
+- Score with `A.all(seat)`, `A.on(host)`, `A.at(host, 'top')`, `A.host(c)`,
+  `A.sharing(c)`, `A.across(c, 'left', 'right')`, `A.full(host)`.
+- An attached card belongs to whoever has its host (`ownersOf` follows the host).
+  For its abilities to work, list the sides too:
+  `abilities.define({ inPlay: ['area', ...A.sideNames] })`.
+- A card laid face down as a host needs a zone its owner can see (visibility
+  `owner`): a player cannot be offered a place on a card nobody may look at.
+
+See `packs/four-sides`, our own small game (rules in `docs/games/four-sides.md`).
+
 ## Turn order and the first player: the `turnOrder` helper
 
 Rulebooks say first player, start player, lead player, dealer; "pass the start

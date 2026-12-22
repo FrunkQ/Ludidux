@@ -64,7 +64,7 @@ export const zone = (name: string, seat?: E<Seat> | { of: E<Comp> | E<Maybe<Comp
     : seat && 'seats' in seat
     ? { k: 'zone', name, seats: seat.seats }
     : { k: 'zone', name, ...(seat ? { seat } : {}) }) as E<Zone>;
-/** The seats a zone belongs to: its owner, or every seat sharing it (empty for table zones). */
+/** The seats a zone belongs to: its owner, or every seat sharing it (empty for table zones). A zone on a component belongs to whoever has that component. */
 export const ownersOf = (z: E<Zone>): E<List<Seat>> => ({ k: 'ownersOf', zone: z }) as E<List<Seat>>;
 /** The zones of this name a seat owns or shares, e.g. both boards a seat shares with its neighbours. */
 export const zonesOf = (name: string, seat: E<Seat>): E<List<Zone>> => ({ k: 'zonesOf', name, seat }) as E<List<Zone>>;
