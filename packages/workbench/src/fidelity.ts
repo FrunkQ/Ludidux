@@ -248,7 +248,23 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
     const meaning = !!opts.meaning;
     const pieces = pieceSlots(gold, candidate);
     const seeG = (s: GameState) => meaningOf(observe(rtG, s, {}, unorderedG, shared), s, meaning, pieces);
-    const seeC = (s: GameState) => meaningOf(observe(rtC, s, names, unorderedG, shared), s, meaning, pieces);
+    // Meaning mode: a place inside a zone is layout when the gold zone has no places (a market-row helper numbers its
+    // row; the gold pack's row is a plain list): such places are dropped from the candidate's items. 22 Dec: a pack
+    // that dealt every card right differed right after setup on "building-04" vs "building-04@1,1".
+    const placedG = new Set((rtG.graph.zones ?? []).filter((z) => ['grid', 'hex', 'graph', 'track'].includes(z.shape)).map((z) => z.name));
+    const unplace = (o: Record<string, Json>): Record<string, Json> => {
+      const zones = o.zones as Record<string, Json>;
+      for (const [k, items] of Object.entries(zones)) {
+        if (placedG.has(k.split('@')[0]) || !Array.isArray(items)) continue;
+        const flat = items.map((x) => (typeof x === 'string' ? x.replace(/@-?\d+(,-?\d+)*$/, '') : x));
+        zones[k] = unorderedG.has(k.split('@')[0]) ? [...flat].sort() : flat;
+      }
+      return o;
+    };
+    const seeC = (s: GameState) => {
+      const o = meaningOf(observe(rtC, s, names, unorderedG, shared), s, meaning, pieces);
+      return meaning ? unplace(o) : o;
+    };
     const compare = () => {
       report.positions++;
       const d = firstDiff(seeG(sg), seeC(sc));
