@@ -22,6 +22,8 @@ import { knownRows } from './context.js';
 export interface GlossaryEntry {
   /** Short neutral id: goal-items, action-spaces, adventurers. */
   id: string;
+  /** What sort of thing: a component set, a space or place on the board, a zone, a phase, a role, a game term. */
+  kind?: string;
   /** Every name the sources use for it (the rulebook's, the cards', the FAQ's), kinds included ("mandatory quest"). */
   names: string[];
   /** What it is in this game, in words that fit any component: "goals a player holds and completes for a reward". */
@@ -36,16 +38,68 @@ export interface GlossaryEntry {
   rows: string[];
   /** Zones of the approved sheet that hold it, if any. */
   zones?: string[];
+  /** The component sheet's types (or slot prefixes) that are this set: every physical item is tied to one entry. */
+  types?: string[];
+  /** How many there are, from the components list. */
+  count?: number;
 }
 
 /** Told to every builder that reads or uses the glossary. */
-export const GENERIC_NOTE = `Concepts are not tied to components. A helper works on anything that plays its role: a deck may be cards or tiles, a worker may be a meeple, a die or a card, a goal may be a card, a tile or a space on the board, and flipping, drawing, drafting, placing or paying work the same whatever the thing is. Choose a helper by what a thing does in the game, never by what it is made of.`;
+export const GENERIC_NOTE = `Concepts are not tied to components. Whatever can happen to a card can happen to any other component: a deck may be cards or tiles, a worker may be a meeple, a die or a card, a goal may be a card, a tile or a space on the board, and flipping, drawing, drafting, placing, paying or scoring work the same whatever the thing is. Choose a helper by what a thing does in the game, never by what it is made of. Concepts carry parameters, never fixed numbers: "worth X points", "costs X", "draw X".`;
 
-/** The ask that builds the glossary, sent with the systems brief (the rules, rulebook, cards and FAQ in view). */
-export const GLOSSARY_ASK = `Then, before anything else is built, the game's glossary: every set of things in the game (each deck, each kind of token, resource, piece or tile, the board's spaces, any track) and every game term a card uses, as JSON in one \`\`\`glossary block:
-[{"id": "short-neutral-id", "names": ["every name the rulebook, cards and FAQ use for it, kinds too"], "concept": "what it is in the game, in words that fit any component", "mechanism": "how it is used: gained, held, played, placed, completed, scored, limits", "component": "what it happens to be here (cards, tiles, dice ...)", "symbol": "the fixed word for its symbol, if it has one", "rows": ["helper menu row ids that handle it"], "zones": ["zones of the approved sheet that hold it"]}]
+/**
+ * Components first (owner, 22 Dec 17:37): before the rules are read for anything else, go to the rulebook's
+ * components list (or, with none, look at every component and make one), and tie every physical item to a
+ * listed set, so everything read later can be cross-referenced against it.
+ */
+export const COMPONENTS_FIRST = `Before anything else is read for rules: find the rulebook's list of components (the contents list, usually near the start). If it has none, make one yourself from every component the rules, the card list and the approved sheet show. Every physical item on the approved sheet (each card, tile, token, piece, die, board space) must belong to exactly one entry: list the sheet types it covers in "types". Everything read later is checked against this list.`;
+
+/** The ask that builds the glossary: the components list first, every set with its names, concept, mechanism and helpers. */
+export const GLOSSARY_ASK = `Write the game's glossary: a catalogue of everything the rules can refer to by name. One entry for every set on the components list (each deck, each kind of token, resource, piece, die or tile), every space, location, area and track on the board, every zone (supply, discard, display, hand), every phase, round and part of a turn, every role, and every game term the rules or items use. As JSON in one \`\`\`glossary block:
+[{"id": "short-neutral-id", "kind": "component | space | zone | phase | role | term", "names": ["every name the rulebook, cards and FAQ use for it, kinds too"], "concept": "what it is in the game, in words that fit any component, with parameters (worth X, cost X)", "mechanism": "how it is used: gained, held, played, placed, completed, scored, limits", "component": "what it happens to be here (cards, tiles, dice ...)", "count": n, "symbol": "the fixed word for its symbol, if it has one", "types": ["the approved sheet's component types that are this set"], "rows": ["helper menu row ids that handle it"], "zones": ["zones of the approved sheet that hold it"]}]
 ${GENERIC_NOTE}
 Map every set to the menu rows that do its job, by role: goals held and completed (whatever they are made of) are the goals rows; things placed on spaces to take an action are the workers rows; a face-up row to take from is market.row; resources paid and gained are the resources rows; and so on. Use row ids exactly as the menu writes them. A set no row handles gets "rows": [].`;
+
+/**
+ * Every builder, once a glossary exists: a term it cannot place is reported, never guessed (owner, 22 Dec 17:39:
+ * "If you don't know what something is from the glossary, then the glossary is incomplete").
+ */
+export const UNKNOWN_TERM_ASK = `When a game glossary is given: if you meet a term (a name for a thing, place, phase, role or rule) that is not in it under any of its names, do not guess what it is. Write a line \`UNKNOWN TERM: <term> (where you saw it)\` for each, then carry on with your best reading; the glossary is completed from the sources and the next step sees it.`;
+
+/** Terms a reply reported as unknown (lines "UNKNOWN TERM: term (where)"), deduplicated. */
+export function unknownTerms(text: string): { term: string; where: string }[] {
+  const out = new Map<string, { term: string; where: string }>();
+  for (const m of text.matchAll(/^[\s>*-]*UNKNOWN TERM:\s*(.+?)\s*(?:\(([^)]*)\))?\s*$/gim)) {
+    const term = m[1].replace(/[`*"]/g, '').trim();
+    if (term && !out.has(term.toLowerCase())) out.set(term.toLowerCase(), { term, where: (m[2] ?? '').trim() });
+  }
+  return [...out.values()];
+}
+
+/** The cheap call that completes the glossary from the sources for unknown terms. */
+export function termsAsk(terms: { term: string; where: string }[], g: GlossaryEntry[]): string {
+  return `The game glossary is missing these terms (a builder met them and could not place them):
+${terms.map((t) => `- ${t.term}${t.where ? ` (seen in: ${t.where})` : ''}`).join('\n')}
+For each, look it up in the rulebook, card list and FAQ. If it is another name for an entry already in the glossary, return that entry's id with the new name. If it is a new thing, return a whole new entry. Return JSON in one \`\`\`glossary block, in the same shape as the glossary. For a term the sources do not define, write a line \`UNDEFINED: <term> - what is unclear\` instead.
+Existing entries (ids and names): ${g.map((e) => `${e.id} (${e.names.join(', ')})`).join('; ')}`;
+}
+
+/** Terms the sources do not define (lines "UNDEFINED: term - why"), for the person's list. */
+export const undefinedTerms = (text: string): { term: string; why: string }[] =>
+  [...text.matchAll(/^[\s>*-]*UNDEFINED:\s*(.+?)(?:\s+[-–—]\s+(.*))?\s*$/gim)].map((m) => ({ term: m[1].replace(/[`*"]/g, '').trim(), why: (m[2] ?? '').trim() }));
+
+/** Told to the spec writer: rules are read against the components list. */
+export const CROSS_REFERENCE = `Cross-reference the rules against the components list in the glossary: when a rule names a thing that is not on the list (by any of its names), add an ambiguity for it whose question starts with "Not on the components list:" and says what the rule calls it.`;
+
+/** Questions the spec raised about things not on the components list. */
+export const unlistedQuestions = (amb: { question?: string }[]): string[] => amb.map((a) => a.question ?? '').filter((q) => /^not on the components list/i.test(q));
+
+/** The approved sheet's component types that no glossary entry claims (each physical item belongs to one set). */
+export function untiedTypes(sheet: unknown, g: GlossaryEntry[]): string[] {
+  const types = [...new Set(((sheet as { components?: { type?: string }[] }).components ?? []).map((c) => c.type).filter((t): t is string => !!t))];
+  const claimed = new Set(g.flatMap((e) => e.types ?? []));
+  return types.filter((t) => !claimed.has(t));
+}
 
 /** Told to each card-reading batch: names its items use that the glossary lacks come back to extend it. */
 export const GLOSSARY_MORE = `If an item calls something by a name the glossary does not list (another name for a set, a kind of it, a new term), add it after the items in one \`\`\`glossary block with the entry's id and only the new names: [{"id": "existing-or-new-id", "names": ["new name"], "concept": "", "mechanism": "", "rows": []}]. Leave the block out if there is nothing new.`;
@@ -69,7 +123,11 @@ export function parseGlossary(text: string): GlossaryEntry[] {
         const component = str(x.component);
         const symbol = str(x.symbol);
         const zones = strs(x.zones);
-        return { ...e, ...(component ? { component } : {}), ...(symbol ? { symbol } : {}), ...(zones.length ? { zones } : {}) };
+        const kind = str(x.kind);
+        if (kind) (e as GlossaryEntry).kind = kind;
+        const types = strs(x.types);
+        const count = typeof x.count === 'number' && x.count > 0 ? x.count : undefined;
+        return { ...e, ...(component ? { component } : {}), ...(symbol ? { symbol } : {}), ...(zones.length ? { zones } : {}), ...(types.length ? { types } : {}), ...(count ? { count } : {}) };
       });
   } catch {
     return [];
@@ -78,7 +136,7 @@ export function parseGlossary(text: string): GlossaryEntry[] {
 
 /** Names (and rows) found later, by card reading or a FAQ: merged into the entries with the same id; new ids are added. */
 export function mergeGlossary(base: GlossaryEntry[], more: GlossaryEntry[]): GlossaryEntry[] {
-  const out = base.map((e) => ({ ...e, names: [...e.names], rows: [...e.rows] }));
+  const out = base.map((e) => ({ ...e, names: [...e.names], rows: [...e.rows], ...(e.types ? { types: [...e.types] } : {}) }));
   for (const m of more) {
     const e = out.find((x) => x.id === m.id);
     if (!e) {
@@ -87,6 +145,7 @@ export function mergeGlossary(base: GlossaryEntry[], more: GlossaryEntry[]): Glo
     }
     for (const n of m.names) if (!e.names.some((x) => x.toLowerCase() === n.toLowerCase())) e.names.push(n);
     for (const r of m.rows) if (!e.rows.includes(r)) e.rows.push(r);
+    for (const t of m.types ?? []) if (!(e.types ??= []).includes(t)) e.types.push(t);
   }
   return out;
 }

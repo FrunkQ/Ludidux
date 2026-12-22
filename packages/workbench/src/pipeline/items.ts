@@ -53,7 +53,7 @@ export function itemBatches<T>(items: T[], size = 12): T[][] {
 }
 
 export const BRIEF_ASK = `Write a game systems brief for this game, from the core rules above and the rulebook, in one \`\`\`markdown block. It is the context for reading every card, tile and board space later, so be complete:
-1. Every variable thing: resources, tokens, tracks, victory points, cards in hand or play. For each, every way it can change (gain, spend, pay, steal, convert, give to an opponent, draw, discard) and its limits.
+1. Every variable thing: resources, tokens, tracks, victory points, components held or in play (cards, tiles, dice or anything else). For each, every way it can change (gain, spend, pay, steal, convert, give to an opponent, draw, discard) and its limits.
 2. Who can be affected by an item: you, one opponent you choose, each opponent, all players, an owner.
 3. How each kind of component is used in this game: held in hand, kept face up in a tableau, played once, an ongoing effect, scored at the end, a board space (with an owner, and what the owner gets).
 4. The Kit helpers from the helper menu that fit these mechanisms.`;

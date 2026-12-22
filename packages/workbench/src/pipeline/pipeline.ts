@@ -34,7 +34,8 @@ import { flowMismatches, type ItemFlows, type PlaceClass } from './flowcheck.js'
 import { admissions } from './coverage.js';
 import { suggestRows } from './context.js';
 import { askWithHelpers } from './helperask.js';
-import { GLOSSARY_ASK, GLOSSARY_MORE, glossaryRows, glossaryTable, mergeGlossary, parseGlossary, synonymsFor, unusedHelpers, USE_GLOSSARY, type GlossaryEntry } from './glossary.js';
+import { bindingAsk, bindingTable, parseBindings, resolveBindings, unboundCalls, type Binding } from './binding.js';
+import { COMPONENTS_FIRST, CROSS_REFERENCE, GLOSSARY_ASK, GLOSSARY_MORE, glossaryRows, glossaryTable, mergeGlossary, parseGlossary, synonymsFor, termsAsk, undefinedTerms, unknownTerms, UNKNOWN_TERM_ASK, unlistedQuestions, untiedTypes, unusedHelpers, USE_GLOSSARY, type GlossaryEntry } from './glossary.js';
 
 /** Helper-request rounds a builder may take per stage before it must write the code. */
 const HELPER_REQUESTS = 2;
@@ -274,7 +275,7 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
     // The context the later stages re-send (narrowed after the brief, or all of it into encode and the
     // referee) is cached for an hour: a long encode or referee round outlasts the five-minute cache.
     const cacheTtl = context !== o.context || stage === 'encode' || stage === 'referee' ? ('1h' as const) : undefined;
-    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${context.text}`, prompt, attachments: o.rulebook, maxTokens, effort, webSearch, cacheTtl };
+    const req: ModelRequest = { job: `${stage}.${role}.${round}`, system: `${SYSTEM}${sourcesNote}\n\n${UNKNOWN_TERM_ASK}\n\n${context.text}`, prompt, attachments: o.rulebook, maxTokens, effort, webSearch, cacheTtl };
     if (o.signal?.aborted) throw new Error('stopped by the person');
     o.ledger.check(o.model.model, req);
     const reply = await o.model.call(req);
@@ -290,7 +291,29 @@ export async function runPipeline(o: PipelineOptions): Promise<Run> {
       s?.jobs.push(job);
       throw new Error(`${req.job}: ${cut ? `reply cut off at ${maxTokens} output tokens (thinking counts too)` : 'empty reply'}; stopping rather than paying for more calls`);
     }
+    // A builder that met a term the glossary lacks said so instead of guessing: complete the glossary before going on.
+    if (glossary.length && role !== 'glossary' && role !== 'terms') {
+      const terms = unknownTerms(reply.text);
+      if (terms.length) await resolveTerms(stage, role, terms);
+    }
     return { text: reply.text, job, sources: reply.sources ?? [], searches: reply.tokens.searches ?? 0 };
+  };
+  // Unknown terms: one cheap call adds them from the sources; what the sources do not define goes on the person's list.
+  const termLog: { stage: string; role: string; unknown: string[]; added: string[]; toPerson: string[] }[] = [];
+  const resolveTerms = async (stage: StageName, role: string, terms: { term: string; where: string }[]) => {
+    const r = await ask(stage, 'terms', termsAsk(terms, glossary), 8000, termLog.length);
+    stages[stages.length - 1]?.jobs.push(r.job);
+    const more = parseGlossary(r.text);
+    glossary = mergeGlossary(glossary, more);
+    const undef = undefinedTerms(r.text);
+    for (const u of undef) {
+      run.ambiguities.push({ id: `T${run.ambiguities.filter((a) => a.id.startsWith('T')).length + 1}`, rules: [], ref: 'glossary', question: `What is "${u.term}"? The sources do not say${u.why ? `: ${u.why}` : ''}.`, readings: [{ id: 'unknown', text: 'Not defined by the rulebook, cards or FAQ' }] } as Run['ambiguities'][number]);
+    }
+    termLog.push({ stage, role, unknown: terms.map((t) => t.term), added: more.map((e) => `${e.id}: ${e.names.join(', ')}`), toPerson: undef.map((u) => u.term) });
+    (run as Run & { glossaryLog?: typeof termLog }).glossaryLog = termLog;
+    writeFileSync(join(dir, 'glossary.json'), JSON.stringify(glossary, null, 1));
+    save();
+    log(`${stage}.${role}: unknown terms ${terms.map((t) => t.term).join(', ')}; glossary added ${more.length}, ${undef.length} for the person`);
   };
   // Helpers on request: a builder that finds no fitting helper may ask for more rows' files instead of
   // writing its own workaround; at most HELPER_REQUESTS rounds per stage, each logged in run.json.
@@ -386,18 +409,28 @@ Section outline from stage 1: ${JSON.stringify(intake)}`, 32000);
       }
     }
     writeFileSync(join(dir, 'components.json'), JSON.stringify(sheet, null, 1));
+    // 2b components list and glossary, before any rule is read for anything else (glossary.ts): every physical
+    // item tied to a listed set, every space, zone, phase, role and term catalogued, each mapped to its helpers.
+    const rg = await ask('components', 'glossary', `Stage 2b, components list and glossary.\n${COMPONENTS_FIRST}\n\n${GLOSSARY_ASK}\nSection outline from stage 1: ${JSON.stringify(intake)}\nApproved component sheet: ${JSON.stringify(sheet)}`, 24000);
+    s2.jobs.push(rg.job);
+    glossary = parseGlossary(rg.text);
+    writeFileSync(join(dir, 'glossary.json'), JSON.stringify(glossary, null, 1));
+    const untied = untiedTypes(sheet, glossary);
+    const kinds = (k: string) => glossary.filter((e) => (e.kind ?? '').toLowerCase() === k).length;
+    s2.gates.push({ gate: 'components-list', pass: glossary.length > 0 && !untied.length, metrics: { entries: glossary.length, components: kinds('component'), spaces: kinds('space'), zones: kinds('zone'), phases: kinds('phase'), roles: kinds('role'), terms: kinds('term'), names: glossary.reduce((a, e) => a + e.names.length, 0), mapped: glossary.filter((e) => e.rows.length).length, untiedTypes: untied.length }, findings: [...untied.map((t) => `sheet type tied to no listed set: ${t}`), ...glossary.map((e) => `${e.id}: ${e.rows.join(', ') || 'no helper'}`)] } as GateResult);
+    log(`components list: ${glossary.length} glossary entries (${kinds('component')} component sets, ${kinds('space')} spaces, ${kinds('zone')} zones, ${kinds('phase')} phases, ${kinds('term')} terms), ${glossary.filter((e) => e.rows.length).length} mapped to helpers; ${untied.length ? `untied sheet types: ${untied.join(', ')}` : 'every sheet type tied'}`);
     s2.status = 'pass';
     save();
 
     // 3 spec
     const s3 = stage('spec');
     const noted = ((sheet as { components?: { slot: string; note?: string }[] }).components ?? []).filter((c) => c.note);
-    const r3 = await ask('spec', 'builder', `Stage 3, rules spec. Write the rules as a numbered list in your own words, one rule per id (R1, R2, ...), each with its rulebook ref, in one \`\`\`markdown block. Cover setup, turn structure, every action and card effect, scoring, end of game and ties.
+    const r3 = await ask('spec', 'builder', `Stage 3, rules spec. Write the rules as a numbered list in your own words, one rule per id (R1, R2, ...), each with its rulebook ref, in one \`\`\`markdown block. Cover setup, turn structure, every action and every item's effect (whatever component it is), scoring, end of game and ties. Call things by their glossary names.
 Then list every place where the rulebook could reasonably be read more than one way, as JSON in one \`\`\`json block:
 [{"id": "A1", "ref": "...", "question": "...", "readings": [{"id": "short-id", "text": "..."}], "chosen": "reading id", "reason": "...", "search": "a short web search query in the game's own terms (its title and card or action names) that would find a ruling"}]
 The search queries are kept with this run only, never in the rule pack.${noted.length ? `
 The items with a note on the sheet (cards, tiles, board spaces) are read one by one in the next steps: here give only the rules around them (how they are gained, held, played, scored).` : ''}
-Approved component sheet (use these zone names and slots): ${JSON.stringify(sheet)}`, 48000);
+${glossary.length ? `${glossaryTable(glossary)}\n${CROSS_REFERENCE}\n` : ''}Approved component sheet (use these zone names and slots): ${JSON.stringify(sheet)}`, 48000);
     s3.jobs.push(r3.job);
     const spec = fenced(r3.text, 'markdown')[0] ?? fenced(r3.text, 'md')[0] ?? r3.text;
     // 3b-3c items: a game systems brief, then every noted item as a structured line read with the brief in view,
@@ -407,13 +440,15 @@ Approved component sheet (use these zone names and slots): ${JSON.stringify(shee
     const itemLines: Record<string, string> = {};
     const itemAsks: { slot: string; note: string; ours: string }[] = [];
     if (noted.length) {
-      const rb = await ask('spec', 'brief', `Stage 3b, game systems brief and glossary.\nCore rules:\n${spec}\n\n${BRIEF_ASK}\n\n${GLOSSARY_ASK}\nApproved component sheet: ${JSON.stringify(sheet)}`, 24000);
+      // The glossary from stage 2b is shown and extended here; with none (no 2b reply), the brief writes it.
+      const had = glossary.length > 0;
+      const rb = await ask('spec', 'brief', `Stage 3b, game systems brief.\nCore rules:\n${spec}\n\n${BRIEF_ASK}\n\n${had ? `${glossaryTable(glossary)}\n${GLOSSARY_MORE}` : GLOSSARY_ASK}\nApproved component sheet: ${JSON.stringify(sheet)}`, 24000);
       s3.jobs.push(rb.job);
       const brief = fenced(rb.text, 'markdown')[0] ?? fenced(rb.text, 'md')[0] ?? rb.text;
       writeFileSync(join(dir, 'brief.md'), brief);
-      glossary = parseGlossary(rb.text);
+      glossary = had ? mergeGlossary(glossary, parseGlossary(rb.text)) : parseGlossary(rb.text);
       writeFileSync(join(dir, 'glossary.json'), JSON.stringify(glossary, null, 1));
-      s3.gates.push({ gate: 'glossary', pass: glossary.length > 0, metrics: { entries: glossary.length, names: glossary.reduce((a, e) => a + e.names.length, 0), mapped: glossary.filter((e) => e.rows.length).length }, findings: glossary.map((e) => `${e.id}: ${e.rows.join(', ') || 'no helper'}`) } as GateResult);
+      s3.gates.push({ gate: 'glossary', pass: glossary.length > 0, metrics: { entries: glossary.length, names: glossary.reduce((a, e) => a + e.names.length, 0), mapped: glossary.filter((e) => e.rows.length).length, unlistedQuestions: unlistedQuestions((fenced(r3.text, 'json')[0] ? (JSON.parse(fenced(r3.text, 'json')[0]) as { question?: string }[]) : [])).length }, findings: glossary.map((e) => `${e.id}: ${e.rows.join(', ') || 'no helper'}`) } as GateResult);
       log(`glossary: ${glossary.length} entries, ${glossary.filter((e) => e.rows.length).length} mapped to helpers (${glossaryRows(glossary).join(', ')})`);
       // From here on, only the helper files the brief and glossary name (the menu stays whole).
       if (o.narrowContext) {
@@ -460,7 +495,8 @@ Approved component sheet (use these zone names and slots): ${JSON.stringify(shee
     const amb = (fenced(r3.text, 'json')[0] ? JSON.parse(fenced(r3.text, 'json')[0]) : []) as { id: string; ref: string; question: string; readings: { id: string; text: string }[]; chosen?: string; reason?: string; search?: string }[];
     writeFileSync(join(dir, 'spec.md'), spec);
     writeFileSync(join(dir, 'ambiguities.model.json'), JSON.stringify(amb, null, 1));
-    run.ambiguities = amb.map((a) => ({ id: a.id, rules: [], ref: a.ref, question: a.question, readings: a.readings, search: a.search, decision: a.chosen ? { choice: a.chosen, by: 'agent', reason: a.reason ?? '' } : undefined })) as Run['ambiguities'];
+    // Terms the sources do not define (T1, T2 ... from the glossary step) stay on the person's list.
+    run.ambiguities = [...run.ambiguities.filter((a) => /^T\d+$/.test(a.id)), ...amb.map((a) => ({ id: a.id, rules: [], ref: a.ref, question: a.question, readings: a.readings, search: a.search, decision: a.chosen ? { choice: a.chosen, by: 'agent', reason: a.reason ?? '' } : undefined }))] as Run['ambiguities'];
     // Items the judge could not settle go to the person, with our reading as the default.
     for (const [i, c] of itemAsks.entries()) {
       run.ambiguities.push({ id: `I${i + 1}`, rules: [], ref: c.slot, question: `What exactly does ${c.slot} do? Its words: "${c.note}"`, readings: [{ id: 'ours', text: c.ours }, { id: 'words', text: `Follow the words literally: ${c.note}` }], decision: { choice: 'ours', by: 'agent', reason: 'the item check could not settle it' } } as Run['ambiguities'][number]);
@@ -532,10 +568,38 @@ ${rulings}Approved component sheet: ${JSON.stringify(sheet)}`, 64000);
 
     // 5 encode
     const s5 = stage('encode');
+    // 5a binding plan (binding.ts): every rule and item bound to a glossary component + a mechanism -> a helper row,
+    // before any code. Unknown components go back to the glossary, unbound mechanisms get a second menu search by
+    // other words (their rows are served), and what still fits nothing is own code with a note.
+    let bindings: Binding[] = [];
+    if (glossary.length) {
+      const refs = [...new Set([...(spec.match(/\bR\d+\b/g) ?? []), ...Object.keys(itemLines)])];
+      const rp = await ask('encode', 'plan', `${bindingAsk(refs)}\n${glossaryTable(glossary)}\nSpec:\n${spec}\n${rulings}`, 32000);
+      s5.jobs.push(rp.job);
+      const plan = parseBindings(rp.text);
+      let res = resolveBindings(plan, refs, glossary);
+      if (res.unknownComponents.length) {
+        await resolveTerms('encode', 'plan', res.unknownComponents.map((c) => ({ term: c, where: 'binding plan' })));
+        res = resolveBindings(plan, refs, glossary);
+      }
+      bindings = res.bindings;
+      const fresh = context.rows ? res.searched.filter((r) => !context.rows!.includes(r)) : [];
+      if (fresh.length && o.widenContext) {
+        context = o.widenContext([...(context.rows ?? []), ...fresh]);
+        helperLog.push({ stage: 'encode', role: 'plan-search', round: 0, rows: fresh, unknown: [], why: 'binding plan: mechanisms with no menu row, found by a second search', added: fresh });
+        (run as Run & { helperRequests?: typeof helperLog }).helperRequests = helperLog;
+      }
+      writeFileSync(join(dir, 'bindings.json'), JSON.stringify(res, null, 1));
+      const n = (v: Binding['via']) => bindings.filter((b) => b.via === v).length;
+      (run as Run & { bindings?: unknown }).bindings = { refs: refs.length, bound: bindings.length, named: n('named'), search: n('search'), own: n('own'), missing: res.missing.length, unknownComponents: res.unknownComponents };
+      s5.gates.push({ gate: 'binding-plan', pass: !res.missing.length, metrics: { refs: refs.length, bound: bindings.length, named: n('named'), search: n('search'), own: n('own'), missing: res.missing.length, unknownComponents: res.unknownComponents.length }, findings: [...res.missing.map((m) => `no binding: ${m}`), ...bindings.filter((b) => b.via !== 'named').map((b) => `${b.ref}: ${b.via} ${b.row}${b.lookedFor ? ` (looked for: ${b.lookedFor})` : ''}`)] } as GateResult);
+      log(`binding plan: ${bindings.length} of ${refs.length} bound (${n('named')} named, ${n('search')} by second search${fresh.length ? `, served ${fresh.join(', ')}` : ''}, ${n('own')} own code); ${res.missing.length} unbound`);
+      save();
+    }
     const r5 = await askCode(s5.jobs, 'encode', 'builder', `Stage 5, encode. Write pack.ts: one \`export default definePack({...})\` built with '@ludidux/kit', like the example packs. Tag every block with R('Rn', ...) for the spec rule it implements, and give every rule a ref. Prefer helpers from the menu; give every script block you write a scriptNotes entry (see the helper menu's last section). Use the approved component sheet exactly (zone names, slots, counts, props, counters). Encode every item's full effect, each card, tile and space: a pack that leaves any out or marks it "not encoded yet" fails.
 ${glossary.length ? `${glossaryTable(glossary)}
 ${USE_GLOSSARY}
-` : ''}The pack must pass these scenario tests:
+` : ''}${bindings.length ? `${bindingTable(bindings)}\n` : ''}The pack must pass these scenario tests:
 \`\`\`ts rules.test.ts
 ${tests}
 \`\`\`
@@ -628,8 +692,9 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
       if (admittedNow.length || uncovered.length) failures.push(`Every item must be encoded: nothing may be left out, simplified or marked "not encoded yet".${admittedNow.length ? `\nThe pack says it leaves things out:\n${admittedNow.map((a) => `- ${a}`).join('\n')}` : ''}${uncovered.length ? `\nThese items have an effect in their checked line that no code carries out (no code of their own, and their props do not hold the amounts): ${uncovered.join(', ')}. Write each one's effect as its line says.` : ''}\nIf a rule truly cannot be built with the Kit, write a script block for it with a scriptNotes entry; do not leave it out.`);
       // Glossary sets whose mapped helper the pack never calls, with no scriptNotes entry naming the row (glossary.ts).
       const unused = unusedHelpers(packTs, glossary);
-      metrics.unusedHelpers = unused.length;
-      if (unused.length) failures.push(`The glossary maps these sets to helpers the pack never uses:\n${unused.map((u) => `- ${u.id}: ${u.rows.join(', ')}`).join('\n')}\nUse each set's helper (its Kit file and menu row are in the context), or ask for another (NEED HELPERS), or keep your own code with a comment naming the row and why it does not fit ("// workers not used: ...").`);
+      const unbound = unboundCalls(packTs, bindings);
+      metrics.unusedHelpers = unused.length + unbound.length;
+      if (unused.length || unbound.length) failures.push(`${unused.length ? `The glossary maps these sets to helpers the pack never uses:\n${unused.map((u) => `- ${u.id}: ${u.rows.join(', ')}`).join('\n')}\n` : ''}${unbound.length ? `The binding plan binds these to helpers the pack never calls:\n${unbound.map((u) => `- ${u.row}: ${u.refs.slice(0, 12).join(', ')}${u.refs.length > 12 ? ` and ${u.refs.length - 12} more` : ''}`).join('\n')}\n` : ''}Use each set's helper (its Kit file and menu row are in the context), or ask for another (NEED HELPERS), or keep your own code with a comment naming the row and why it does not fit ("// workers not used: ...").`);
       const lintErr = (check.lint ?? []).filter((l) => l.startsWith('error'));
       if (lintErr.length) failures.push(`Lint:\n${lintErr.join('\n')}`);
       metrics.refereeFailures = (check.referee ?? []).reduce((a, r) => a + r.failures, 0);
@@ -858,6 +923,7 @@ Current tests/rules.test.ts:
 ${tests}
 \`\`\`
 ${glossaryTable(glossary)}
+${bindingTable(bindings)}
 Spec:
 ${spec}
 ${rulings}

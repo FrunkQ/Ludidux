@@ -59,11 +59,16 @@ if (fake) {
   model = new FakeModel((req) => {
     const stage = req.job.split('.')[0];
     if (stage === 'intake') return '```json\n' + JSON.stringify({ players: gold.players, sections: gold.rules.map((r) => ({ ref: r.ref, topic: r.id })), examples: [] }) + '\n```';
+    // Components list / glossary: one entry per sheet type; the binding plan: every rule and item as own code.
+    const types = [...new Set(gold.components.map((c) => c.type))];
+    if (req.job.startsWith('components.glossary')) return '```glossary\n' + JSON.stringify(types.map((t) => ({ id: t, kind: 'component', names: [t], concept: 'dry run', mechanism: 'dry run', types: [t], rows: [] }))) + '\n```';
+    if (req.job.startsWith('encode.plan')) return '```bindings\n' + JSON.stringify((/Rules and items: (.*)$/m.exec(req.prompt)?.[1] ?? '').split(', ').filter(Boolean).map((ref) => ({ ref, component: types[0], mechanism: 'dry run', row: 'own', lookedFor: 'dry run' }))) + '\n```';
+    if (req.job.includes('.terms.')) return '```glossary\n[{"id": "dry-run-term", "kind": "term", "names": ["dry-run-term"], "concept": "dry run", "mechanism": "dry run", "rows": []}]\n```';
     if (stage === 'components') return '```json\n' + JSON.stringify(componentSheet(gold)) + '\n```';
     if (req.job.startsWith('spec.settle')) return '```json\n' + JSON.stringify(key.rulings.map((r) => ({ id: r.ambiguity, chosen: r.reading, confidence: 'high', sources: ['https://example.org/dry-run'], reason: 'dry run' }))) + '\n```';
     if (req.job.startsWith('spec.brief')) return '```markdown\nDry run: no brief.\n```';
     if (req.job.startsWith('spec.items')) return dryRunItems(req.prompt);
-    if (stage === 'spec') return '```markdown\n' + gold.rules.map((r) => `${r.id} (${r.ref}): see rulebook`).join('\n') + '\n```\n```json\n' + JSON.stringify(key.ambiguities.map((a) => ({ ...a, ref: '', chosen: a.readings[0].id, reason: 'dry run' }))) + '\n```';
+    if (stage === 'spec') return '```markdown\n' + gold.rules.map((r) => `${r.id} (${r.ref}): see rulebook`).join('\n') + '\n```\n```json\n' + JSON.stringify(key.ambiguities.map((a) => ({ ...a, ref: '', chosen: a.readings[0].id, reason: 'dry run' }))) + '\n```\nUNKNOWN TERM: dry-run-term (dry run)';
     if (stage === 'scenarios') return '```ts rules.test.ts\n' + tests + '```';
     if (stage === 'encode') return '```ts pack.ts\n' + (flag('fault') ? broken : packTs) + '```';
     if (stage === 'referee') return 'Fixed the typo.\n```ts pack.ts\n' + packTs + '```';
