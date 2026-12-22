@@ -45,8 +45,9 @@ export interface ZoneDef {
    * default it is straightened and its tokens come off (a used card is
    * discarded upright). List 'turn' and/or 'marks' to keep them here, e.g. a
    * tableau where cards are laid crosswise, or units that keep their damage.
+   * 'side' matters only for a component that resetsFace.
    */
-  keep?: ('turn' | 'marks')[];
+  keep?: ('turn' | 'marks' | 'side')[];
   /**
    * One zone shared by a set of seats: 'neighbours' gives one for each pair of
    * seats sitting next to each other (a board between two players), 'pairs'
@@ -136,6 +137,13 @@ export interface ComponentDef {
    * back; rollFace shows a random one, flip(c, n) a given one.
    */
   faces?: SideDef[];
+  /**
+   * Shows face 0 again whenever it moves to another zone, unless that zone
+   * keeps 'side'. For cards whose use is chosen as they are played (split
+   * cards): back in a hand or deck every use is open again. Without it a
+   * component keeps the side it shows.
+   */
+  resetsFace?: true;
   rule?: string;
 }
 

@@ -13,12 +13,14 @@
 // first and only then add them, so scoring a majority of a counter never
 // changes the answer for the next seat.
 
-import type { Stmt } from '@ludidux/core';
+import type { Json } from '@ludidux/graph';
+import type { HookApi, Stmt } from '@ludidux/core';
 import {
   $, add, cond, count, distinct, div, eq, filter, forEach, ge, gt, let_, lit, lt, map, max, min, mul, nth, prop, range, seats, seq,
-  sub, sum, when, isNull, neg, transfer,
+  sub, sum, when, isNull, list, neg, scriptValue, transfer,
   type Comp, type E, type List, type Num, type Seat, type Val, type Zone,
 } from '../builders.js';
+import { helperHooks } from '../scripts.js';
 
 const n = (x: Val<Num>): E<Num> => (typeof x === 'number' ? ({ k: 'lit', v: x } as E<Num>) : x);
 const z0 = (x: E<Num> | E<Num | null>): E<Num> => cond(isNull(x), 0, x as E<Num>) as E<Num>;
@@ -121,6 +123,76 @@ export function sameKind(items: E<List<Comp>>, kindOf: (c: E<Comp>) => E<Num>, p
     const c = countKind(items, kindOf, k as E<Num>);
     return Array.isArray(points) ? table(c, points) : per(c, points.every, points.points);
   });
+}
+
+export interface GroupsConfig {
+  /**
+   * A component that fits several groups: does it score in one of them only ('once': the best way of sharing them out
+   * is worked out), or in every one it fits ('many')? The rules must say; if they do not, it is a question for a person.
+   */
+  counts: 'once' | 'many';
+  /** How many groups there are, numbered from 1. */
+  kinds: number;
+  /** Points for each group by how many are in it: one table for all, or a table per group number. The last entry holds for more. */
+  each?: number[] | Record<number, number[]>;
+  /** Points for sets of different groups, by how many different ones a set has (as differentSets). */
+  sets?: number[];
+  /** Points for each complete set of these groups (as fullSets). */
+  full?: { kinds: number[]; points: number }[];
+  /** Hook name, when a pack scores two different things this way (default 'groups'). */
+  name?: string;
+}
+
+/** Points for so many in each group. */
+function groupPoints(cfg: GroupsConfig, n: number[]): number {
+  const at = (t: number[] | undefined, k: number) => (t?.length ? t[Math.min(k, t.length - 1)] : 0);
+  let total = 0;
+  if (cfg.each) n.forEach((k, i) => (total += at(Array.isArray(cfg.each) ? cfg.each : (cfg.each as Record<number, number[]>)[i + 1], k)));
+  if (cfg.sets) for (let j = 1; j <= Math.max(0, ...n); j++) total += at(cfg.sets, n.filter((k) => k >= j).length);
+  for (const f of cfg.full ?? []) total += f.points * Math.min(...f.kinds.map((k) => n[k - 1] ?? 0));
+  return total;
+}
+
+/** The points of these items, each [the groups it fits, how many it is worth]. Pure arithmetic on numbers it is handed. */
+export function bestGroups(cfg: GroupsConfig, items: [number[], number][]): number {
+  const start = Array.from({ length: cfg.kinds }, () => 0);
+  const open: [number[], number][] = [];
+  for (const [kinds, worth] of items) {
+    if (cfg.counts === 'many' || kinds.length < 2) for (const k of kinds) start[k - 1] += worth;
+    else open.push([kinds, worth]);
+  }
+  // Every reachable way of sharing out, as amounts per group; the same amounts reached twice are one.
+  let ways = new Map<string, number[]>([[start.join(), start]]);
+  for (const [kinds, worth] of open) {
+    const next = new Map<string, number[]>();
+    for (const w of ways.values())
+      for (const k of kinds) {
+        const after = w.slice();
+        after[k - 1] += worth;
+        next.set(after.join(), after);
+      }
+    if (next.size > 300_000) throw new Error('scoring.groups: too many ways to share these out; fewer groups or fewer components that fit several');
+    ways = next;
+  }
+  return Math.max(...[...ways.values()].map((w) => groupPoints(cfg, w)));
+}
+
+/**
+ * Final scoring of groups when a component may fit more than one: two colours on one tile, a wild at the end of the
+ * game, a die that counts as two suits. `counts` says whether each scores once or in every group it fits; when once,
+ * the seat gets the most points any way of sharing them out can give. Only for scoring: during play the player picks
+ * (standsFor). hooks: { ...G.hooks }; G.points(items, (c) => W.options(c, s), { worth }).
+ */
+export function groups(cfg: GroupsConfig) {
+  const hook = cfg.name ?? 'groups';
+  if (cfg.counts !== 'once' && cfg.counts !== 'many') throw new Error("scoring.groups: say whether a component that fits several groups counts 'once' or 'many' times");
+  if (!cfg.each && !cfg.sets && !cfg.full) throw new Error('scoring.groups: give each, sets or full');
+  return {
+    hooks: helperHooks('scoring', { [`${hook}.best`]: (_api: HookApi, items: Json): Json => bestGroups(cfg, items as [number[], number][]) }),
+    /** fits: the group numbers a component fits. worth: how many it counts as (default 1). */
+    points: (items: E<List<Comp>>, fits: (c: E<Comp>) => E<List<Num>>, opts: { worth?: (c: E<Comp>) => E<Num> } = {}): E<Num> =>
+      scriptValue<Num>(`${hook}.best`, map(items, (c) => list<unknown>(fits(c) as E<unknown>, (opts.worth ? opts.worth(c) : lit(1)) as E<unknown>))),
+  };
 }
 
 /**

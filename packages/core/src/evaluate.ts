@@ -158,8 +158,10 @@ export function evaluate(rt: Runtime, s: GameState, e: Expr, chain?: Chain): Jso
     case 'ownersOf': {
       const z = ev(e.zone);
       if (z === null) return [];
-      const zone = s.zones[z as string];
+      let zone = s.zones[z as string];
       if (!zone) throw new EngineError(`no zone "${z}"`, e.id);
+      // A zone on a component belongs to whoever has the component (a card tucked under yours is yours).
+      while (rt.zoneDefs.get(zone.name)?.on) zone = s.zones[s.where[zone.id.slice(zone.name.length + 1)]];
       return zone.owners ? [...zone.owners] : zone.owner ? [zone.owner] : [];
     }
     case 'zonesOf': {

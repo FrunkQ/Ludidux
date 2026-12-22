@@ -82,21 +82,21 @@ export function hiddenInOrder(s: GameState, seat: Viewer): Map<CompId, string> {
   const take = (zid: string) => {
     for (const id of s.zones[zid].items) if (!canSee(s, seat, id)) map.set(id, `x${map.size + 1}`);
   };
-  let left = Object.keys(s.zones).sort();
+  // Empty zones name nothing, and a pack with places on every card has hundreds of them.
+  let left = Object.keys(s.zones).filter((z) => s.zones[z].items.length > 0).sort().map((z) => ({ z, host: hostOfZone(s, z) }));
   for (;;) {
-    const ready = left.filter((z) => {
-      const host = hostOfZone(s, z);
-      return host === null || name(host) !== undefined;
-    });
-    if (!ready.length) break;
     // Zones are ordered by the name the seat knows them by.
-    const keyOf = (z: string) => {
-      const host = hostOfZone(s, z);
-      return host === null ? z : `${z.slice(0, z.lastIndexOf('@'))}@${name(host)}`;
-    };
-    ready.sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0));
-    for (const z of ready) take(z);
-    left = left.filter((z) => !ready.includes(z));
+    const ready: { z: string; key: string }[] = [];
+    const later: typeof left = [];
+    for (const l of left) {
+      const known = l.host === null ? null : name(l.host);
+      if (known === undefined) later.push(l);
+      else ready.push({ z: l.z, key: known === null ? l.z : `${l.z.slice(0, l.z.lastIndexOf('@'))}@${known}` });
+    }
+    if (!ready.length) break;
+    ready.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    for (const r of ready) take(r.z);
+    left = later;
   }
   return map;
 }

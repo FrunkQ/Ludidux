@@ -64,7 +64,7 @@ export const zone = (name: string, seat?: E<Seat> | { of: E<Comp> | E<Maybe<Comp
     : seat && 'seats' in seat
     ? { k: 'zone', name, seats: seat.seats }
     : { k: 'zone', name, ...(seat ? { seat } : {}) }) as E<Zone>;
-/** The seats a zone belongs to: its owner, or every seat sharing it (empty for table zones). */
+/** The seats a zone belongs to: its owner, or every seat sharing it (empty for table zones). A zone on a component belongs to whoever has that component. */
 export const ownersOf = (z: E<Zone>): E<List<Seat>> => ({ k: 'ownersOf', zone: z }) as E<List<Seat>>;
 /** The zones of this name a seat owns or shares, e.g. both boards a seat shares with its neighbours. */
 export const zonesOf = (name: string, seat: E<Seat>): E<List<Zone>> => ({ k: 'zonesOf', name, seat }) as E<List<Zone>>;
@@ -162,6 +162,12 @@ export function best<V>(l: E<List<V>>, keyOf: (it: E<V>) => E<Num>, opts: { lowe
   const top = opts.lowest ? min(l, keyOf) : max(l, keyOf);
   return filter(l, (it) => eq(keyOf(it), top as E<Num>));
 }
+/**
+ * The list, or `whole` when it is empty. For a choice list worked out from hidden cards (those of a hand that match):
+ * check that something matches first, then prompt with orElse(matching, hand). On the other players' phones the hand is
+ * stand-ins that match nothing, and a list that is empty only there would stall them.
+ */
+export const orElse = <V>(l: E<List<V>>, whole: E<List<V>>): E<List<V>> => cond<List<V>>(eq(count(l), 0), whole, l) as E<List<V>>;
 /** The list with repeats taken out (the first of each kept, in order). */
 export const distinct = <V>(l: E<List<V>>): E<List<V>> => ({ k: 'distinct', list: l }) as E<List<V>>;
 /** A component's type, as declared on its row (e.g. 'card', 'follower', 'die'). */

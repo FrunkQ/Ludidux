@@ -3,6 +3,8 @@ import chess, { chessSix } from './chess/pack.js';
 import bidExact from './bid-exact/pack.js';
 import draughts from './draughts/pack.js';
 import eightRanks from './eight-ranks/pack.js';
+import fourSides from './four-sides/pack.js';
+import fourTrades from './four-trades/pack.js';
 import ginRummy from './gin-rummy/pack.js';
 import heartsTrick from './hearts-trick/pack.js';
 import hundredFour from './hundred-four/pack.js';
@@ -26,6 +28,8 @@ export const packs: Record<string, GamePack> = {
   'bid-exact': bidExact,
   draughts,
   'eight-ranks': eightRanks,
+  'four-sides': fourSides,
+  'four-trades': fourTrades,
   'gin-rummy': ginRummy,
   'hearts-trick': heartsTrick,
   'hundred-four': hundredFour,
