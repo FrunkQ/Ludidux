@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { allPacks } from '../../../../packs/local.js';
 import type { AnswerKey } from '../formats.js';
 import { buildContextPack, contextForRows, narrowContextPack } from './context.js';
-import { AnthropicModel, FakeModel, Ledger, pdfPages, resolveModel, type Attachment, type ModelClient, type SourceRole } from './model.js';
+import { AnthropicModel, FakeModel, Ledger, pdfPages, ReplayModel, resolveModel, type Attachment, type ModelClient, type SourceRole } from './model.js';
 import { componentSheet, runPipeline } from './pipeline.js';
 import { ClientJudge, FakeJudge, JevJudge, type HelperJudge } from './helper-check.js';
 import { ClientCardJudge, FakeCardJudge, JevCardJudge, type CardJudge } from './cardcheck.js';
@@ -89,6 +89,9 @@ if (fake) {
   model = new AnthropicModel(modelId);
 }
 
+// --replay <run dir> [--replay-stop <job>]: resume from an earlier run. Its saved replies answer each job (free)
+// until --replay-stop (for example referee.repair.2, to redo that repair) or the first job it never reached.
+if (opt('replay')) model = new ReplayModel(model, join(resolve(root, opt('replay')!), 'replies'), opt('replay-stop'), (m) => console.log(m));
 const ledger = new Ledger(resolve(root, opt('ledger', 'runs/ledger.jsonl')!), Number(opt('cap', '100')));
 const hc = opt('helper-check');
 const helperJudge: HelperJudge | undefined = !hc ? undefined : hc === 'fake' ? new FakeJudge() : hc === 'fake-yes' ? new FakeJudge(() => ({ answer: 'yes', helper: 'cards.move', how: 'dry run of the send-back path' })) : hc === 'jev' || hc.startsWith('typesafe/') ? new JevJudge(hc === 'jev' ? undefined : hc, { ledger, run: runId }) : new ClientJudge(new AnthropicModel(hc), ledger, runId);

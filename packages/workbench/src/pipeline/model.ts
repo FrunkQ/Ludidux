@@ -290,6 +290,34 @@ export class FakeModel implements ModelClient {
   }
 }
 
+/**
+ * Resume a run from an earlier one: each job whose reply the earlier run saved (runs/<id>/replies/<job>.txt)
+ * is answered from that file at no cost, until the job `stopAt` (or the first job with no saved reply);
+ * from then on every call goes to the live model. The pipeline itself is deterministic, so replaying the
+ * replies rebuilds the same stages and pack, and the live model takes over where the earlier run went wrong.
+ */
+export class ReplayModel implements ModelClient {
+  readonly replayed: string[] = [];
+  private live = false;
+  constructor(private inner: ModelClient, private repliesDir: string, private stopAt?: string, private log: (m: string) => void = () => {}) {}
+
+  get model(): string {
+    return this.inner.model;
+  }
+
+  async call(req: ModelRequest): Promise<ModelReply> {
+    const file = `${this.repliesDir}/${req.job}.txt`;
+    if (!this.live && req.job !== this.stopAt && existsSync(file)) {
+      this.replayed.push(req.job);
+      const text = readFileSync(file, 'utf8');
+      return { text, model: this.inner.model, stop: 'end_turn', ms: 0, usd: 0, tokens: { in: 0, out: 0, cacheRead: 0, cacheWrite: 0 } };
+    }
+    if (!this.live) this.log(`replay: ${this.replayed.length} saved replies used; ${req.job} and every later call go to ${this.inner.model}`);
+    this.live = true;
+    return this.inner.call(req);
+  }
+}
+
 /** Named fenced blocks (```ts pack.ts) of a reply, by name. */
 export function namedBlocks(text: string): Record<string, string> {
   const out: Record<string, string> = {};
