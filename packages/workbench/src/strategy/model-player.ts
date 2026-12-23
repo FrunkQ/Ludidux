@@ -141,14 +141,13 @@ function jevPlayer(seed: string, model = 'typesafe/jev-1.14'): Player {
 }
 
 /**
- * Scratchpad: each model seat keeps its own notes from turn to turn within a game, so
+ * Notepad: each model seat keeps its own notes (Thought.pad, the same notepad a person at the seat can keep) from turn to turn within a game, so
  * a plan set up over several turns is still the plan next turn, and its reads of the
  * other players carry over. Kept short; shown under "Why?" so a learner can see it.
  */
 const PAD_RULES =
   'You keep a private scratchpad from turn to turn in this game (under 120 words). Rewrite it every turn with: PLAN (your current plan and the backup plans you keep open), SET UP (what earlier turns set up that later turns should cash in), OPPONENTS (for each other seat: what they seem to be going for, from what they took and hold in view, and what they are likely to do in their next turn or two), CHECK (assumptions to test against what happens next). Keep what still holds, change what the board has proved wrong, and never rely on cards you cannot see.';
 const padPrompt = (pad: string) => (pad ? `\n\nYour scratchpad from your last turn:\n${pad}` : '\n\nYour scratchpad is empty: this is your first decision.');
-const padNote = (pad: string) => (pad ? `\n\nScratchpad:\n${pad}` : '');
 
 function claudePlayer(seed: string, model: string, name: string): Player {
   let pad = '';
@@ -179,7 +178,7 @@ function claudePlayer(seed: string, model: string, name: string): Player {
       if (out.pad) pad = String(out.pad).slice(0, 1500);
       const pick = c.options.find((o) => o.id === out.choice);
       if (!pick) return { answer: c.legal[0], why: { summary: 'The model gave no usable choice; took the first option.', notes: reply.text.slice(0, 500) } };
-      return { answer: pick.a, why: { summary: out.why ?? `Chose ${pick.words}.`, notes: `${out.tip ? `Tip: ${out.tip}` : ''}${padNote(pad)}`.trim() || undefined } };
+      return { answer: pick.a, why: { summary: out.why ?? `Chose ${pick.words}.`, notes: out.tip ? `Tip: ${out.tip}` : undefined, ...(pad ? { pad } : {}) } };
     },
   };
 }
@@ -216,7 +215,7 @@ function coachPlayer(seed: string, model: string, name: string): Player {
         const out = JSON.parse(reply.text.slice(reply.text.indexOf('{'), reply.text.lastIndexOf('}') + 1)) as { why?: string; tip?: string; pad?: string };
         if (out.tip) lastTip = out.tip;
         if (out.pad) pad = String(out.pad).slice(0, 1500);
-        return { answer: d.answer, why: { summary: out.why ?? d.why!.summary, notes: `${out.tip ? `Tip: ${out.tip}` : ''}${padNote(pad)}`.trim() || undefined, considered: d.why?.considered } };
+        return { answer: d.answer, why: { summary: out.why ?? d.why!.summary, notes: out.tip ? `Tip: ${out.tip}` : undefined, ...(pad ? { pad } : {}), considered: d.why?.considered } };
       } catch (e) {
         return { ...d, why: { ...d.why!, notes: `(No explanation: ${(e as Error).message.slice(0, 120)})` } };
       }

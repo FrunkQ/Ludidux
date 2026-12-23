@@ -25,6 +25,12 @@ export interface Thought {
   considered?: Considered[];
   /** Free text from a player that thinks in words (e.g. a model), shown as is. */
   notes?: string;
+  /**
+   * The seat's notepad after this move: private notes on its plan, what earlier turns
+   * set up and what it expects the others to do. The same notepad a person at that
+   * seat can keep; an AI seat writes its own there, so a learner can open it.
+   */
+  pad?: string;
 }
 
 export interface Decision {

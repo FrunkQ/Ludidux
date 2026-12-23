@@ -425,6 +425,7 @@ function whyEl(m: MoveRecord) {
   if (!m.why) return h('div', { class: 'muted' }, 'This player gives no reasons.');
   const parts: (Node | string)[] = [h('div', {}, m.why.summary)];
   if (m.why.notes) parts.push(h('pre', { class: 'why-notes' }, m.why.notes));
+  if (m.why.pad) parts.push(h('div', { class: 'muted' }, `${m.seat}'s notepad after this move:`), h('pre', { class: 'why-notes' }, m.why.pad));
   if (m.why.considered?.length) {
     const rows = m.why.considered.slice(0, 12);
     parts.push(
