@@ -212,6 +212,9 @@ function firstDiff(a: Json, b: Json, path = ''): { what: string; gold: Json; can
   return { what: path || 'state', gold: a, candidate: b };
 }
 
+/** Gold answers the candidate may owe at once (its questions of one card in another order). */
+const OWED_MAX = 3;
+
 export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOptions): FidelityReport {
   const rtG = new Runtime(gold, { draws: 'content' });
   const rtC = new Runtime(candidate, { draws: 'content' });
@@ -278,6 +281,24 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
       else if (!pending) pending = { seed, at: replay.length, ...d, replay: [...replay] };
       else if (replay.length - pending.at >= 4 || sg.result) diverged = pending;
     };
+    // Meaning mode: gold answers the candidate has not been asked yet (it asks the same seat another question of the same
+    // card first: the card, then the target, where the gold asks the target first). Each is answered as soon as the
+    // candidate asks it. At most OWED_MAX at a time; any left when the game ends is a difference.
+    const owed: { seat: string; key: string }[] = [];
+    const settle = () => {
+      for (let guard = 0; guard < 20; guard++) {
+        // A question with one option is no choice (a "pass" offered because nothing else is legal): answer it.
+        // Not when the gold asks that seat for the same thing (then it is matched as an ordinary answer).
+        const forced = sc.prompts.find((p) => p.options.length === 1 && !sg.prompts.some((q) => q.seat === p.seat && q.options.some((o) => optionKey(sg, o) === optionKey(sc, p.options[0]))));
+        const i = owed.findIndex((w) => sc.prompts.some((p) => p.seat === w.seat && p.options.some((o) => optionKey(sc, o) === w.key)));
+        if (i >= 0) {
+          const w = owed.splice(i, 1)[0];
+          const p = sc.prompts.find((y) => y.seat === w.seat && y.options.some((o) => optionKey(sc, o) === w.key))!;
+          answerC({ seat: w.seat, prompt: p.id, choice: p.options.find((o) => optionKey(sc, o) === w.key)! });
+        } else if (forced) answerC({ seat: forced.seat, prompt: forced.id, choice: forced.options[0] });
+        else break;
+      }
+    };
     try {
       run(rtG, sg);
       run(rtC, sc);
@@ -289,6 +310,7 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
       const bots = Object.fromEntries(sg.seats.map((x) => [x, makeBot(opts.bots ?? 'random', `${seed}:${x}`)]));
       let whyNot = '';
       while (!diverged && !sg.result && replay.length < (opts.maxAnswers ?? 3000)) {
+        if (meaning) settle();
         const seat = sg.prompts[0].seat;
         const a = bots[seat].choose(rtG, sg, seat);
         const key = optionKey(sg, a.choice);
@@ -346,6 +368,13 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
           replay.push(a.choice);
           continue;
         }
+        if (!match && meaning && owed.length < OWED_MAX && sc.prompts.some((p) => p.seat === seat)) {
+          // The candidate asks this seat another question first: the gold goes on, and owes this answer to the candidate.
+          applyAnswer(rtG, sg, a);
+          owed.push({ seat, key });
+          replay.push(a.choice);
+          continue;
+        }
         if (!match) {
           diverged = { seed, at: replay.length, what: `answer for ${seat}`, gold: key, candidate: asking(sc)[seat] ?? [], replay: [...replay], ...(whyNot ? { why: whyNot } : {}), asks: { gold: asked(sg), candidate: asked(sc) }, candidateSteps: replayC.slice(-10) };
           break;
@@ -360,13 +389,15 @@ export function fidelity(gold: GamePack, candidate: GamePack, opts: FidelityOpti
           answerC({ seat: next.p.seat, prompt: next.p.id, choice: next.o });
         }
         replay.push(a.choice);
+        if (meaning) settle();
         // Meaning mode: compare only once the acting seat's turn has passed on; within one action the two packs
         // may take its steps in another order (pay the gold, then ask which quest) without any rule differing.
-        if (!meaning || sg.result || sg.prompts[0]?.seat !== seat) compare();
+        if (!meaning || sg.result || (sg.prompts[0]?.seat !== seat && !owed.length)) compare();
       }
     } catch (e) {
       diverged = { seed, at: replay.length, what: 'engine error', gold: null, candidate: String((e as Error).message), replay: [...replay] };
     }
+    if (!diverged && owed.length) diverged = { seed, at: replay.length, what: `answers the model never asked for`, gold: owed.map((w) => `${w.seat} ${w.key}`), candidate: asking(sc) as unknown as Json, replay: [...replay] };
     if (!diverged && pending) diverged = pending;
     if (diverged) report.divergences.push(diverged);
     else report.agreed++;

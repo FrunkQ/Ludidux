@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Scenario } from '@ludidux/referee';
-import { adjust, counter, definePack, endGame, lintPack, lit, seats, seq, setCounter, top, transfer, zone, type E, type GamePack, type Seat } from './index.js';
+import { $, adjust, chooseOption, counter, definePack, endGame, eq, lintPack, list, lit, prompt, seats, seq, setCounter, top, transfer, when, zone, type E, type GamePack, type Seat } from './index.js';
 
 const S = (s: string) => lit(s) as unknown as E<Seat>;
 
@@ -32,6 +32,11 @@ describe('transfer: every quantity comes from somewhere and goes somewhere', () 
     const g = play(transfer(9, 'coins', S('s1'), 'supply', 'partial'));
     expect([g.counter('coins', 's1'), g.counter('bank')]).toEqual([0, 8]);
     expect(play(transfer(9, 'coins', 'supply', S('s1'))).counter('coins', 's1')).toBe(3);
+  });
+  it('a test names a refusal in its own word: "keep" takes the only refusal option ("no")', () => {
+    const offer = seq(prompt(S('s2'), chooseOption(list(lit('pay'), lit('no'))), 'answer'), when(eq($('answer') as never, lit('pay') as never), transfer(2, 'coins', S('s2'), S('s1'))));
+    expect(play(offer).play('s2', 'keep').counter('coins', 's2')).toBe(3);
+    expect(play(offer).play('s2', 'pay').counter('coins', 's2')).toBe(1);
   });
   it('a counter without a min may go below zero (debts, penalties)', () => {
     expect(play(transfer(4, 'debt', S('s1'), 'nowhere')).counter('debt', 's1')).toBe(-4);

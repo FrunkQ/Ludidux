@@ -32,6 +32,8 @@ export interface Doubt {
 // 166). Now: shared code is quoted once under a name (@S1) and referred to; batches are smaller (QUOTE_BATCH);
 // a cut-off reply keeps the entries it finished; an item the reply never reached is not checked, not doubted.
 export const QUOTE_BATCH = 10;
+/** Items no reply reached are asked again in batches this small. */
+export const QUOTE_RETRY_BATCH = 3;
 
 export function quotesAsk(items: ItemLineRef[]): string {
   return `For each item below, quote the exact lines of your pack.ts that carry out that item: its data (row, props, counts) and the code that runs its effect, verbatim, joined with " | ". Leave nothing out; if nothing in the pack carries it out, give "".

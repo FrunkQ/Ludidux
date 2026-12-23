@@ -15,6 +15,9 @@ export interface ScenarioOptions {
   start?: readonly LegacyEntry[];
 }
 
+/** Words packs use for turning an offer down; a test's refusal matches a prompt's only refusal option. */
+const DECLINE = new Set<Json>(['no', 'keep', 'decline', 'pass', 'skip', 'refuse', 'none']);
+
 export class Scenario {
   readonly session: Session;
 
@@ -88,7 +91,10 @@ export class Scenario {
     if (!p) throw new Error(`${seat} has no open prompt (waiting on ${this.state.prompts.map((x) => x.seat).join(', ') || 'nobody'})`);
     let value = choice;
     if (typeof choice === 'string' && !p.options.some((o) => o === choice)) {
-      const match = p.options.find((o) => typeof o === 'string' && this.state.components[o]?.slot === choice);
+      // A refusal is the same answer whatever a pack calls it ("keep" your gold, "no", "pass"): a test written against one
+      // pack's word takes another pack's only refusal option (22 Dec: a correct card failed a held-back test on "keep" vs "no").
+      const refusals = DECLINE.has(choice) ? p.options.filter((o) => typeof o === 'string' && DECLINE.has(o)) : [];
+      const match = p.options.find((o) => typeof o === 'string' && this.state.components[o]?.slot === choice) ?? (refusals.length === 1 ? refusals[0] : undefined);
       if (match === undefined) throw new Error(`${seat}: "${choice}" is not a legal choice; options ${JSON.stringify(this.describe(p.options))}`);
       value = match;
     }

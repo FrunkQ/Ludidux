@@ -27,7 +27,7 @@ import type { ScriptAudit } from '../scripts.js';
 import { doubleCheck, helperRepairPrompt, type CheckedScript, type HelperJudge } from './helper-check.js';
 import { brokenFiles, unchanged } from './repair.js';
 import { checkCards, type CardJudge } from './cardcheck.js';
-import { checkPlayouts, checkQuotes, classApi, doubtsFinding, itemTestsAsk, itemTestsFixAsk, parseQuotes, QUOTE_BATCH, quotesAsk, testDoubts, tscErrorsByFile, type Doubt } from './linecheck.js';
+import { checkPlayouts, checkQuotes, classApi, doubtsFinding, itemTestsAsk, itemTestsFixAsk, parseQuotes, QUOTE_BATCH, QUOTE_RETRY_BATCH, quotesAsk, testDoubts, tscErrorsByFile, type Doubt } from './linecheck.js';
 import { BRIEF_ASK, fixAsk, itemBatches, itemsAsk, parseItems, renderItem, validateItems, type ItemJudge, type ItemLine } from './items.js';
 import { isGap } from '../gaps.js';
 import { flowMismatches, type ItemFlows, type PlaceClass } from './flowcheck.js';
@@ -731,10 +731,13 @@ Return the file in one block that starts with \`\`\`ts pack.ts`, CODE_MAX, 0, co
         const doubts: Doubt[] = [];
         if (want('quote')) {
           const quotes: Record<string, string> = {};
-          for (const part of itemBatches(items, QUOTE_BATCH)) {
-            const rq = await askLine('quotes', `pack.ts:\n\`\`\`ts\n${packTs}\n\`\`\`\n\n${quotesAsk(part)}`, 16000, round);
-            s6.jobs.push(rq.job);
-            Object.assign(quotes, parseQuotes(rq.text));
+          // Items a cut-off reply never reached are asked again in smaller batches (b10: 60 of 166 left at batches of 10).
+          for (const size of [QUOTE_BATCH, QUOTE_RETRY_BATCH]) {
+            for (const part of itemBatches(items.filter((i) => !(i.slot in quotes)), size)) {
+              const rq = await askLine('quotes', `pack.ts:\n\`\`\`ts\n${packTs}\n\`\`\`\n\n${quotesAsk(part)}`, 16000, round);
+              s6.jobs.push(rq.job);
+              Object.assign(quotes, parseQuotes(rq.text));
+            }
           }
           writeFileSync(join(dir, 'quotes.json'), JSON.stringify(quotes, null, 1));
           const unquoted = items.filter((i) => !(i.slot in quotes)).length;
