@@ -42,6 +42,13 @@ export interface Decision {
 export interface Player {
   readonly name: string;
   decide(rt: Runtime, s: GameState, seat: SeatId): Decision | Promise<Decision>;
+  /**
+   * The seat's notepad, for players that keep one. Private to the seat: the table
+   * shows it to others only when the seat allows it or in a learning game, never in a
+   * competition game. In a learning game a person may type over it or add lines; the
+   * player reads the edited notepad on its next turn, so a person can suggest strategy.
+   */
+  notepad?: { get(): string; set(text: string): void };
 }
 
 /** What the workbench lists: an id, a label, a line on what it does, and how to make one. */

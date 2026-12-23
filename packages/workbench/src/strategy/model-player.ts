@@ -146,13 +146,14 @@ function jevPlayer(seed: string, model = 'typesafe/jev-1.14'): Player {
  * other players carry over. Kept short; shown under "Why?" so a learner can see it.
  */
 const PAD_RULES =
-  'You keep a private scratchpad from turn to turn in this game (under 120 words). Rewrite it every turn with: PLAN (your current plan and the backup plans you keep open), SET UP (what earlier turns set up that later turns should cash in), OPPONENTS (for each other seat: what they seem to be going for, from what they took and hold in view, and what they are likely to do in their next turn or two), CHECK (assumptions to test against what happens next). Keep what still holds, change what the board has proved wrong, and never rely on cards you cannot see.';
+  'You keep a private scratchpad from turn to turn in this game (under 120 words). Rewrite it every turn with: PLAN (your current plan and the backup plans you keep open), SET UP (what earlier turns set up that later turns should cash in), OPPONENTS (for each other seat: what they seem to be going for, from what they took and hold in view, and what they are likely to do in their next turn or two), CHECK (assumptions to test against what happens next). Keep what still holds, change what the board has proved wrong, and never rely on cards you cannot see. A person watching may have typed over your scratchpad or added lines: treat their changes as suggestions from a player at the table, weigh them against the board, follow them when they hold up, and say in the scratchpad when you set one aside and why.';
 const padPrompt = (pad: string) => (pad ? `\n\nYour scratchpad from your last turn:\n${pad}` : '\n\nYour scratchpad is empty: this is your first decision.');
 
 function claudePlayer(seed: string, model: string, name: string): Player {
   let pad = '';
   return {
     name,
+    notepad: { get: () => pad, set: (t: string) => void (pad = t.slice(0, 3000)) },
     async decide(rt, s, seat) {
       const c = context(rt, s, seat);
       if (c.legal.length === 1) return { answer: c.legal[0], why: { summary: 'Only one legal move.' } };
@@ -194,6 +195,7 @@ function coachPlayer(seed: string, model: string, name: string): Player {
   const search = rolloutPlayer(seed, { samples: 6, depth: 10 }, 'rollout');
   return {
     name,
+    notepad: { get: () => pad, set: (t: string) => void (pad = t.slice(0, 3000)) },
     async decide(rt, s, seat) {
       const d = search.decide(rt, s, seat) as Awaited<ReturnType<Player['decide']>>;
       const c = context(rt, s, seat);
