@@ -10,7 +10,7 @@
 
 import { view, type GameState, type Runtime, type SeatId } from '@ludidux/core';
 import { rolloutPlayer, type Player, type Decision } from '@ludidux/referee';
-import { bookNudge, plansOf, type StrategyBook } from './book.js';
+import { bookNudge, plansOf, stageOf, type StrategyBook } from './book.js';
 
 export type Judge = (seed: string, state: string, plans: { id: string; text: string }[], seat: SeatId) => Promise<Record<string, number>>;
 
@@ -27,11 +27,20 @@ export function opponentReads(rt: Runtime, s: GameState, seat: SeatId, names: (s
         for (const it of z.items) {
           if ('hidden' in it) continue;
           pieces++;
-          for (const [k, val] of Object.entries(it.props ?? {})) if (typeof val === 'string' && val) count.set(`${k} ${names(val)}`, (count.get(`${k} ${names(val)}`) ?? 0) + 1);
+          let tagged = false;
+          for (const [k, val] of Object.entries(it.props ?? {}))
+            if (typeof val === 'string' && val) {
+              count.set(`${k} ${names(val)}`, (count.get(`${k} ${names(val)}`) ?? 0) + 1);
+              tagged = true;
+            }
+          // Pieces with no kind are counted by what they are.
+          if (!tagged) count.set(names(it.slot), (count.get(names(it.slot)) ?? 0) + 1);
         }
       }
-      const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 3);
-      return `${x}: ${pieces} pieces in view${top.length ? `; mostly ${top.map(([k, n]) => `${k} (${n})`).join(', ')}` : ''}`;
+      const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const tag = `@${x}`;
+      const ctr = Object.entries(v.counters).filter(([k, n]) => k.endsWith(tag) && n).map(([k, n]) => `${k.slice(0, -tag.length)} ${n}`);
+      return `${x}: ${ctr.length ? `${ctr.join(', ')}; ` : ''}${pieces} pieces in view${top.length ? `, mostly ${top.map(([k, n]) => `${k} (${n})`).join(', ')}` : ''}`;
     });
 }
 
@@ -81,8 +90,11 @@ export function notepadPlayer(seed: string, book: StrategyBook, o: NotepadOption
       if (decisions++ % o.every === 0) {
         reads = opponentReads(rt, s, seat);
         if (o.judge && plans.length > 1) {
-          const state = [o.describe?.(rt, s, seat) ?? '', `Your notepad:\n${pad()}`].filter(Boolean).join('\n\n');
-          const r = await o.judge(seed, state, plans, seat).catch(() => null);
+          // The stage of the game matters: a plan for the early game is spent by the late game.
+          const pct = book.meanAnswers ? Math.min(100, Math.round((100 * s.v) / book.meanAnswers)) : 0;
+          const stageLine = `Game stage: ${stageOf(s.v, book.meanAnswers)} (about ${pct}% of a typical game played).`;
+          const state = [stageLine, o.describe?.(rt, s, seat) ?? '', `Your notepad:\n${pad()}`].filter(Boolean).join('\n\n');
+          const r = await o.judge(seed, state, plans.map((p) => ({ id: p.id, text: p.text })), seat).catch(() => null);
           if (r) {
             const floor = (o.floor ?? 0.1) / plans.length;
             const raw = plans.map((p) => Math.max(floor, r[p.id] ?? 0));
