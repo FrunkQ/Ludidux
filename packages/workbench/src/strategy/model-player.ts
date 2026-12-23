@@ -35,6 +35,17 @@ const record = (e: object) => {
   mkdirSync(dirname(ledgerPath), { recursive: true });
   appendFileSync(ledgerPath, JSON.stringify({ at: new Date().toISOString(), ...e }) + '\n');
 };
+/** Model spend per player seed (`<game seed>:<seat>`) for runs whose seed starts with `prefix`, from the stream ledger. */
+export function spentBy(prefix: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!existsSync(ledgerPath)) return out;
+  for (const l of readFileSync(ledgerPath, 'utf8').split('\n')) {
+    if (!l) continue;
+    const e = JSON.parse(l) as { run?: string; usd?: number };
+    if (e.run?.startsWith(prefix)) out[e.run] = (out[e.run] ?? 0) + (e.usd ?? 0);
+  }
+  return out;
+}
 const monthSpent = (job: string) => {
   if (!existsSync(ledgerPath)) return 0;
   const m = new Date().toISOString().slice(0, 7);

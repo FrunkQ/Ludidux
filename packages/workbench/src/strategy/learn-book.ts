@@ -208,8 +208,9 @@ if (notepadGames) {
   const mp = judgeName === 'jev' ? await import('./model-player.js') : null;
   const every = Number(opt('every', '3'));
   const e = await paired('notepad', notepadGames, (sd) => notepadPlayer(sd, book, { samples, depth, every, ...(mp ? { judge: mp.jevJudge, describe: mp.describeView } : {}) }));
-  console.log(`notepad player (judge ${judgeName}, every ${every}) vs book player: change ${e.delta} (better ${e.better}, worse ${e.worse}, sd ${e.sd})`);
-  log({ notepad: judgeName, every, evidence: e });
+  const usd = mp ? Object.values(mp.spentBy('notepad-')).reduce((a, x) => a + x, 0) : 0;
+  console.log(`notepad player (judge ${judgeName}, every ${every}) vs book player: change ${e.delta} (better ${e.better}, worse ${e.worse}, sd ${e.sd}); model spend $${usd.toFixed(4)} = $${(usd / notepadGames).toFixed(5)} per notepad seat per game`);
+  log({ notepad: judgeName, every, evidence: e, usd, usdPerSeatGame: usd / notepadGames });
   process.exit(0);
 }
 

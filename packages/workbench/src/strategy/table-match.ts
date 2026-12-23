@@ -20,7 +20,7 @@ const packs = await allPacks();
 const name = opt('pack', 'seventeen-piles')!;
 const pack = packs[name];
 if (!pack) throw new Error(`unknown pack ${name}; known: ${Object.keys(packs).join(', ')}`);
-if (argv.includes('--model-player')) await import('./model-player.js');
+const mp = argv.includes('--model-player') ? await import('./model-player.js') : null;
 const seats = Number(opt('seats', '4'));
 const kinds = opt('players', 'rollout,greedy')!.split(',');
 const games = Number(opt('games', '4'));
@@ -30,8 +30,9 @@ const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').
 const dir = out ? resolve(out, `${name}-${seats}p-${kinds.join('-')}-${stamp}`) : '';
 if (dir) mkdirSync(dir, { recursive: true });
 
-const per: Record<string, { scores: number[]; wins: number; seatsPlayed: number; ms: number; moves: number }> = {};
-for (const k of kinds) per[k] ??= { scores: [], wins: 0, seatsPlayed: 0, ms: 0, moves: 0 };
+// Cost per seat per game (model spend from the stream ledger; search players cost nothing) and time per game, kept for cost modelling.
+const per: Record<string, { scores: number[]; wins: number; seatsPlayed: number; ms: number; moves: number; usd: number }> = {};
+for (const k of kinds) per[k] ??= { scores: [], wins: 0, seatsPlayed: 0, ms: 0, moves: 0, usd: 0 };
 for (let g = 0; g < games; g++) {
   const seed = `${opt('seed', 'table')}-${g}`;
   const order = Array.from({ length: seats }, (_, i) => kinds[(i + g) % kinds.length]);
@@ -41,7 +42,11 @@ for (let g = 0; g < games; g++) {
   const s = newGame(rt, seed, seats);
   for (const a of rec.answers) applyAnswer(rt, s, a);
   const line: string[] = [];
+  const spent = mp ? mp.spentBy(`${seed}:`) : {};
+  const usdBySeat: Record<string, number> = {};
   for (const seat of s.seats) {
+    usdBySeat[seat] = Number((spent[`${seed}:${seat}`] ?? 0).toFixed(5));
+    per[rec.players[seat]].usd += usdBySeat[seat];
     const k = rec.players[seat];
     const sc = scoreOf(rt, s, seat);
     per[k].scores.push(sc);
@@ -53,10 +58,10 @@ for (let g = 0; g < games; g++) {
     line.push(`${seat} ${k} ${sc}${s.result?.winners.includes(seat) ? ' (won)' : ''}`);
   }
   console.log(`game ${g}: ${line.join(', ')}${rec.error ? `  ERROR ${rec.error}` : ''}`);
-  if (dir) appendFileSync(join(dir, 'games.jsonl'), JSON.stringify({ game: g, seed, players: rec.players, scores: Object.fromEntries(s.seats.map((x) => [x, scoreOf(rt, s, x)])), winners: s.result?.winners ?? [], answers: rec.answers.length, error: rec.error, why: rec.moves.filter((m) => m.why?.notes || (m.why?.summary && m.why.summary !== 'Only one legal move.')).slice(0, Number(opt('keep-why', '200'))).map((m) => ({ n: m.n, seat: m.seat, player: m.player, said: m.said, why: m.why?.summary, ...(m.why?.notes ? { notes: m.why.notes } : {}) })) }) + '\n');
+  if (dir) appendFileSync(join(dir, 'games.jsonl'), JSON.stringify({ game: g, seed, players: rec.players, scores: Object.fromEntries(s.seats.map((x) => [x, scoreOf(rt, s, x)])), winners: s.result?.winners ?? [], usd: usdBySeat, ms: rec.moves.reduce((a, m) => a + m.ms, 0), answers: rec.answers.length, error: rec.error, why: rec.moves.filter((m) => m.why?.notes || (m.why?.summary && m.why.summary !== 'Only one legal move.')).slice(0, Number(opt('keep-why', '200'))).map((m) => ({ n: m.n, seat: m.seat, player: m.player, said: m.said, why: m.why?.summary, ...(m.why?.notes ? { notes: m.why.notes } : {}), ...(m.why?.pad ? { pad: m.why.pad } : {}) })) }) + '\n');
 }
 const summary = Object.fromEntries(
-  Object.entries(per).map(([k, v]) => [k, { seats: v.seatsPlayed, meanScore: Number((v.scores.reduce((a, x) => a + x, 0) / Math.max(1, v.scores.length)).toFixed(2)), best: Math.max(...v.scores), wins: v.wins, msPerMove: v.moves ? Math.round(v.ms / v.moves) : 0 }]),
+  Object.entries(per).map(([k, v]) => [k, { seats: v.seatsPlayed, meanScore: Number((v.scores.reduce((a, x) => a + x, 0) / Math.max(1, v.scores.length)).toFixed(2)), best: Math.max(...v.scores), wins: v.wins, msPerMove: v.moves ? Math.round(v.ms / v.moves) : 0, usdPerSeatGame: Number((v.usd / Math.max(1, v.seatsPlayed)).toFixed(4)), secPerSeatGame: Math.round(v.ms / Math.max(1, v.seatsPlayed) / 1000) }]),
 );
 console.log(JSON.stringify({ pack: name, seats, games, summary }));
 if (dir) writeFileSync(join(dir, 'summary.json'), JSON.stringify({ pack: name, seats, games, kinds, summary }, null, 1));
