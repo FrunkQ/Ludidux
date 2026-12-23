@@ -34,6 +34,10 @@ function ownZone(s: GameState, zone: string | undefined, seat: SeatId): boolean 
  *  in:<slot>     components of that slot that came into the seat's zones from elsewhere
  *  in:<type>.    the same by component type (trailing dot keeps types and slots apart)
  *  out:<type>.   components of that type that left the seat's zones
+ *  p:<prop>=<v>  components taken in whose text prop has that value (a quest's kind, a card's colour)
+ *  p:<prop>      the sum of a number prop over components taken in (points printed on them, costs)
+ *  match:<prop>  components taken in whose text prop matches one already in the seat's zones
+ *                (more of a kind you hold: sets, a goal card's favoured kind)
  */
 export function moveFacts(before: Before, after: GameState, seat: SeatId): Record<string, number> {
   const f: Record<string, number> = {};
@@ -54,10 +58,22 @@ export function moveFacts(before: Before, after: GameState, seat: SeatId): Recor
     if (inNow && !inWas) {
       add(`in:${c.slot}`, 1);
       add(`in:${c.type}.`, 1);
+      for (const [k, v] of Object.entries(c.props)) {
+        if (typeof v === 'number') add(`p:${k}`, v);
+        else {
+          add(`p:${k}=${v}`, 1);
+          if (held(before, after, seat, id).some((o) => after.components[o].props[k] === v)) add(`match:${k}`, 1);
+        }
+      }
     }
     if (inWas && !inNow) add(`out:${c.type}.`, 1);
   }
   return f;
+}
+
+/** Components the seat already held before the move (other than `except`). */
+function held(before: Before, after: GameState, seat: SeatId, except: string): string[] {
+  return Object.entries(before.where).filter(([o, z]) => o !== except && ownZone(after, z, seat)).map(([o]) => o);
 }
 
 export interface NoteEvidence {
@@ -121,6 +137,8 @@ export function factWords(fact: string, names: Record<string, string> = {}): str
   if (kind === 'z') return `cards in your ${n}`;
   if (kind === 'in') return raw.endsWith('.') ? `${n} pieces you take` : `${n} taken`;
   if (kind === 'out') return `${n} pieces you give up`;
+  if (kind === 'p') return raw.includes('=') ? `pieces taken with ${names[raw.split('=')[0]] ?? raw.split('=')[0]} ${names[raw.split('=')[1]] ?? raw.split('=')[1]}` : `the ${n} on pieces you take`;
+  if (kind === 'match') return `pieces taken whose ${n} matches pieces you hold`;
   return fact;
 }
 
