@@ -106,6 +106,8 @@ export interface StrategyNote {
   round?: number;
   /** Why it was put forward (e.g. the mined correlation). */
   basis?: string;
+  /** Plan this note belongs to (notes of one plan are rated together); its own id when absent. */
+  plan?: string;
 }
 
 export interface StrategyBook {
@@ -147,8 +149,15 @@ export function noteText(fact: string, stage: Stage | 'any', weight: number, nam
   return `${weight > 0 ? 'Favour' : 'Avoid'} moves that raise ${factWords(fact, names)}${when}.`;
 }
 
+/** Kept notes grouped by plan (a note with no plan is a plan of its own). */
+export function plansOf(b: StrategyBook): { id: string; notes: StrategyNote[]; text: string }[] {
+  const by = new Map<string, StrategyNote[]>();
+  for (const n of b.notes.filter((x) => x.status === 'kept')) by.set(n.plan ?? n.id, [...(by.get(n.plan ?? n.id) ?? []), n]);
+  return [...by].map(([id, notes]) => ({ id, notes, text: notes.map((n) => n.text).join(' ') }));
+}
+
 /** The nudge for the search player: the sum of kept notes whose fact the move changes, at this stage. */
-export function bookNudge(b: StrategyBook, extra: StrategyNote[] = []): Nudge {
+export function bookNudge(b: StrategyBook, extra: StrategyNote[] = [], strength: (n: StrategyNote) => number = () => 1): Nudge {
   const notes = [...b.notes.filter((n) => n.status === 'kept'), ...extra];
   return (_rt: Runtime, before: Before, after: GameState, seat: SeatId) => {
     if (!notes.length) return { value: 0 };
@@ -160,7 +169,9 @@ export function bookNudge(b: StrategyBook, extra: StrategyNote[] = []): Nudge {
       if (n.stage !== 'any' && n.stage !== st) continue;
       const x = f[n.fact];
       if (!x) continue;
-      value += n.weight * x;
+      const k = strength(n);
+      if (!k) continue;
+      value += n.weight * x * k;
       reasons.push(n.text.replace(/\.$/, ''));
     }
     return { value, reasons };

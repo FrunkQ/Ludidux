@@ -105,6 +105,27 @@ export function recent(s: GameState, seat: SeatId, n = 6): string {
   return `\n\nJust happened (oldest first):\n${seen.map((e) => `- ${e.op}: ${Object.entries(e.data).map(([k, v]) => `${k} ${word(v)}`).join(', ')}`).join('\n')}`;
 }
 
+/** One Jev choice question: which of `criteria` (id -> meaning) best answers `instructions` given `state`. Cost goes in the stream ledger. */
+export async function askJev(seed: string, state: string, instructions: string, criteria: Record<string, string>, model = 'typesafe/jev-1.14'): Promise<{ choice?: string; probabilities: Record<string, number> }> {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key) throw new Error('OPENROUTER_API_KEY is not set');
+  const body = { model, state, questions: { q0: { type: 'choice', instructions, criteria } }, provider: { data_collection: 'deny' } };
+  let j: { model?: string; answers?: { q0?: { choice?: string; probabilities?: Record<string, number> } }; usage?: { cost?: number; input_tokens?: number } } = {};
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (res.status === 402) throw new Error('OpenRouter: out of credit (402)');
+    if (res.status === 429 || res.status >= 500) {
+      await new Promise((ok) => setTimeout(ok, 2000));
+      continue;
+    }
+    if (!res.ok) throw new Error(`Jev HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    j = await res.json();
+    break;
+  }
+  record({ run: seed, job: 'stream.play.jev', model: j.model ?? model, tokens: { in: j.usage?.input_tokens ?? 0, out: 0, cacheRead: 0, cacheWrite: 0 }, usd: j.usage?.cost ?? 0 });
+  return { choice: j.answers?.q0?.choice, probabilities: j.answers?.q0?.probabilities ?? {} };
+}
+
 function jevPlayer(seed: string, model = 'typesafe/jev-1.14'): Player {
   let n = 0;
   return {
@@ -112,28 +133,13 @@ function jevPlayer(seed: string, model = 'typesafe/jev-1.14'): Player {
     async decide(rt, s, seat) {
       const c = context(rt, s, seat);
       if (c.legal.length === 1) return { answer: c.legal[0], why: { summary: 'Only one legal move.' } };
-      const key = process.env.OPENROUTER_API_KEY;
-      if (!key) throw new Error('OPENROUTER_API_KEY is not set');
       // Options in a turned order each call: Jev leans toward the first option.
       const turn = n++ % c.options.length;
       const order = [...c.options.slice(turn), ...c.options.slice(0, turn)];
       const state = [read('LUDIDUX_RULES'), c.state, read('LUDIDUX_NOTES')].filter(Boolean).join('\n\n');
-      const body = { model, state, questions: { q0: { type: 'choice', instructions: `Decision "${c.prompt}" for seat ${seat}. Which option gives this seat the best chance to win (the highest final score)?`, criteria: Object.fromEntries(order.map((o) => [o.id, o.words])) } }, provider: { data_collection: 'deny' } };
-      let j: { model?: string; answers?: { q0?: { choice?: string; probabilities?: Record<string, number>; confidence?: number } }; usage?: { cost?: number; input_tokens?: number } } = {};
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const res = await fetch('https://openrouter.ai/api/v1/systemone', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-        if (res.status === 402) throw new Error('OpenRouter: out of credit (402)');
-        if (res.status === 429 || res.status >= 500) {
-          await new Promise((ok) => setTimeout(ok, 2000));
-          continue;
-        }
-        if (!res.ok) throw new Error(`Jev HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
-        j = await res.json();
-        break;
-      }
-      record({ run: seed, job: 'stream.play.jev', model: j.model ?? model, tokens: { in: j.usage?.input_tokens ?? 0, out: 0, cacheRead: 0, cacheWrite: 0 }, usd: j.usage?.cost ?? 0 });
-      const probs = j.answers?.q0?.probabilities ?? {};
-      const pick = c.options.find((o) => o.id === j.answers?.q0?.choice) ?? c.options[0];
+      const j = await askJev(seed, state, `Decision "${c.prompt}" for seat ${seat}. Which option gives this seat the best chance to win (the highest final score)?`, Object.fromEntries(order.map((o) => [o.id, o.words])), model);
+      const probs = j.probabilities;
+      const pick = c.options.find((o) => o.id === j.choice) ?? c.options[0];
       const considered: Considered[] = c.options.map((o) => ({ choice: o.a.choice, score: Number((probs[o.id] ?? 0).toFixed(3)) })).sort((a, b) => b.score - a.score);
       return { answer: pick.a, why: { summary: `Jev rated ${pick.words} best (${Math.round((probs[pick.id] ?? 0) * 100)}%).`, considered } };
     },
@@ -230,3 +236,12 @@ registerPlayer({ id: 'claude-haiku', label: 'Claude Haiku (explains)', about: 'P
 registerPlayer({ id: 'claude-sonnet', label: 'Claude Sonnet (explains well)', about: 'As Haiku, with deeper play and clearer teaching. Costs more per move.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-sonnet-5-5', 'claude-sonnet') });
 registerPlayer({ id: 'coach-haiku', label: 'Search + Haiku coach', about: 'Quick playouts choose the move (strong, free); Claude Haiku explains the plan and gives a tip.', sync: false, paid: true, make: (seed) => coachPlayer(seed, 'claude-haiku-5-5', 'coach-haiku') });
 registerPlayer({ id: 'coach-sonnet', label: 'Search + Sonnet coach', about: 'Quick playouts choose the move; Claude Sonnet explains the plan and gives a tip. Clearer teaching, costs more.', sync: false, paid: true, make: (seed) => coachPlayer(seed, 'claude-sonnet-5-5', 'coach-sonnet') });
+
+/** Jev as plan judge: given the position and the notepad, which strategies still hold up? Percentages back, one call. */
+let judged = 0;
+export const jevJudge = async (seed: string, state: string, plans: { id: string; text: string }[], seat: SeatId): Promise<Record<string, number>> => {
+  const turn = judged++ % plans.length;
+  const order = [...plans.slice(turn), ...plans.slice(0, turn)];
+  const j = await askJev(seed, [read('LUDIDUX_RULES'), state].filter(Boolean).join('\n\n'), `Seat ${seat}: given this position and what the other seats seem to be going for, which of these strategies still holds up best for the rest of the game? Keep more than one way to score open.`, Object.fromEntries(order.map((p) => [p.id, p.text])));
+  return j.probabilities;
+};

@@ -154,7 +154,7 @@ async function paired(prefix: string, n: number, focal: (seed: string) => Player
     const test = await play(seed, (sd, seat) => (seat === at ? focal(sd) : player(sd)));
     deltas.push(standing(test.state, at) - standing(base, at));
     // A note that changes no game at all in the first three is not worth the rest of the test.
-    if (g === 2 && deltas.every((d) => d === 0) && test.answers.length === (await baseline(seed)).v) return { games: g + 1, delta: 0, better: 0, worse: 0 };
+    if (g === 2 && deltas.every((d) => d === 0) && test.answers.length === (await baseline(seed)).v) return { games: g + 1, delta: 0, better: 0, worse: 0, sd: 0 };
   }
   return { games: n, delta: round2(mean(deltas)), better: deltas.filter((d) => d > 0).length, worse: deltas.filter((d) => d < 0).length, sd: round2(sd(deltas)) };
 }
@@ -186,6 +186,20 @@ async function benchmark(label: string) {
   const line = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, { mean: round2(mean(v)), wins: wins[k], seats: v.length }]));
   console.log(`bench ${label} (${bench} games): ${JSON.stringify(line)}`);
   log({ bench: label, games: bench, ...line });
+}
+
+// --test-notepad N: the notepad player (plans re-rated every --every turns by --judge jev|none)
+// in one seat against the book player, paired on the same seeds; no learning rounds.
+const notepadGames = Number(opt('test-notepad', '0'));
+if (notepadGames) {
+  const { notepadPlayer } = await import('./notepad-player.js');
+  const judgeName = opt('judge', 'jev');
+  const mp = judgeName === 'jev' ? await import('./model-player.js') : null;
+  const every = Number(opt('every', '3'));
+  const e = await paired('notepad', notepadGames, (sd) => notepadPlayer(sd, book, { samples, depth, every, ...(mp ? { judge: mp.jevJudge, describe: mp.describeView } : {}) }));
+  console.log(`notepad player (judge ${judgeName}, every ${every}) vs book player: change ${e.delta} (better ${e.better}, worse ${e.worse}, sd ${e.sd})`);
+  log({ notepad: judgeName, every, evidence: e });
+  process.exit(0);
 }
 
 await benchmark('start');
