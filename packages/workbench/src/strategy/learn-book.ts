@@ -1,0 +1,225 @@
+// Self-improving search player: learns a strategy book by playing itself. No model
+// needed; each round costs only playouts.
+//
+//   npx tsx packages/workbench/src/strategy/learn-book.ts --pack seventeen-piles --seats 4 --rounds 4 --book runs/books/seventeen-piles-4p.json
+//
+// Each round:
+//  1. Mine: the current player (search + kept notes) plays itself; every move's facts
+//     (see book.ts) are added up per seat and stage and set against how the seat
+//     finished (its score minus the others' mean). Facts that go with finishing well
+//     or badly become candidate notes, weighted by points per unit of the fact.
+//  2. Test: each candidate is played in one seat against the current player, on the
+//     same seeds as games with no candidate (paired), so luck cancels out.
+//  3. Keep the best candidate only if it helps on the test seeds and again on fresh
+//     seeds it has never seen. One change per round; failures are remembered and not
+//     tried again.
+//  4. --recheck: each kept note is tested by leaving it out; notes that no longer pay
+//     their way are retired.
+// --bench N plays the current player against plain search and one-move-ahead players
+// at the start and end, for the score curve.
+
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { applyAnswer, newGame, Runtime, type Answer, type GameState } from '@ludidux/core';
+import { makePlayer, playMatch, rolloutPlayer, scoreOf, type Player } from '@ludidux/referee';
+import { allPacks } from '../../../../packs/local.js';
+import { bookNudge, loadBook, moveFacts, noteText, saveBook, stageOf, type NoteEvidence, type Stage, type StrategyBook, type StrategyNote } from './book.js';
+
+const argv = process.argv.slice(2);
+const opt = (n: string, d?: string) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : d);
+const packName = opt('pack', 'seventeen-piles')!;
+const seats = Number(opt('seats', '4'));
+const rounds = Number(opt('rounds', '3'));
+const mineGames = Number(opt('mine', '8'));
+const testGames = Number(opt('test', '8'));
+const freshGames = Number(opt('fresh', '8'));
+const tryN = Number(opt('try', '4'));
+const samples = Number(opt('samples', '3'));
+const depth = Number(opt('depth', '6'));
+const margin = Number(opt('margin', '0.25'));
+const scale = Number(opt('scale', '1'));
+const bench = Number(opt('bench', '0'));
+const bookPath = resolve(opt('book', `runs/books/${packName}-${seats}p.json`)!);
+const logPath = bookPath.replace(/\.json$/, '.log.jsonl');
+mkdirSync(dirname(bookPath), { recursive: true });
+
+const packs = await allPacks();
+const pack = packs[packName];
+if (!pack) throw new Error(`unknown pack ${packName}`);
+const rt = new Runtime(pack);
+const book: StrategyBook = loadBook(bookPath, packName, seats);
+const names: Record<string, string> = process.env.LUDIDUX_NAMES
+  ? Object.fromEntries(Object.entries(JSON.parse(readFileSync(process.env.LUDIDUX_NAMES, 'utf8')) as Record<string, string | { name: string }>).map(([k, v]) => [k, typeof v === 'string' ? v : v.name]))
+  : {};
+const log = (o: object) => appendFileSync(logPath, JSON.stringify({ at: new Date().toISOString(), ...o }) + '\n');
+const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+const sd = (a: number[]) => {
+  const m = mean(a);
+  return a.length > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)) : 0;
+};
+const round2 = (x: number) => Math.round(x * 100) / 100;
+const keptIds = () => book.notes.filter((n) => n.status === 'kept').map((n) => n.id);
+
+/** The search player with the book's kept notes, plus any extra notes, minus one left out. */
+function player(seed: string, extra: StrategyNote[] = [], without?: string): Player {
+  const b = without ? { ...book, notes: book.notes.filter((n) => n.id !== without) } : book;
+  const any = b.notes.some((n) => n.status === 'kept') || extra.length > 0;
+  return rolloutPlayer(seed, { samples, depth, ...(any ? { nudge: bookNudge(b, extra) } : {}) }, extra.length ? 'candidate' : without ? 'without' : 'book');
+}
+
+interface Played {
+  state: GameState;
+  answers: Answer[];
+  error?: string;
+}
+/** One game; `make` gets each seat's player seed (`<game seed>:<seat>`). */
+async function play(seed: string, make: (playerSeed: string, seat: string) => Player): Promise<Played> {
+  const s0 = newGame(rt, seed, seats);
+  const rec = await playMatch(rt, { seed, seats, players: s0.seats.map((seat) => make(`${seed}:${seat}`, seat)), maxAnswers: 20000 });
+  const s = newGame(rt, seed, seats);
+  for (const a of rec.answers) applyAnswer(rt, s, a);
+  return { state: s, answers: rec.answers, ...(rec.error ? { error: rec.error } : {}) };
+}
+function standing(s: GameState, seat: string): number {
+  const others = s.seats.filter((x) => x !== seat).map((x) => scoreOf(rt, s, x));
+  return scoreOf(rt, s, seat) - mean(others);
+}
+
+// ---- 1. mining ----
+async function mine(round: number): Promise<StrategyNote[]> {
+  const rows: { f: Record<string, number>; y: number }[] = [];
+  let total = 0;
+  for (let g = 0; g < mineGames; g++) {
+    const seed = `mine-${round}-${g}`;
+    const p = await play(seed, (sd) => player(sd));
+    total += p.answers.length;
+    if (!book.meanAnswers) book.meanAnswers = p.answers.length;
+    const s = newGame(rt, seed, seats);
+    const per: Record<string, Record<string, number>> = Object.fromEntries(s.seats.map((x) => [x, {}]));
+    for (const a of p.answers) {
+      const before = { counters: { ...s.counters }, where: { ...s.where }, v: s.v };
+      applyAnswer(rt, s, a);
+      const st = stageOf(before.v, book.meanAnswers);
+      for (const [k, n] of Object.entries(moveFacts(before, s, a.seat))) {
+        per[a.seat][`${k}|${st}`] = (per[a.seat][`${k}|${st}`] ?? 0) + n;
+        per[a.seat][`${k}|any`] = (per[a.seat][`${k}|any`] ?? 0) + n;
+      }
+    }
+    for (const seat of s.seats) rows.push({ f: per[seat], y: standing(s, seat) });
+  }
+  book.meanAnswers = Math.round(total / mineGames);
+  const tried = new Set(book.notes.map((n) => `${n.fact}|${n.stage}`));
+  const ys = rows.map((r) => r.y);
+  const my = mean(ys);
+  const sy = sd(ys);
+  const cands: (StrategyNote & { r: number })[] = [];
+  for (const k of new Set(rows.flatMap((r) => Object.keys(r.f)))) {
+    if (tried.has(k)) continue;
+    const xs = rows.map((r) => r.f[k] ?? 0);
+    const sx = sd(xs);
+    if (sx === 0 || sy === 0) continue;
+    const mx = mean(xs);
+    const r = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / ((xs.length - 1) * sx * sy);
+    const slope = (r * sy) / sx;
+    const weight = round2(slope * scale);
+    if (!weight) continue;
+    const at = k.lastIndexOf('|');
+    const fact = k.slice(0, at);
+    const stage = k.slice(at + 1) as Stage | 'any';
+    cands.push({ r, id: '', text: noteText(fact, stage, weight, names), fact, stage, weight, source: 'mined', status: 'candidate', round, basis: `r=${r.toFixed(2)} over ${rows.length} seat-games; ${slope.toFixed(2)} points per unit` });
+  }
+  cands.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+  // One stage per fact per round, so a strong fact does not crowd out the rest.
+  const seen = new Set(book.notes.filter((n) => n.status === 'kept').map((n) => n.fact));
+  const pick = cands.filter((c) => !seen.has(c.fact) && (seen.add(c.fact), true));
+  return pick.slice(0, tryN).map(({ r: _r, ...c }, i) => ({ ...c, id: `n${book.notes.length + i + 1}` }));
+}
+
+// ---- 2. paired tests ----
+const baseCache = new Map<string, GameState>();
+async function baseline(seed: string): Promise<GameState> {
+  const key = `${seed}#${keptIds().join(',')}`;
+  if (!baseCache.has(key)) baseCache.set(key, (await play(seed, (sd) => player(sd))).state);
+  return baseCache.get(key)!;
+}
+/** The focal seat (turned each game) plays `focal`, the rest the current book; compared with the same seeds all on the current book. */
+async function paired(prefix: string, n: number, focal: (seed: string) => Player): Promise<NoteEvidence> {
+  const deltas: number[] = [];
+  for (let g = 0; g < n; g++) {
+    const seed = `${prefix}-${g}`;
+    const base = await baseline(seed);
+    const at = base.seats[g % seats];
+    const test = await play(seed, (sd, seat) => (seat === at ? focal(sd) : player(sd)));
+    deltas.push(standing(test.state, at) - standing(base, at));
+    // A note that changes no game at all in the first three is not worth the rest of the test.
+    if (g === 2 && deltas.every((d) => d === 0) && test.answers.length === (await baseline(seed)).v) return { games: g + 1, delta: 0, better: 0, worse: 0 };
+  }
+  return { games: n, delta: round2(mean(deltas)), better: deltas.filter((d) => d > 0).length, worse: deltas.filter((d) => d < 0).length };
+}
+
+/** The book player against plain search (same settings, no notes) and one-move-ahead players, seats turned. */
+async function benchmark(label: string) {
+  if (!bench) return;
+  const kinds = ['book', 'rollout', 'greedy', 'rollout'];
+  const out: Record<string, number[]> = { book: [], rollout: [], greedy: [] };
+  const wins: Record<string, number> = { book: 0, rollout: 0, greedy: 0 };
+  for (let g = 0; g < bench; g++) {
+    const seed = `bench-${g}`;
+    const s0 = newGame(rt, seed, seats);
+    const kindOf = (seat: string) => kinds[(s0.seats.indexOf(seat) + g) % kinds.length];
+    const p = await play(seed, (sd, seat) => (kindOf(seat) === 'book' ? player(sd) : kindOf(seat) === 'rollout' ? rolloutPlayer(sd, { samples, depth }, 'rollout') : makePlayer('greedy', sd)));
+    for (const seat of p.state.seats) {
+      out[kindOf(seat)].push(scoreOf(rt, p.state, seat));
+      if (p.state.result?.winners.includes(seat)) wins[kindOf(seat)]++;
+    }
+  }
+  const line = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, { mean: round2(mean(v)), wins: wins[k], seats: v.length }]));
+  console.log(`bench ${label} (${bench} games): ${JSON.stringify(line)}`);
+  log({ bench: label, games: bench, ...line });
+}
+
+await benchmark('start');
+const first = book.history.length;
+for (let r = first; r < first + rounds; r++) {
+  const t0 = Date.now();
+  const cands = await mine(r);
+  console.log(`round ${r}: ${cands.length} candidates (game ~${book.meanAnswers} answers)`);
+  let best: { c: StrategyNote; e: NoteEvidence } | null = null;
+  const failed: StrategyNote[] = [];
+  for (const c of cands) {
+    const e = await paired(`test-${r}`, testGames, (sd) => player(sd, [c]));
+    console.log(`  ${c.id} ${c.text} [weight ${c.weight}; ${c.basis}]: change ${e.delta} (better ${e.better}, worse ${e.worse})`);
+    log({ round: r, test: c, evidence: e });
+    if (e.delta > margin && e.better > e.worse && (!best || e.delta > best.e.delta)) {
+      if (best) failed.push({ ...best.c, evidence: best.e });
+      best = { c, e };
+    } else failed.push({ ...c, evidence: e });
+  }
+  const kept: string[] = [];
+  const retired: string[] = [];
+  if (best) {
+    const fresh = await paired(`fresh-${r}`, freshGames, (sd) => player(sd, [best!.c]));
+    const ok = fresh.delta > 0 && fresh.better >= fresh.worse;
+    console.log(`  fresh seeds ${best.c.id}: change ${fresh.delta} (better ${fresh.better}, worse ${fresh.worse}) -> ${ok ? 'KEPT' : 'dropped'}`);
+    log({ round: r, fresh: best.c.id, evidence: fresh, kept: ok });
+    book.notes.push({ ...best.c, status: ok ? 'kept' : 'retired', evidence: { ...best.e, fresh }, ...(ok ? {} : { basis: `${best.c.basis}; failed on fresh seeds` }) });
+    if (ok) kept.push(best.c.id);
+  }
+  // Untested-best candidates that lost are remembered so they are not tried again.
+  for (const c of failed) book.notes.push({ ...c, status: 'retired', basis: `${c.basis}; did not help in test` });
+  if (argv.includes('--recheck')) {
+    for (const n of book.notes.filter((x) => x.status === 'kept' && !kept.includes(x.id))) {
+      const e = await paired(`recheck-${r}-${n.id}`, testGames, (sd) => player(sd, [], n.id));
+      console.log(`  recheck ${n.id} left out: change ${e.delta}`);
+      if (e.delta >= 0) {
+        n.status = 'retired';
+        n.basis = `${n.basis}; retired in round ${r} (leaving it out changed ${e.delta})`;
+        retired.push(n.id);
+      }
+    }
+  }
+  book.history.push({ round: r, tried: cands.length, kept, retired });
+  saveBook(bookPath, book);
+  console.log(`round ${r} done in ${Math.round((Date.now() - t0) / 1000)} s; kept: ${book.notes.filter((n) => n.status === 'kept').map((n) => `${n.text} (${n.weight})`).join(' ') || 'none'}`);
+}
+await benchmark('end');

@@ -35,7 +35,18 @@ export interface RolloutOptions {
   samples: number;
   /** Random answers played after the move (Infinity = to the end of the game). */
   depth: number;
+  /**
+   * Optional strategy nudge: a bonus for a move, judged from the state just before
+   * and just after it (on one guess of the hidden components), added to the playout
+   * score. This is how kept strategy notes steer the search: long-term value that
+   * a few random moves cannot see. Reasons are shown in "Why?".
+   */
+  nudge?: Nudge;
 }
+
+/** Bonus for a move from the states before and after it, with the notes that gave it. */
+export type Before = Pick<GameState, 'counters' | 'where' | 'v'>;
+export type Nudge = (rt: Runtime, before: Before, after: GameState, seat: SeatId) => { value: number; reasons?: string[] };
 
 export function rolloutPlayer(seed: string, o: RolloutOptions, name: string): Player {
   let call = 0;
@@ -46,15 +57,20 @@ export function rolloutPlayer(seed: string, o: RolloutOptions, name: string): Pl
       if (legal.length === 1) return { answer: legal[0], why: { summary: 'Only one legal move.' } };
       call++;
       const considered: Considered[] = [];
+      const nudged: { value: number; reasons?: string[] }[] = [];
       legal.forEach((a) => {
         let total = 0;
+        let bonus: { value: number; reasons?: string[] } = { value: 0 };
         for (let k = 0; k < o.samples; k++) {
           // The same guesses and the same random moves for every option (common random numbers),
           // so options are compared on equal footing rather than on luck.
           const key = `${seed}:${call}:${k}`;
           const d = determinize(s, seat, key);
           try {
+            // The nudge compares the same guess before and after the move, so guessed hidden cards cancel out.
+            const pre: Before | null = k === 0 && o.nudge ? { counters: { ...d.counters }, where: { ...d.where }, v: d.v } : null;
             applyAnswer(rt, d, a);
+            if (pre && o.nudge) bonus = o.nudge(rt, pre, d, seat);
             for (let step = 0; step < o.depth && !d.result; step++) {
               const who = d.prompts[0].seat;
               const opts = legalAnswers(d, who);
@@ -65,7 +81,8 @@ export function rolloutPlayer(seed: string, o: RolloutOptions, name: string): Pl
             total -= 1_000;
           }
         }
-        considered.push({ choice: a.choice, score: total / o.samples });
+        nudged.push(bonus);
+        considered.push({ choice: a.choice, score: total / o.samples + bonus.value, ...(bonus.reasons?.length ? { note: bonus.reasons.join('; ') } : {}) });
       });
       const top = Math.max(...considered.map((c) => c.score));
       const best = considered.map((c, i) => [c, i] as const).filter(([c]) => c.score === top);
@@ -73,10 +90,11 @@ export function rolloutPlayer(seed: string, o: RolloutOptions, name: string): Pl
       const ranked = [...considered].sort((a, b) => b.score - a.score);
       const next = ranked.find((c) => c.score < top);
       const how = o.depth === Infinity ? 'to the end' : `${o.depth} random moves on`;
+      const why = nudged[at].reasons?.length ? ` Strategy notes: ${nudged[at].reasons!.join('; ')} (${nudged[at].value >= 0 ? '+' : ''}${nudged[at].value.toFixed(1)}).` : '';
       return {
         answer: legal[at],
         why: {
-          summary: `${describeChoice(s, pick.choice)} did best over ${o.samples} quick playouts (${how}): ${top.toFixed(1)} against the leader${next ? `, next ${describeChoice(s, next.choice)} at ${next.score.toFixed(1)}` : ''}.`,
+          summary: `${describeChoice(s, pick.choice)} did best over ${o.samples} quick playouts (${how}): ${top.toFixed(1)} against the leader${next ? `, next ${describeChoice(s, next.choice)} at ${next.score.toFixed(1)}` : ''}.${why}`,
           considered: ranked,
         },
       };

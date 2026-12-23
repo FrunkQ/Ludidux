@@ -1,0 +1,147 @@
+// The strategy book: a game's kept strategy notes, each tied to a fact the code can
+// measure, with the evidence that earned it its place. A note steers the search
+// player as a small bonus on moves that change its fact (see rollout.ts `nudge`),
+// so play costs nothing per move. Notes come from mining finished games, from a
+// model, or from a person; every one is tested the same way before it is kept.
+//
+// Facts are read off any pack with no game knowledge: what a move changes for the
+// seat making it (its counters, the size of its zones, the components it takes in
+// or gives up), split by the stage of the game.
+
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import type { GameState, Runtime, SeatId } from '@ludidux/core';
+import type { Before, Nudge } from '@ludidux/referee';
+
+export type Stage = 'early' | 'mid' | 'late';
+export const STAGES: Stage[] = ['early', 'mid', 'late'];
+
+/** Stage of the game from the answer count, by thirds of a typical game's length. */
+export function stageOf(v: number, meanAnswers: number): Stage {
+  const f = meanAnswers > 0 ? v / meanAnswers : 0;
+  return f < 1 / 3 ? 'early' : f < 2 / 3 ? 'mid' : 'late';
+}
+
+function ownZone(s: GameState, zone: string | undefined, seat: SeatId): boolean {
+  if (!zone) return false;
+  const z = s.zones[zone];
+  return !!z && (z.owner === seat || !!z.owners?.includes(seat));
+}
+
+/**
+ * What a move changed for the seat that made it, as named facts:
+ *  c:<counter>   change in the seat's own counter
+ *  z:<zone>      change in the number of components in the seat's zones of that name
+ *  in:<slot>     components of that slot that came into the seat's zones from elsewhere
+ *  in:<type>.    the same by component type (trailing dot keeps types and slots apart)
+ *  out:<type>.   components of that type that left the seat's zones
+ */
+export function moveFacts(before: Before, after: GameState, seat: SeatId): Record<string, number> {
+  const f: Record<string, number> = {};
+  const add = (k: string, n: number) => {
+    if (n) f[k] = (f[k] ?? 0) + n;
+  };
+  const tag = `@${seat}`;
+  const keys = new Set([...Object.keys(before.counters), ...Object.keys(after.counters)]);
+  for (const k of keys) if (k.endsWith(tag)) add(`c:${k.slice(0, -tag.length)}`, (after.counters[k] ?? 0) - (before.counters[k] ?? 0));
+  for (const [id, now] of Object.entries(after.where)) {
+    const was = before.where[id];
+    if (was === now) continue;
+    const c = after.components[id];
+    const inNow = ownZone(after, now, seat);
+    const inWas = ownZone(after, was, seat);
+    if (inNow) add(`z:${after.zones[now].name}`, 1);
+    if (inWas) add(`z:${after.zones[was].name}`, -1);
+    if (inNow && !inWas) {
+      add(`in:${c.slot}`, 1);
+      add(`in:${c.type}.`, 1);
+    }
+    if (inWas && !inNow) add(`out:${c.type}.`, 1);
+  }
+  return f;
+}
+
+export interface NoteEvidence {
+  /** Paired test games played (focal seat with the note vs the same seat without it, same seeds). */
+  games: number;
+  /** Mean change in the focal seat's standing (score minus mean of the others) from adding the note. */
+  delta: number;
+  /** Games where the note made the focal seat better / worse off. */
+  better: number;
+  worse: number;
+  /** The same on seeds never used to find or test it. */
+  fresh?: { games: number; delta: number; better: number; worse: number };
+}
+
+export interface StrategyNote {
+  id: string;
+  /** Plain words for a person (and for a model to read). */
+  text: string;
+  fact: string;
+  stage: Stage | 'any';
+  /** Bonus per unit of the fact, in score points. Negative = avoid. */
+  weight: number;
+  source: 'mined' | 'model' | 'person';
+  status: 'kept' | 'candidate' | 'retired';
+  evidence?: NoteEvidence;
+  /** Learning round it was added in. */
+  round?: number;
+  /** Why it was put forward (e.g. the mined correlation). */
+  basis?: string;
+}
+
+export interface StrategyBook {
+  pack: string;
+  seats: number;
+  /** Typical answers in a game, for stages. */
+  meanAnswers: number;
+  notes: StrategyNote[];
+  /** One line per learning round. */
+  history: { round: number; tried: number; kept: string[]; retired: string[]; standing?: number }[];
+}
+
+export function emptyBook(pack: string, seats: number): StrategyBook {
+  return { pack, seats, meanAnswers: 0, notes: [], history: [] };
+}
+export function loadBook(path: string, pack: string, seats: number): StrategyBook {
+  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as StrategyBook) : emptyBook(pack, seats);
+}
+export function saveBook(path: string, b: StrategyBook): void {
+  writeFileSync(path, JSON.stringify(b, null, 1) + '\n');
+}
+
+/** Plain words for a fact; `names` maps slots (and counters, zones, types) to readable names where a names file is given. */
+export function factWords(fact: string, names: Record<string, string> = {}): string {
+  const [kind, raw] = [fact.slice(0, fact.indexOf(':')), fact.slice(fact.indexOf(':') + 1)];
+  const id = raw.endsWith('.') ? raw.slice(0, -1) : raw;
+  const n = names[id] ?? id;
+  if (kind === 'c') return `your ${n}`;
+  if (kind === 'z') return `cards in your ${n}`;
+  if (kind === 'in') return raw.endsWith('.') ? `${n} pieces you take` : `${n} taken`;
+  if (kind === 'out') return `${n} pieces you give up`;
+  return fact;
+}
+
+export function noteText(fact: string, stage: Stage | 'any', weight: number, names?: Record<string, string>): string {
+  const when = stage === 'any' ? '' : ` in the ${stage} game`;
+  return `${weight > 0 ? 'Favour' : 'Avoid'} moves that raise ${factWords(fact, names)}${when}.`;
+}
+
+/** The nudge for the search player: the sum of kept notes whose fact the move changes, at this stage. */
+export function bookNudge(b: StrategyBook, extra: StrategyNote[] = []): Nudge {
+  const notes = [...b.notes.filter((n) => n.status === 'kept'), ...extra];
+  return (_rt: Runtime, before: Before, after: GameState, seat: SeatId) => {
+    if (!notes.length) return { value: 0 };
+    const f = moveFacts(before, after, seat);
+    const st = stageOf(before.v, b.meanAnswers);
+    let value = 0;
+    const reasons: string[] = [];
+    for (const n of notes) {
+      if (n.stage !== 'any' && n.stage !== st) continue;
+      const x = f[n.fact];
+      if (!x) continue;
+      value += n.weight * x;
+      reasons.push(n.text.replace(/\.$/, ''));
+    }
+    return { value, reasons };
+  };
+}
