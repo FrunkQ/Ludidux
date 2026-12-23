@@ -38,6 +38,7 @@ const tryN = Number(opt('try', '4'));
 const samples = Number(opt('samples', '3'));
 const depth = Number(opt('depth', '6'));
 const margin = Number(opt('margin', '0.25'));
+const minSupport = Number(opt('support', '0.25'));
 const scale = Number(opt('scale', '1'));
 const bench = Number(opt('bench', '0'));
 const bookPath = resolve(opt('book', `runs/books/${packName}-${seats}p.json`)!);
@@ -88,6 +89,14 @@ function standing(s: GameState, seat: string): number {
 
 // ---- 1. mining ----
 async function mine(round: number): Promise<StrategyNote[]> {
+  if (!book.ownPieces) {
+    const s0 = newGame(rt, 'pieces', seats);
+    // Only slots found nowhere but seats' own zones at the start (a starting card also sold in a shared market stays a fact).
+    const slotOf = (id: string) => s0.components[id].slot;
+    const shared = new Set(Object.entries(s0.where).filter(([, z]) => !s0.zones[z]?.owner).map(([id]) => slotOf(id)));
+    book.ownPieces = [...new Set(Object.entries(s0.where).filter(([id, z]) => s0.zones[z]?.owner && !shared.has(slotOf(id))).map(([id]) => slotOf(id)))];
+  }
+  const own = new Set(book.ownPieces);
   const rows: { f: Record<string, number>; y: number }[] = [];
   let total = 0;
   for (let g = 0; g < mineGames; g++) {
@@ -101,7 +110,7 @@ async function mine(round: number): Promise<StrategyNote[]> {
       const before = { counters: { ...s.counters }, where: { ...s.where }, v: s.v };
       applyAnswer(rt, s, a);
       const st = stageOf(before.v, book.meanAnswers);
-      for (const [k, n] of Object.entries(moveFacts(before, s, a.seat))) {
+      for (const [k, n] of Object.entries(moveFacts(before, s, a.seat, own))) {
         per[a.seat][`${k}|${st}`] = (per[a.seat][`${k}|${st}`] ?? 0) + n;
         per[a.seat][`${k}|any`] = (per[a.seat][`${k}|any`] ?? 0) + n;
       }
@@ -118,6 +127,8 @@ async function mine(round: number): Promise<StrategyNote[]> {
   for (const k of new Set(rows.flatMap((r) => Object.keys(r.f)))) {
     if (tried.has(k)) continue;
     const xs = rows.map((r) => r.f[k] ?? 0);
+    // Facts seen in too few seat-games (one rare card) are luck, not a strategy.
+    if (xs.filter((x) => x !== 0).length < minSupport * xs.length) continue;
     const sx = sd(xs);
     if (sx === 0 || sy === 0) continue;
     const mx = mean(xs);

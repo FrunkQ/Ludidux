@@ -39,7 +39,7 @@ function ownZone(s: GameState, zone: string | undefined, seat: SeatId): boolean 
  *  match:<prop>  components taken in whose text prop matches one already in the seat's zones
  *                (more of a kind you hold: sets, a goal card's favoured kind)
  */
-export function moveFacts(before: Before, after: GameState, seat: SeatId): Record<string, number> {
+export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPieces?: ReadonlySet<string>): Record<string, number> {
   const f: Record<string, number> = {};
   const add = (k: string, n: number) => {
     if (n) f[k] = (f[k] ?? 0) + n;
@@ -55,7 +55,8 @@ export function moveFacts(before: Before, after: GameState, seat: SeatId): Recor
     const inWas = ownZone(after, was, seat);
     if (inNow) add(`z:${after.zones[now].name}`, 1);
     if (inWas) add(`z:${after.zones[was].name}`, -1);
-    if (inNow && !inWas) {
+    // A seat's own pieces coming back (workers, markers) are not things it chose to take.
+    if (inNow && !inWas && !ownPieces?.has(c.slot)) {
       add(`in:${c.slot}`, 1);
       add(`in:${c.type}.`, 1);
       for (const [k, v] of Object.entries(c.props)) {
@@ -115,6 +116,8 @@ export interface StrategyBook {
   seats: number;
   /** Typical answers in a game, for stages. */
   meanAnswers: number;
+  /** Slots that start in some seat's own zones (its workers, markers): left out of "taken" facts. */
+  ownPieces?: string[];
   notes: StrategyNote[];
   /** One line per learning round. */
   history: { round: number; tried: number; kept: string[]; retired: string[]; standing?: number }[];
@@ -159,9 +162,10 @@ export function plansOf(b: StrategyBook): { id: string; notes: StrategyNote[]; t
 /** The nudge for the search player: the sum of kept notes whose fact the move changes, at this stage. */
 export function bookNudge(b: StrategyBook, extra: StrategyNote[] = [], strength: (n: StrategyNote) => number = () => 1): Nudge {
   const notes = [...b.notes.filter((n) => n.status === 'kept'), ...extra];
+  const own = new Set(b.ownPieces ?? []);
   return (_rt: Runtime, before: Before, after: GameState, seat: SeatId) => {
     if (!notes.length) return { value: 0 };
-    const f = moveFacts(before, after, seat);
+    const f = moveFacts(before, after, seat, own);
     const st = stageOf(before.v, b.meanAnswers);
     let value = 0;
     const reasons: string[] = [];
