@@ -956,7 +956,10 @@ ${HELPER_ASK}`, CODE_MAX, round + 1, codeEffort(o.effort));
     // Measures (never shown to the model): fidelity against the gold pack, held-back scenarios.
     if (o.gold) {
       const m: Record<string, number> = {};
-      const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), '100', o.gold.name], o.root, 900_000);
+      // As many games as the referee played (at most 100): a long game ran 100 a seat count past the time limit and fidelity came back empty.
+      const fidGames = Math.min(100, o.refereeGames ?? 200);
+      const c = await sh(process.execPath, [tsx, join(o.root, 'packages/workbench/src/pipeline/check-pack.ts'), join(cand, 'pack.ts'), String(fidGames), o.gold.name], o.root, 900_000);
+      if (c.code) log(`measures: the fidelity check failed (${fidGames} games a seat count): ${clip(c.out.trim().split('\n').slice(-3).join(' '), 300)}`);
       try {
         const check = JSON.parse(c.out.trim().split('\n').filter((l) => l.startsWith('{')).pop() ?? '{}') as { fidelity?: { games: number; agreed: number; depth?: number | null; divergences: unknown[] }[] };
         const f = check.fidelity ?? [];
