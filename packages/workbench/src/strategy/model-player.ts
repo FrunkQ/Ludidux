@@ -140,7 +140,18 @@ function jevPlayer(seed: string, model = 'typesafe/jev-1.14'): Player {
   };
 }
 
+/**
+ * Scratchpad: each model seat keeps its own notes from turn to turn within a game, so
+ * a plan set up over several turns is still the plan next turn, and its reads of the
+ * other players carry over. Kept short; shown under "Why?" so a learner can see it.
+ */
+const PAD_RULES =
+  'You keep a private scratchpad from turn to turn in this game (under 120 words). Rewrite it every turn with: PLAN (your current plan and the backup plans you keep open), SET UP (what earlier turns set up that later turns should cash in), OPPONENTS (for each other seat: what they seem to be going for, from what they took and hold in view, and what they are likely to do in their next turn or two), CHECK (assumptions to test against what happens next). Keep what still holds, change what the board has proved wrong, and never rely on cards you cannot see.';
+const padPrompt = (pad: string) => (pad ? `\n\nYour scratchpad from your last turn:\n${pad}` : '\n\nYour scratchpad is empty: this is your first decision.');
+const padNote = (pad: string) => (pad ? `\n\nScratchpad:\n${pad}` : '');
+
 function claudePlayer(seed: string, model: string, name: string): Player {
+  let pad = '';
   return {
     name,
     async decide(rt, s, seat) {
@@ -152,21 +163,23 @@ function claudePlayer(seed: string, model: string, name: string): Player {
         'You are playing a board game as one seat, and teaching a learner who watches. You see only what your seat can see.',
         read('LUDIDUX_RULES') ? `The rules:\n${read('LUDIDUX_RULES')}` : '',
         read('LUDIDUX_NOTES') ? `Strategy notes:\n${read('LUDIDUX_NOTES')}` : '',
-        'Answer with JSON only: {"choice": "<option id>", "why": "<one or two plain sentences: the plan behind this move>", "tip": "<one short lesson a learner can reuse>"}',
+        PAD_RULES,
+        'Answer with JSON only: {"choice": "<option id>", "why": "<one or two plain sentences: the plan behind this move>", "tip": "<one short lesson a learner can reuse>", "pad": "<your rewritten scratchpad>"}',
       ].filter(Boolean).join('\n\n');
-      const prompt = `${c.state}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => `${o.id}: ${o.words}`).join('\n')}`;
+      const prompt = `${c.state}${padPrompt(pad)}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => `${o.id}: ${o.words}`).join('\n')}`;
       const reply = await new AnthropicModel(model).call({ job: 'stream.play.claude', system, prompt, maxTokens: 3000, effort: 'low' });
       const usd = costOf(reply.model, reply.tokens);
       record({ run: seed, job: 'stream.play.claude', model: reply.model, tokens: reply.tokens, usd });
-      let out: { choice?: string; why?: string; tip?: string } = {};
+      let out: { choice?: string; why?: string; tip?: string; pad?: string } = {};
       try {
         out = JSON.parse(reply.text.slice(reply.text.indexOf('{'), reply.text.lastIndexOf('}') + 1));
       } catch {
         /* falls back below */
       }
+      if (out.pad) pad = String(out.pad).slice(0, 1500);
       const pick = c.options.find((o) => o.id === out.choice);
       if (!pick) return { answer: c.legal[0], why: { summary: 'The model gave no usable choice; took the first option.', notes: reply.text.slice(0, 500) } };
-      return { answer: pick.a, why: { summary: out.why ?? `Chose ${pick.words}.`, notes: out.tip ? `Tip: ${out.tip}` : undefined } };
+      return { answer: pick.a, why: { summary: out.why ?? `Chose ${pick.words}.`, notes: `${out.tip ? `Tip: ${out.tip}` : ''}${padNote(pad)}`.trim() || undefined } };
     },
   };
 }
@@ -178,6 +191,7 @@ function claudePlayer(seed: string, model: string, name: string): Player {
  */
 function coachPlayer(seed: string, model: string, name: string): Player {
   let lastTip = '';
+  let pad = '';
   const search = rolloutPlayer(seed, { samples: 6, depth: 10 }, 'rollout');
   return {
     name,
@@ -192,15 +206,17 @@ function coachPlayer(seed: string, model: string, name: string): Player {
       const system = [
         'You are a board game coach sitting beside a learner. A search player has already chosen the move for this seat by playing quick test games from each option. Explain, in plain words a learner can follow, the plan that makes the chosen move good here, using only what this seat can see and the rules. Do not argue for a different move. If the reason is unclear, say what the move sets up. If the test games favour this move although it does not fit the plan you can see, say that plainly ("the test games preferred this, though the plan points elsewhere") and give no tip rather than invent a lesson to justify it. Do not repeat the previous tip.',
         read('LUDIDUX_RULES') ? `The rules:\n${read('LUDIDUX_RULES')}` : '',
-        'Answer with JSON only: {"why": "<one or two plain sentences>", "tip": "<one short lesson a learner can reuse, or empty>"}',
+        PAD_RULES,
+        'Answer with JSON only: {"why": "<one or two plain sentences>", "tip": "<one short lesson a learner can reuse, or empty>", "pad": "<your rewritten scratchpad>"}',
       ].filter(Boolean).join('\n\n');
-      const prompt = `${c.state}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => o.words).join('\n')}${lastTip ? `\n\nYour previous tip (do not repeat it): ${lastTip}` : ''}\n\nChosen: ${chosen}\nTest-game results for the best options (score against the leader, higher is better):\n${top}`;
+      const prompt = `${c.state}${padPrompt(pad)}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => o.words).join('\n')}${lastTip ? `\n\nYour previous tip (do not repeat it): ${lastTip}` : ''}\n\nChosen: ${chosen}\nTest-game results for the best options (score against the leader, higher is better):\n${top}`;
       try {
         const reply = await new AnthropicModel(model).call({ job: 'stream.play.claude', system, prompt, maxTokens: 2000, effort: 'low' });
         record({ run: seed, job: 'stream.play.claude', model: reply.model, tokens: reply.tokens, usd: costOf(reply.model, reply.tokens) });
-        const out = JSON.parse(reply.text.slice(reply.text.indexOf('{'), reply.text.lastIndexOf('}') + 1)) as { why?: string; tip?: string };
+        const out = JSON.parse(reply.text.slice(reply.text.indexOf('{'), reply.text.lastIndexOf('}') + 1)) as { why?: string; tip?: string; pad?: string };
         if (out.tip) lastTip = out.tip;
-        return { answer: d.answer, why: { summary: out.why ?? d.why!.summary, notes: out.tip ? `Tip: ${out.tip}` : undefined, considered: d.why?.considered } };
+        if (out.pad) pad = String(out.pad).slice(0, 1500);
+        return { answer: d.answer, why: { summary: out.why ?? d.why!.summary, notes: `${out.tip ? `Tip: ${out.tip}` : ''}${padNote(pad)}`.trim() || undefined, considered: d.why?.considered } };
       } catch (e) {
         return { ...d, why: { ...d.why!, notes: `(No explanation: ${(e as Error).message.slice(0, 120)})` } };
       }
