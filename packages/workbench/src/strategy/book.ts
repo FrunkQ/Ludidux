@@ -83,7 +83,8 @@ export interface StrategyNote {
   /** Bonus per unit of the fact, in score points. Negative = avoid. */
   weight: number;
   source: 'mined' | 'model' | 'person';
-  status: 'kept' | 'candidate' | 'retired';
+  /** shelved = did not help yet; kept in the book and tried again in later rounds, beside whatever notes are kept by then (a weak idea can be half of a strong hybrid). */
+  status: 'kept' | 'candidate' | 'shelved' | 'retired';
   evidence?: NoteEvidence;
   /** Learning round it was added in. */
   round?: number;

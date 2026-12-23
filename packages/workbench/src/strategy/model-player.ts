@@ -90,7 +90,19 @@ function context(rt: Runtime, s: GameState, seat: SeatId) {
   const legal = legalAnswers(s, seat);
   const p = s.prompts.find((x) => x.seat === seat)!;
   const options = legal.map((a, i) => ({ id: `o${i + 1}`, a, words: describeOption(s, a.choice) }));
-  return { legal, prompt: p.label ?? p.kind ?? 'choice', options, state: describeView(rt, s, seat) };
+  const why = p.rule ? ` (rule ${p.rule})` : '';
+  return { legal, prompt: `${p.label ?? p.kind ?? 'choice'}${why}`, options, state: `${describeView(rt, s, seat)}${recent(s, seat)}` };
+}
+
+/**
+ * The last few things that happened that this seat may see, so a question such as
+ * "pick a player" says what it is for (the card just played, the space just taken).
+ */
+export function recent(s: GameState, seat: SeatId, n = 6): string {
+  const word = (v: Json): string => (typeof v === 'string' && s.components[v] ? label(s.components[v].slot) : Array.isArray(v) ? v.map(word).join(', ') : typeof v === 'object' && v ? JSON.stringify(v) : String(v));
+  const seen = s.log.filter((e) => e.vis === 'all' || e.vis.includes(seat)).slice(-n);
+  if (!seen.length) return '';
+  return `\n\nJust happened (oldest first):\n${seen.map((e) => `- ${e.op}: ${Object.entries(e.data).map(([k, v]) => `${k} ${word(v)}`).join(', ')}`).join('\n')}`;
 }
 
 function jevPlayer(seed: string, model = 'typesafe/jev-1.14'): Player {

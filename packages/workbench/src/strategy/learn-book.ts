@@ -12,9 +12,10 @@
 //     same seeds as games with no candidate (paired), so luck cancels out.
 //  3. Keep the best candidate only if it helps on the test seeds and again on fresh
 //     seeds it has never seen. One change per round; failures are remembered and not
-//     tried again.
+//     shelved, not thrown away: they come back two rounds later, beside whatever is
+//     kept by then (a weak idea can be half of a strong hybrid).
 //  4. --recheck: each kept note is tested by leaving it out; notes that no longer pay
-//     their way are retired.
+//     their way are shelved the same way.
 // --bench N plays the current player against plain search and one-move-ahead players
 // at the start and end, for the score curve.
 
@@ -108,7 +109,8 @@ async function mine(round: number): Promise<StrategyNote[]> {
     for (const seat of s.seats) rows.push({ f: per[seat], y: standing(s, seat) });
   }
   book.meanAnswers = Math.round(total / mineGames);
-  const tried = new Set(book.notes.map((n) => `${n.fact}|${n.stage}`));
+  // Shelved notes come back after two rounds, to be tried beside whatever is kept by then.
+  const tried = new Set(book.notes.filter((n) => n.status === 'kept' || (n.round ?? 0) >= round - 2).map((n) => `${n.fact}|${n.stage}`));
   const ys = rows.map((r) => r.y);
   const my = mean(ys);
   const sy = sd(ys);
@@ -212,18 +214,19 @@ for (let r = first; r < first + rounds; r++) {
     const ok = fresh.delta > margin / 2 && fresh.better >= fresh.worse && t >= minSure;
     console.log(`  fresh seeds ${best.c.id}: change ${fresh.delta} (better ${fresh.better}, worse ${fresh.worse}); sureness ${t.toFixed(2)} (need ${minSure}) -> ${ok ? 'KEPT' : 'dropped'}`);
     log({ round: r, fresh: best.c.id, evidence: fresh, sureness: t, kept: ok });
-    book.notes.push({ ...best.c, status: ok ? 'kept' : 'retired', evidence: { ...best.e, fresh }, ...(ok ? {} : { basis: `${best.c.basis}; failed on fresh seeds` }) });
+    book.notes.push({ ...best.c, status: ok ? 'kept' : 'shelved', evidence: { ...best.e, fresh }, ...(ok ? {} : { basis: `${best.c.basis}; failed on fresh seeds` }) });
     if (ok) kept.push(best.c.id);
   }
   // Untested-best candidates that lost are remembered so they are not tried again.
-  for (const c of failed) book.notes.push({ ...c, status: 'retired', basis: `${c.basis}; did not help in test` });
+  for (const c of failed) book.notes.push({ ...c, status: 'shelved', basis: `${c.basis}; did not help in test (round ${r})` });
   if (argv.includes('--recheck')) {
     for (const n of book.notes.filter((x) => x.status === 'kept' && !kept.includes(x.id))) {
       const e = await paired(`recheck-${r}-${n.id}`, testGames, (sd) => player(sd, [], n.id));
       console.log(`  recheck ${n.id} left out: change ${e.delta}`);
       if (e.delta >= 0) {
-        n.status = 'retired';
-        n.basis = `${n.basis}; retired in round ${r} (leaving it out changed ${e.delta})`;
+        n.status = 'shelved';
+        n.round = r;
+        n.basis = `${n.basis}; shelved in round ${r} (leaving it out changed ${e.delta})`;
         retired.push(n.id);
       }
     }
