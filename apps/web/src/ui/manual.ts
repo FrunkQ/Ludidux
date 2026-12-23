@@ -73,6 +73,12 @@ export class RulesHelper {
 
   private name = (s: string) => this.o.names?.()[s] ?? s;
 
+  /** Close the panel without redrawing (another panel is taking its place). */
+  hide(): void {
+    this.open = false;
+    this.store.setItem(OPEN_KEY, '0');
+  }
+
   /** The button that opens and closes the panel. */
   button(): HTMLElement {
     const b = h('button', { class: 'manual-toggle', 'aria-pressed': String(this.open), title: 'Rules: what can I do now, and what is this?' }, this.open ? 'Close rules' : 'Rules');

@@ -21,6 +21,7 @@ import { allPacks } from '../../../../packs/local.js';
 import type { AnswerKey, Run } from '../formats.js';
 import { buildContextPack } from './context.js';
 import { ENV_KEYS, PROVIDERS, chainKeys, envKeys, joinOvid, linkReady, type Household, type Link } from '@ludidux/links';
+import { SeatedPlayers, type MoveRequest } from '@ludidux/referee';
 import { cleanLink, fileKeys, loadHousehold, loadLinks, saveHousehold, saveLinks } from '@ludidux/links/node';
 import { clientFor } from './link-model.js';
 import { FakeModel, Ledger, PRICES, attachmentTokens, priceOf, registerPrice, pdfPages, type Attachment, type ModelClient, type ModelRequest, type SourceRole } from './model.js';
@@ -311,6 +312,8 @@ const RUN_FILES = ['spec.md', 'components.json', 'components.model.json', 'ambig
 
 // ---------------------------------------------------------------- http
 
+const seated = new SeatedPlayers();
+
 const body = (req: IncomingMessage) =>
   new Promise<unknown>((ok, bad) => {
     let s = '';
@@ -345,7 +348,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
     if (parts[1] === 'players' && req.method === 'GET') {
       await import('../strategy/model-player.js');
       const { playerKinds } = await import('@ludidux/referee');
-      return json(res, 200, playerKinds().filter((k) => k.paid).map((k) => ({ id: k.id, label: k.label, about: k.about }))), true;
+      return json(res, 200, playerKinds().filter((k) => k.paid).map((k) => ({ id: k.id, label: k.label, about: k.about, readsNotes: !!k.make('list').notepad }))), true;
     }
     if (parts[1] === 'match' && req.method === 'POST') {
       const b = (await body(req)) as { pack?: string; seats?: number; players?: string[]; seed?: string; approved?: boolean };
@@ -357,6 +360,15 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
       const { playMatch } = await import('@ludidux/referee');
       const rec = await playMatch(packs[b.pack], { seed: b.seed ?? `watch-${Date.now()}`, seats: Number(b.seats ?? packs[b.pack].players.min), players: b.players ?? ['random'] });
       return json(res, 200, rec), true;
+    }
+    // One move for a model player seated at a real table (table.html served from here).
+    if (parts[1] === 'move' && req.method === 'POST') {
+      const b = (await body(req)) as MoveRequest & { pack?: string; approved?: boolean };
+      if (!b.pack || !packs[b.pack]) throw new Error('unknown game');
+      if (!b.approved) throw new Error('a model player needs the person to approve it first');
+      for (const [env, name] of Object.entries(ENV_KEYS)) if (!process.env[env]) { const k = fileStore.get(name); if (k) process.env[env] = k; }
+      await import('../strategy/model-player.js');
+      return json(res, 200, await seated.move(packs[b.pack], b)), true;
     }
     if (parts[1] === 'wiring' && req.method === 'GET') {
       return json(res, 200, { links: linksView(), keys: keysView(), providers: Object.values(PROVIDERS), ovid: household ? { via: household.via, device: household.device, lent: (household.lent ?? []).map((x) => x.name) } : null, joining }), true;

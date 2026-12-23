@@ -7,7 +7,7 @@ import { Peer } from 'peerjs';
 import qrcode from 'qrcode-generator';
 import { LocalHost, PeerHost, buildJoinUrl, generateRoomCode, type HostEvents } from 'nuntidux/transport';
 import { Runtime, Session, addGame, campaignStart, describeEntry, newCampaign, removeEntry, usesLegacy, type Campaign, type GamePack, type SaveFile } from '@ludidux/core';
-import { TableHost, type SeatOwner } from '@ludidux/shell';
+import { TableHost, type GameMode, type NotesFile, type SeatOwner } from '@ludidux/shell';
 import { packs } from './packs.js';
 import { shelfName } from './shelf.js';
 import { forgetCampaign, forgetGame, keepAwake, loadCampaign, loadGame, saveCampaign, saveGame } from './ui/persist.js';
@@ -15,6 +15,8 @@ import { h, renderView } from './ui/render.js';
 import { onPrivateFaces } from './ui/private-faces.js';
 import { registerStandardDecks } from './ui/cards.js';
 import { RulesHelper } from './ui/manual.js';
+import { Notepad } from './ui/notepad.js';
+import { aiKinds, seatPlayerOf, type AiKind } from './table-ai.js';
 
 registerStandardDecks(Object.values(packs));
 
@@ -22,6 +24,11 @@ const SAVE_KEY = 'table';
 const ROOM_KEY = 'ludidux.table.room';
 let aliveTimer = 0;
 const OWNERS_KEY = 'ludidux.table.owners';
+// Notepads and AI players of the game in progress, kept beside its save.
+const NOTES_KEY = 'ludidux.table.notes';
+const AI_KEY = 'ludidux.table.ai';
+const MODE_KEY = 'ludidux.table.mode';
+const AI_PAUSE_MS = 900;
 const app = document.getElementById('app')!;
 
 let host: TableHost | null = null;
@@ -33,6 +40,34 @@ const rules = new RulesHelper({
   names: () => Object.fromEntries((host?.seats() ?? []).filter((s) => s.name).map((s) => [s.seat, s.name!])),
   onChange: () => render(),
 });
+
+// Notes open to everyone here (AI players' in a learning game, and any a person shares) can be read at the table too.
+const notes = new Notepad({
+  notes: () => host?.notesFor(null) ?? null,
+  names: () => Object.fromEntries((host?.seats() ?? []).filter((s) => s.name).map((s) => [s.seat, s.name!])),
+  edit: (seat, text, base) => void host?.editPlayerNotes(seat, text, base),
+  onToggle: () => {
+    if (notes.open && rules.open && window.innerWidth < 1024) rules.hide();
+    render();
+  },
+});
+
+type SeatedAi = Record<string, { kind: AiKind; name: string }>;
+let kinds: AiKind[] = [];
+let picked = 'greedy';
+let seatedAi: SeatedAi = {};
+void aiKinds().then((k) => {
+  kinds = k;
+  render();
+});
+
+function read<T>(key: string, dflt: T): T {
+  try {
+    return (JSON.parse(localStorage.getItem(key) ?? 'null') as T | null) ?? dflt;
+  } catch {
+    return dflt;
+  }
+}
 
 function randomSeed(): string {
   const b = new Uint8Array(16);
@@ -129,13 +164,20 @@ async function setup() {
   const askedSeats = asked.get('seats');
   if (askedSeats && [...seatsSel.options].some((o) => o.value === askedSeats)) seatsSel.value = askedSeats;
   showCampaign();
+  const modeSel = h('select', { 'aria-label': 'kind of game' }, h('option', { value: 'learning' }, 'Learning game'), h('option', { value: 'competition' }, 'Competition game'));
+  modeSel.value = localStorage.getItem(MODE_KEY) === 'competition' ? 'competition' : 'learning';
+  const modeNote = h('p', { class: 'net' });
+  const sayMode = () => (modeNote.textContent = modeSel.value === 'learning' ? 'Anyone can read the AI players’ notes and suggest ideas in them. People’s notes stay private unless they share them.' : 'Every notepad stays private until the game ends, the AI players’ too.');
+  modeSel.onchange = sayMode;
+  sayMode();
   const startBtn = h('button', {}, 'Start a new game');
   startBtn.onclick = () => {
     void forgetGame(SAVE_KEY);
-    localStorage.removeItem(OWNERS_KEY);
-    open(newSession(packs[packSel.value], Number(seatsSel.value)), {});
+    for (const k of [OWNERS_KEY, NOTES_KEY, AI_KEY]) localStorage.removeItem(k);
+    localStorage.setItem(MODE_KEY, modeSel.value);
+    open(newSession(packs[packSel.value], Number(seatsSel.value)), {}, modeSel.value as GameMode);
   };
-  const kids: HTMLElement[] = [h('h2', {}, 'New game'), h('div', { class: 'controls' }, packSel, seatsSel, startBtn), campaign];
+  const kids: HTMLElement[] = [h('h2', {}, 'New game'), h('div', { class: 'controls' }, packSel, seatsSel, modeSel, startBtn), modeNote, campaign];
   // Picked from the shelf with no game in progress here: start it straight away.
   if (askedPack && packs[askedPack] && !saved) {
     history.replaceState(null, '', location.pathname);
@@ -146,8 +188,7 @@ async function setup() {
   if (saved && key) {
     const resume = h('button', {}, `Resume ${shelfName(packs[key], key)}, move ${saved.answers.length}`);
     resume.onclick = () => {
-      const owners = JSON.parse(localStorage.getItem(OWNERS_KEY) ?? '{}') as Record<string, SeatOwner>;
-      open(Session.load(packs[key], saved), owners);
+      open(Session.load(packs[key], saved), read<Record<string, SeatOwner>>(OWNERS_KEY, {}), 'learning', read<NotesFile | undefined>(NOTES_KEY, undefined), read<SeatedAi>(AI_KEY, {}));
     };
     kids.unshift(h('h2', {}, 'Game in progress'), h('div', { class: 'controls' }, resume));
   }
@@ -156,9 +197,14 @@ async function setup() {
 
 // ---- running table ------------------------------------------------------------
 
-function open(game: Session, owners: Record<string, SeatOwner>) {
+function open(game: Session, owners: Record<string, SeatOwner>, mode: GameMode, savedNotes?: NotesFile, ai: SeatedAi = {}) {
+  host?.close();
   host = new TableHost(game, {
     owners,
+    mode,
+    notes: savedNotes,
+    persistNotes: (f) => localStorage.setItem(NOTES_KEY, JSON.stringify(f)),
+    aiPause: AI_PAUSE_MS,
     persist: (f) => void saveGame(SAVE_KEY, f),
   });
   void saveGame(SAVE_KEY, game.save());
@@ -167,6 +213,10 @@ function open(game: Session, owners: Record<string, SeatOwner>) {
     keepFinished(game);
     render();
   });
+
+  host.onNotes(() => notes.update());
+  seatedAi = {};
+  for (const [seat, a] of Object.entries(ai)) seatAi(seat, a.kind, a.name);
 
   const code = roomCode();
   const events: HostEvents = {
@@ -196,6 +246,19 @@ function open(game: Session, owners: Record<string, SeatOwner>) {
   peer.start().catch((e: unknown) => events.onError?.(e));
   keepAwake();
   render();
+}
+
+/** Put an AI player in a free seat, and remember it so a reload brings it back. */
+function seatAi(seat: string, kind: AiKind, name?: string) {
+  if (!host) return;
+  const taken = new Set(host.seats().map((s) => s.name));
+  const plain = `${kind.label.replace(/\s*\(.*\)$/, '')} (AI)`;
+  let called = name ?? plain;
+  for (let n = 2; taken.has(called); n++) called = plain.replace('(AI)', `(AI ${n})`);
+  const pack = Object.keys(packs).find((k) => packs[k].id === host!.session.rt.graph.id)!;
+  if (!host.seatPlayer(seat, seatPlayerOf(kind, pack, called))) return;
+  seatedAi[seat] = { kind, name: called };
+  localStorage.setItem(AI_KEY, JSON.stringify(seatedAi));
 }
 
 function qrSvg(text: string): string {
@@ -232,10 +295,54 @@ function render() {
     { class: 'seat-list' },
     ...host.seats().map((s) => {
       const free = h('button', {}, 'Free seat');
-      free.onclick = () => host!.releaseSeat(s.seat);
-      return h('li', {}, h('span', { class: `dot${s.connected ? ' on' : ''}`, 'aria-label': s.connected ? 'connected' : 'not connected' }), `${s.seat}: ${s.name ?? 'waiting for a player'}`, s.playerId ? free : null);
+      free.onclick = () => {
+        if (seatedAi[s.seat]) {
+          delete seatedAi[s.seat];
+          localStorage.setItem(AI_KEY, JSON.stringify(seatedAi));
+        }
+        host!.releaseSeat(s.seat);
+      };
+      const add = h('button', {}, 'Add AI player');
+      add.onclick = () => {
+        const k = kinds.find((x) => x.id === picked);
+        if (k) seatAi(s.seat, k);
+      };
+      const again = h('button', {}, 'Try again');
+      again.onclick = () => host!.retryPlayer(s.seat);
+      return h(
+        'li',
+        {},
+        h('span', { class: `dot${s.connected ? ' on' : ''}`, 'aria-label': s.connected ? 'connected' : 'not connected' }),
+        `${s.seat}: ${s.name ?? 'waiting for a player'}`,
+        s.ai?.thinking ? h('span', { class: 'net' }, 'thinking…') : null,
+        s.playerId || s.ai ? free : kinds.length ? add : null,
+        s.ai?.error ? h('p', { class: 'rejected ai-note', role: 'alert' }, `Stopped: ${s.ai.error} `, again) : null,
+      );
     }),
   );
+  // Which AI player "Add AI player" brings in.
+  let aiPick: HTMLElement | null = null;
+  if (kinds.length && host.seats().some((s) => !s.playerId && !s.ai)) {
+    const sel = h('select', { 'aria-label': 'AI player to add' }, ...kinds.map((k) => h('option', { value: k.id }, k.label)));
+    if (!kinds.some((k) => k.id === picked)) picked = kinds[0].id;
+    sel.value = picked;
+    sel.onchange = () => {
+      picked = sel.value;
+      render();
+    };
+    const k = kinds.find((x) => x.id === picked)!;
+    aiPick = h('div', { class: 'controls' }, h('label', {}, 'AI player ', sel), h('p', { class: 'ai-note' }, `${k.about}${k.paid ? ' Uses your own key: every move costs a little, up to the workbench’s monthly limit for Claude players.' : ''}${k.readsNotes ? ' Keeps a notepad you can add ideas to in a learning game.' : ''}`));
+  }
+
+  const learning = host.mode === 'learning';
+  const other: GameMode = learning ? 'competition' : 'learning';
+  const modeBtn = h('button', { title: learning ? 'Close every notepad to the others, the AI players’ too, until the game ends' : 'Open the AI players’ notes to everyone' }, learning ? 'Make it a competition game' : 'Make it a learning game');
+  modeBtn.onclick = () => host!.setMode(other);
+  if (!host.canSetMode(other)) {
+    modeBtn.setAttribute('disabled', '');
+    modeBtn.title = 'A competition game stays one until it ends';
+  }
+  const modeLine = h('p', { class: 'net' }, learning ? 'Learning game: AI players’ notes are open.' : 'Competition game: every notepad is private.');
 
   const takeBack = h('button', {}, 'Take back');
   takeBack.onclick = () => {
@@ -245,6 +352,8 @@ function render() {
   end.onclick = () => {
     for (const t of transports) t.destroy();
     transports = [];
+    notes.toggle(false);
+    host?.close();
     host = null;
     void setup();
   };
@@ -259,14 +368,16 @@ function render() {
     lasting = h('section', { class: 'campaign' }, h('h3', {}, 'Lasting changes this game'), now.length ? h('ol', {}, ...now.map((e) => h('li', {}, describeEntry({ ...e, game: before + (game.over ? 0 : 1) })))) : h('p', {}, 'None yet.'));
   }
 
+  if (rules.open && notes.open && window.innerWidth < 1024) notes.toggle(false);
   const tableView = host.tableView();
   const board = renderView(tableView, { names, colours, large: true });
   rules.attach(board, tableView);
   app.replaceChildren(
-    h('div', { class: 'table-top' }, join, h('section', {}, h('h2', {}, 'Seats'), seatList, h('div', { class: 'controls' }, rules.button(), takeBack, end), lasting)),
+    h('div', { class: 'table-top' }, join, h('section', {}, h('h2', {}, 'Seats'), seatList, aiPick, modeLine, h('div', { class: 'controls' }, rules.button(), notes.button(), modeBtn, takeBack, end), lasting)),
     h('div', { class: 'frame table-frame' }, board),
     rules.panel(tableView) ?? '',
   );
+  notes.update();
 }
 
 void setup();

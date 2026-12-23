@@ -5,6 +5,7 @@ import { hashOf } from '@ludidux/graph';
 import type { Json } from '@ludidux/graph';
 import type { SealedState, SeatId, SeatView } from '@ludidux/core';
 import type { Link } from './link.js';
+import type { NotesView } from './notes.js';
 import type { Capabilities, ClientMsg, HostMsg } from './protocol.js';
 
 export interface Identity {
@@ -27,6 +28,11 @@ export class SeatClient {
   lastRejection: string | null = null;
   /** Views whose hash did not match (should stay 0; each one is logged as a bug and resynced). */
   hashMismatches = 0;
+  /** The notepads this device may read, its own first. Null until the table sends them. */
+  notes: NotesView | null = null;
+  /** Own notes sent but not yet confirmed by the table; sent again after a reconnect. */
+  private unsaved: string | null = null;
+  private noteListeners = new Set<() => void>();
   private listeners = new Set<() => void>();
   private unsubscribe: () => void;
 
@@ -51,6 +57,29 @@ export class SeatClient {
     return () => this.listeners.delete(cb);
   }
 
+  /** Called when a notepad changes (kept apart from onUpdate, so typing never redraws the game). */
+  onNotes(cb: () => void): () => void {
+    this.noteListeners.add(cb);
+    return () => this.noteListeners.delete(cb);
+  }
+
+  /** Save this player's own notepad. */
+  writeNotes(text: string): void {
+    if (!this.notes?.own) return;
+    this.notes = { ...this.notes, own: { ...this.notes.own, text } };
+    this.unsaved = text;
+    this.post({ t: 'note', text });
+  }
+
+  shareNotes(shared: boolean): void {
+    this.post({ t: 'share', shared });
+  }
+
+  /** Type over an AI player's notepad (learning games only); `base` is the text the edit started from. */
+  editNotes(seat: SeatId, text: string, base: string): void {
+    this.post({ t: 'note', seat, text, base });
+  }
+
   answer(prompt: string, choice: Json): void {
     this.lastRejection = null;
     this.post({ t: 'answer', prompt, v: this.view?.v ?? 0, choice });
@@ -70,7 +99,19 @@ export class SeatClient {
       case 'seat':
         this.seat = msg.seat;
         this.game = msg.game;
+        if (this.unsaved !== null && this.seat) this.post({ t: 'note', text: this.unsaved });
         break;
+      case 'notes': {
+        const own = msg.notes.own;
+        if (own && this.unsaved !== null) {
+          // An older copy may arrive while newer typing is on its way: keep the newer.
+          if (own.text === this.unsaved) this.unsaved = null;
+          else own.text = this.unsaved;
+        }
+        this.notes = msg.notes;
+        for (const l of this.noteListeners) l();
+        return;
+      }
       case 'view':
         if (hashOf(msg.view) !== msg.hash) {
           this.hashMismatches++;

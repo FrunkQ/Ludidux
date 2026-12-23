@@ -1,0 +1,30 @@
+/* The notepad: a side panel on the left (the rules helper is on the right); a
+   sheet from the top on narrow screens, clear of the on-screen keyboard. */
+.notepad {
+  position: fixed; top: 0.75rem; left: 0.75rem; bottom: 0.75rem; width: min(22rem, calc(100vw - 1.5rem)); box-sizing: border-box;
+  overflow: auto; z-index: 51; padding: 0.75rem 0.9rem; border-radius: 0.75rem;
+  background: Canvas; color: CanvasText; border: 2px solid #e0b020; box-shadow: 0 0.5rem 2rem #0005;
+  font-size: 0.95rem; line-height: 1.35;
+}
+@media (max-width: 40rem) {
+  .notepad { left: 0.5rem; right: 0.5rem; top: 0.5rem; bottom: auto; width: auto; max-height: 50vh; }
+  /* Leave room to scroll the game clear of the sheet. */
+  body:has(.notepad) main { padding-top: 53vh; }
+}
+@media (min-width: 64rem) {
+  body:has(.notepad) main { padding-left: 24rem; }
+}
+.notepad-head { display: flex; align-items: center; justify-content: space-between; }
+.notepad-head strong { font-size: 1.1rem; }
+.notepad-close { padding: 0.1rem 0.55rem; }
+.notepad h3 { margin: 0.6rem 0 0.3rem; font-size: 1.05rem; }
+/* 16px or more: iPhones zoom the page in on smaller text boxes. */
+.notepad textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.4; padding: 0.5rem; border-radius: 0.4rem; resize: vertical; }
+.notepad pre { margin: 0; padding: 0.5rem; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #8885; border-radius: 0.4rem; }
+.notepad-row { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; align-items: center; margin-top: 0.3rem; }
+.notepad-row button { padding: 0.25rem 0.7rem; }
+.notepad-who, .notepad-rule { font-size: 0.85rem; opacity: 0.75; }
+.notepad-rule { margin: 0.5rem 0; }
+.notepad-toggle[aria-pressed='true'] { background: #e0b020; color: #1b1b1f; border-color: #e0b020; }
+.ai-note { font-size: 0.85rem; opacity: 0.8; flex-basis: 100%; margin: 0; }
+.seat-list li { flex-wrap: wrap; }

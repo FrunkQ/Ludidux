@@ -17,6 +17,7 @@ import { onPrivateFaces } from './ui/private-faces.js';
 import { registerStandardDecks } from './ui/cards.js';
 import { HandArranger } from './ui/hand.js';
 import { RulesHelper } from './ui/manual.js';
+import { Notepad } from './ui/notepad.js';
 
 registerStandardDecks(Object.values(packs));
 
@@ -137,6 +138,21 @@ function join(code: string, name: string) {
     onChange: () => render(),
   });
 
+  // This player's notepad, plus any the table lets this seat read.
+  const notes = new Notepad({
+    notes: () => client.notes,
+    names: () => client.names,
+    write: (text) => client.writeNotes(text),
+    share: (shared) => client.shareNotes(shared),
+    edit: (seat, text, base) => client.editNotes(seat, text, base),
+    onToggle: () => {
+      // One sheet at a time on a small screen.
+      if (notes.open && rules.open && window.innerWidth < 1024) rules.hide();
+      render();
+    },
+  });
+  client.onNotes(() => notes.update());
+
   // The phone runs the same Core as the table, on its sealed state: a filled-in
   // guess at what it cannot see. A quick look-ahead bot suggests a move.
   function suggest() {
@@ -159,7 +175,9 @@ function join(code: string, name: string) {
     render();
   }
 
-  const dispatch = (a: Parameters<ChoiceNavigator['act']>[0]) => new ChoiceNavigator(app).act(a);
+  const dispatch = (a: Parameters<ChoiceNavigator['act']>[0]) => {
+    if (!notes.typing) new ChoiceNavigator(app).act(a);
+  };
   keyboardPlugin.start(dispatch);
   gamepadPlugin.start(dispatch);
   let scanning = localStorage.getItem(SCAN_KEY) === '1';
@@ -200,7 +218,10 @@ function join(code: string, name: string) {
     const hintBtn = v?.prompts.length ? h('button', {}, 'Hint') : null;
     if (hintBtn) hintBtn.onclick = suggest;
     if (hintBtn) head.append(hintBtn);
+    if (rules.open && notes.open && window.innerWidth < 1024) notes.toggle(false);
     if (v) head.append(rules.button());
+    if (client.seat) head.append(notes.button());
+    notes.update();
     const body = v
       ? renderView(v, {
           names: client.names,

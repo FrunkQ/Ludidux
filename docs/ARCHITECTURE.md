@@ -126,6 +126,35 @@ makes clicks (or Enter) on a zone, component or counter explain it instead of
 playing it. Rendered zones carry `data-zone`, `data-zone-name` and
 `data-zone-shape`; counters carry `data-counter`.
 
+## Notepads (every seat, person or AI)
+
+Every seat has a private notepad for plans and reads of the other players
+(Alex, 23 Dec 2026): one tool, used by people and AI players alike.
+`packages/shell/src/notes.ts` holds the rules and `TableHost.notesFor(seat)` is
+the one place that decides who may read what. Notes travel in their own `notes`
+message, never in a view, sealed state or save file, and a device is not told
+about a notepad it may not read.
+
+- **A person's notes** are theirs alone unless they tick "Let the others read
+  them". They are kept by player id, so they follow the person to a new phone
+  and a new player in the same seat starts empty.
+- **An AI player's notes** are open to everyone in a learning game. If the
+  player reads its notepad (`readsNotes`), anyone seated, or at the table
+  screen, may type over it; it reads the result on its next turn. An edit sent
+  while the AI rewrites its notes keeps the person's added lines (`mergeNote`).
+- **A competition game** closes every notepad, shared ones too, and cannot be
+  turned back into a learning game until it ends.
+
+The table saves notes, the kind of game and its AI players beside the game in
+progress, and drops them when a new game starts.
+
+**AI players at the table.** `TableHost.seatPlayer` takes a `SeatPlayer`; the
+table page fills a free seat with one. Built-in players run in
+`apps/web/src/table-ai.worker.ts` and leave a record of their reasons as their
+notes. Model players appear only when the page is served by the local workbench
+(`npm run workbench`, then `/table.html`), which holds the keys and answers one
+move at a time (`/api/move`, `packages/referee/src/decide.ts`).
+
 ## Decisions applied (Alex agreed to all nine on 15 Dec 2026)
 
 1. Rules encoded with a TypeScript Kit: manifest, effect vocabulary as data, script blocks as the escape hatch.

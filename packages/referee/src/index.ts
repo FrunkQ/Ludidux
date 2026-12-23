@@ -6,3 +6,4 @@ export { formatReport } from './format.js';
 export * from './players.js';
 export * from './match.js';
 export * from './rollout.js';
+export * from './decide.js';

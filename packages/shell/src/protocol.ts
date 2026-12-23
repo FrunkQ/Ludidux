@@ -4,6 +4,7 @@
 
 import type { Json } from '@ludidux/graph';
 import type { SealedState, SeatId, SeatView } from '@ludidux/core';
+import type { NotesView } from './notes.js';
 
 /** What a client reports about itself, so the table can pick a layout and inputs. */
 export interface Capabilities {
@@ -17,11 +18,16 @@ export interface Capabilities {
 export type ClientMsg =
   | { t: 'identify'; playerId: string; name: string; colour?: string; lastV?: number; caps?: Capabilities; wantSeat?: SeatId }
   | { t: 'answer'; prompt: string; v: number; choice: Json }
+  /** This player's own notepad, whole. With `seat`, an edit of that AI player's notepad, made from the text `base`. */
+  | { t: 'note'; text: string; seat?: SeatId; base?: string }
+  /** Let the others read this player's notepad, or stop. */
+  | { t: 'share'; shared: boolean }
   | { t: 'resync' }
   | { t: 'ping' };
 
 export type HostMsg =
   | { t: 'seat'; seat: SeatId | null; seats: SeatId[]; game: { pack: string; packVersion: string; packHash: string } }
   | { t: 'view'; view: SeatView; hash: string; names?: Record<SeatId, string>; colours?: Record<SeatId, string>; sealed?: SealedState }
+  | { t: 'notes'; notes: NotesView }
   | { t: 'rejected'; reason: string }
   | { t: 'pong' };
