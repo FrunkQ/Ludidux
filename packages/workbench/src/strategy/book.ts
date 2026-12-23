@@ -68,8 +68,10 @@ export interface NoteEvidence {
   /** Games where the note made the focal seat better / worse off. */
   better: number;
   worse: number;
+  /** Spread of the per-game changes (standard deviation). */
+  sd?: number;
   /** The same on seeds never used to find or test it. */
-  fresh?: { games: number; delta: number; better: number; worse: number };
+  fresh?: { games: number; delta: number; better: number; worse: number; sd?: number };
 }
 
 export interface StrategyNote {

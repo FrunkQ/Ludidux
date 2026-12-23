@@ -154,8 +154,16 @@ async function paired(prefix: string, n: number, focal: (seed: string) => Player
     // A note that changes no game at all in the first three is not worth the rest of the test.
     if (g === 2 && deltas.every((d) => d === 0) && test.answers.length === (await baseline(seed)).v) return { games: g + 1, delta: 0, better: 0, worse: 0 };
   }
-  return { games: n, delta: round2(mean(deltas)), better: deltas.filter((d) => d > 0).length, worse: deltas.filter((d) => d < 0).length };
+  return { games: n, delta: round2(mean(deltas)), better: deltas.filter((d) => d > 0).length, worse: deltas.filter((d) => d < 0).length, sd: round2(sd(deltas)) };
 }
+/** How sure: the pooled mean change over its standard error, test and fresh games together. */
+function sureness(a: NoteEvidence, b: NoteEvidence): number {
+  const n = a.games + b.games;
+  const m = (a.delta * a.games + b.delta * b.games) / n;
+  const v = ((a.sd ?? 0) ** 2 * (a.games - 1) + (b.sd ?? 0) ** 2 * (b.games - 1)) / Math.max(1, n - 2);
+  return v > 0 ? m / Math.sqrt(v / n) : 0;
+}
+const minSure = Number(opt('sure', '2'));
 
 /** The book player against plain search (same settings, no notes) and one-move-ahead players, seats turned. */
 async function benchmark(label: string) {
@@ -199,9 +207,11 @@ for (let r = first; r < first + rounds; r++) {
   const retired: string[] = [];
   if (best) {
     const fresh = await paired(`fresh-${r}`, freshGames, (sd) => player(sd, [best!.c]));
-    const ok = fresh.delta > 0 && fresh.better >= fresh.worse;
-    console.log(`  fresh seeds ${best.c.id}: change ${fresh.delta} (better ${fresh.better}, worse ${fresh.worse}) -> ${ok ? 'KEPT' : 'dropped'}`);
-    log({ round: r, fresh: best.c.id, evidence: fresh, kept: ok });
+    // Kept only if it helps on fresh seeds too and the change over all its games is clearly more than noise.
+    const t = sureness(best.e, fresh);
+    const ok = fresh.delta > margin / 2 && fresh.better >= fresh.worse && t >= minSure;
+    console.log(`  fresh seeds ${best.c.id}: change ${fresh.delta} (better ${fresh.better}, worse ${fresh.worse}); sureness ${t.toFixed(2)} (need ${minSure}) -> ${ok ? 'KEPT' : 'dropped'}`);
+    log({ round: r, fresh: best.c.id, evidence: fresh, sureness: t, kept: ok });
     book.notes.push({ ...best.c, status: ok ? 'kept' : 'retired', evidence: { ...best.e, fresh }, ...(ok ? {} : { basis: `${best.c.basis}; failed on fresh seeds` }) });
     if (ok) kept.push(best.c.id);
   }
