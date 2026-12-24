@@ -16,7 +16,7 @@ describe('strategy book', () => {
       const before = { counters: { ...s.counters }, where: { ...s.where }, v: s.v };
       applyAnswer(rt, s, a);
       const f = moveFacts(before, s, seat);
-      for (const k of Object.keys(f)) expect(k).toMatch(/^(c|z|in|out|p|match|goal):/);
+      for (const k of Object.keys(f)) expect(k).toMatch(/^(c|z|in|out|p|match|goal|put|own):/);
       if (Object.keys(f).some((k) => k.startsWith('in:'))) seen++;
     }
     expect(seen).toBeGreaterThan(0);

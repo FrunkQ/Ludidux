@@ -38,8 +38,10 @@ function ownZone(s: GameState, zone: string | undefined, seat: SeatId): boolean 
  *  p:<prop>      the sum of a number prop over components taken in (points printed on them, costs)
  *  match:<prop>  components taken in whose text prop matches one already in the seat's zones
  *                (more of a kind you hold: sets)
- *  goal:<prop>   components taken in whose text prop value is named on a piece the seat holds
- *                under any prop (a secret goal card that lists the kinds it rewards)
+ *  goal:<prop>   components taken in whose prop value is named on a piece the seat holds
+ *                (a secret goal card that lists the kinds it rewards, as words or numbers)
+ *  put:<zone>    the seat's own pieces placed in that shared zone (a worker on a space)
+ *  own:<type>.   components of that type marked as the seat's (a bought building with an owner token)
  */
 export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPieces?: ReadonlySet<string>): Record<string, number> {
   const f: Record<string, number> = {};
@@ -62,7 +64,13 @@ export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPie
       add(`in:${c.slot}`, 1);
       add(`in:${c.type}.`, 1);
       for (const [k, v] of Object.entries(c.props)) {
-        if (typeof v === 'number') add(`p:${k}`, v);
+        if (typeof v === 'number') {
+          add(`p:${k}`, v);
+          // A goal card that names kinds by number: the same number under a related prop (type -> types, type2, lordType).
+          const kl = k.toLowerCase();
+          if (held(before, after, seat, id).some((o) => Object.entries(after.components[o].props).some(([k2, v2]) => k2 !== k && k2.toLowerCase().includes(kl) && (v2 === v || (typeof v2 === 'string' && v2.split(/[\s,;|]+/).includes(String(v)))))))
+            add(`goal:${k}`, 1);
+        }
         else {
           add(`p:${k}=${v}`, 1);
           const mine = held(before, after, seat, id);
@@ -74,6 +82,19 @@ export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPie
       }
     }
     if (inWas && !inNow) add(`out:${c.type}.`, 1);
+    // A seat's own piece placed out on the table (a worker on a space): which zone it went to.
+    if (inWas && !inNow && ownPieces?.has(c.slot) && now) add(`put:${after.zones[now].name}`, 1);
+  }
+  // Tokens naming the seat put on a component (an owner mark on a bought building, a claim).
+  if (before.marks) {
+    for (const [id, c] of Object.entries(after.components)) {
+      if (!c.marks) continue;
+      for (const [kind, n] of Object.entries(c.marks)) {
+        if (!kind.includes(seat)) continue;
+        const d = n - (before.marks[id]?.[kind] ?? 0);
+        if (d > 0) add(`own:${c.type}.`, 1);
+      }
+    }
   }
   return f;
 }
@@ -153,6 +174,8 @@ export function factWords(fact: string, names: Record<string, string> = {}): str
   if (kind === 'p') return raw.includes('=') ? `pieces taken with ${names[raw.split('=')[0]] ?? raw.split('=')[0]} ${names[raw.split('=')[1]] ?? raw.split('=')[1]}` : `the ${n} on pieces you take`;
   if (kind === 'match') return `pieces taken whose ${n} matches pieces you hold`;
   if (kind === 'goal') return `pieces taken whose ${n} your goal card rewards`;
+  if (kind === 'put') return `your pieces placed on ${n}`;
+  if (kind === 'own') return `${n} pieces you come to own`;
   return fact;
 }
 

@@ -22,7 +22,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { applyAnswer, newGame, Runtime, type Answer, type GameState } from '@ludidux/core';
-import { makePlayer, playMatch, rolloutPlayer, scoreOf, type Player } from '@ludidux/referee';
+import { beforeOf, makePlayer, playMatch, rolloutPlayer, scoreOf, type Player } from '@ludidux/referee';
 import { allPacks } from '../../../../packs/local.js';
 import { bookNudge, loadBook, moveFacts, noteText, saveBook, stageOf, type NoteEvidence, type Stage, type StrategyBook, type StrategyNote } from './book.js';
 
@@ -107,7 +107,7 @@ async function mine(round: number): Promise<StrategyNote[][]> {
     const s = newGame(rt, seed, seats);
     const per: Record<string, Record<string, number>> = Object.fromEntries(s.seats.map((x) => [x, {}]));
     for (const a of p.answers) {
-      const before = { counters: { ...s.counters }, where: { ...s.where }, v: s.v };
+      const before = beforeOf(s);
       applyAnswer(rt, s, a);
       const st = stageOf(before.v, book.meanAnswers);
       for (const [k, n] of Object.entries(moveFacts(before, s, a.seat, own))) {

@@ -45,7 +45,14 @@ export interface RolloutOptions {
 }
 
 /** Bonus for a move from the states before and after it, with the notes that gave it. */
-export type Before = Pick<GameState, 'counters' | 'where' | 'v'>;
+/** What a nudge compares against: counters, where things are, the answer count, and tokens on components (owner marks). */
+export type Before = Pick<GameState, 'counters' | 'where' | 'v'> & { marks?: Record<string, Record<string, number>> };
+/** A light copy of the parts of a state a nudge compares. */
+export function beforeOf(s: GameState): Before {
+  const marks: Record<string, Record<string, number>> = {};
+  for (const [id, c] of Object.entries(s.components)) if (c.marks) marks[id] = { ...c.marks };
+  return { counters: { ...s.counters }, where: { ...s.where }, v: s.v, marks };
+}
 export type Nudge = (rt: Runtime, before: Before, after: GameState, seat: SeatId) => { value: number; reasons?: string[] };
 
 export function rolloutPlayer(seed: string, o: RolloutOptions, name: string): Player {
@@ -68,7 +75,7 @@ export function rolloutPlayer(seed: string, o: RolloutOptions, name: string): Pl
           const d = determinize(s, seat, key);
           try {
             // The nudge compares the same guess before and after the move, so guessed hidden cards cancel out.
-            const pre: Before | null = k === 0 && o.nudge ? { counters: { ...d.counters }, where: { ...d.where }, v: d.v } : null;
+            const pre: Before | null = k === 0 && o.nudge ? beforeOf(d) : null;
             applyAnswer(rt, d, a);
             if (pre && o.nudge) bonus = o.nudge(rt, pre, d, seat);
             for (let step = 0; step < o.depth && !d.result; step++) {
