@@ -40,10 +40,12 @@ function ownZone(s: GameState, zone: string | undefined, seat: SeatId): boolean 
  *                (more of a kind you hold: sets)
  *  goal:<prop>   components taken in whose prop value is named on a piece the seat holds
  *                (a secret goal card that lists the kinds it rewards, as words or numbers)
- *  put:<zone>    the seat's own pieces placed in that shared zone (a worker on a space)
- *  own:<type>.   components of that type marked as the seat's (a bought building with an owner token)
+ *  put:<zone>    the seat's own pieces placed in that shared zone (a worker on a space); for zones
+ *                that belong to a component, put:<host type>. and put:<host slot> instead
+ *  own:<type>.   components of that type marked as the seat's (a bought building with an owner token:
+ *                a mark kind naming the seat, or an "own" mark whose count is the seat's number)
  */
-export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPieces?: ReadonlySet<string>): Record<string, number> {
+export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPieces?: ReadonlySet<string>, goalTypes?: ReadonlySet<string>): Record<string, number> {
   const f: Record<string, number> = {};
   const add = (k: string, n: number) => {
     if (n) f[k] = (f[k] ?? 0) + n;
@@ -68,8 +70,11 @@ export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPie
           add(`p:${k}`, v);
           // A goal card that names kinds by number: the same number under a related prop (type -> types, type2, lordType).
           const kl = k.toLowerCase();
-          if (held(before, after, seat, id).some((o) => Object.entries(after.components[o].props).some(([k2, v2]) => k2 !== k && k2.toLowerCase().includes(kl) && (v2 === v || (typeof v2 === 'string' && v2.split(/[\s,;|]+/).includes(String(v)))))))
-            add(`goal:${k}`, 1);
+          const heldNow = held(before, after, seat, id);
+          const related = heldNow.some((o) => Object.entries(after.components[o].props).some(([k2, v2]) => k2 !== k && k2.toLowerCase().includes(kl) && (v2 === v || (typeof v2 === 'string' && v2.split(/[\s,;|]+/).includes(String(v))))));
+          // Or the same non-zero number anywhere on the seat's goal piece (one per seat, dealt at the start: a secret lord or objective).
+          const onGoal = v !== 0 && heldNow.some((o) => goalTypes?.has(after.components[o].type) && Object.values(after.components[o].props).some((v2) => v2 === v));
+          if (related || onGoal) add(`goal:${k}`, 1);
         }
         else {
           add(`p:${k}=${v}`, 1);
@@ -83,16 +88,25 @@ export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPie
     }
     if (inWas && !inNow) add(`out:${c.type}.`, 1);
     // A seat's own piece placed out on the table (a worker on a space): which zone it went to.
-    if (inWas && !inNow && ownPieces?.has(c.slot) && now) add(`put:${after.zones[now].name}`, 1);
+    if (inWas && !inNow && ownPieces?.has(c.slot) && now) {
+      // Zones that belong to a component ("name@<component>", a space's or building's slots) are named by their host.
+      const host = now.includes('@') ? after.components[now.slice(now.lastIndexOf('@') + 1)] : undefined;
+      if (host) {
+        add(`put:${host.type}.`, 1);
+        add(`put:${host.slot}`, 1);
+      } else add(`put:${after.zones[now].name}`, 1);
+    }
   }
   // Tokens naming the seat put on a component (an owner mark on a bought building, a claim).
   if (before.marks) {
     for (const [id, c] of Object.entries(after.components)) {
       if (!c.marks) continue;
       for (const [kind, n] of Object.entries(c.marks)) {
-        if (!kind.includes(seat)) continue;
-        const d = n - (before.marks[id]?.[kind] ?? 0);
-        if (d > 0) add(`own:${c.type}.`, 1);
+        const was = before.marks[id]?.[kind] ?? 0;
+        if (n === was) continue;
+        const seatNo = after.seats.indexOf(seat) + 1;
+        const mine = kind.includes(seat) ? n > was : /own/i.test(kind) && n === seatNo;
+        if (mine) add(`own:${c.type}.`, 1);
       }
     }
   }
@@ -147,6 +161,8 @@ export interface StrategyBook {
   meanAnswers: number;
   /** Slots that start in some seat's own zones (its workers, markers): left out of "taken" facts. */
   ownPieces?: string[];
+  /** Types each seat holds exactly one of at the start (a secret lord or objective): what goal facts match against. */
+  goalTypes?: string[];
   notes: StrategyNote[];
   /** One line per learning round. */
   history: { round: number; tried: number; kept: string[]; retired: string[]; standing?: number }[];
@@ -195,9 +211,10 @@ export function plansOf(b: StrategyBook): { id: string; notes: StrategyNote[]; t
 export function bookNudge(b: StrategyBook, extra: StrategyNote[] = [], strength: (n: StrategyNote) => number = () => 1): Nudge {
   const notes = [...b.notes.filter((n) => n.status === 'kept'), ...extra];
   const own = new Set(b.ownPieces ?? []);
+  const goals = new Set(b.goalTypes ?? []);
   return (_rt: Runtime, before: Before, after: GameState, seat: SeatId) => {
     if (!notes.length) return { value: 0 };
-    const f = moveFacts(before, after, seat, own);
+    const f = moveFacts(before, after, seat, own, goals);
     const st = stageOf(before.v, b.meanAnswers);
     let value = 0;
     const reasons: string[] = [];

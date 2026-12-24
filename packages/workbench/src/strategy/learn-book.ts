@@ -96,7 +96,17 @@ async function mine(round: number): Promise<StrategyNote[][]> {
     const shared = new Set(Object.entries(s0.where).filter(([, z]) => !s0.zones[z]?.owner).map(([id]) => slotOf(id)));
     book.ownPieces = [...new Set(Object.entries(s0.where).filter(([id, z]) => s0.zones[z]?.owner && !shared.has(slotOf(id))).map(([id]) => slotOf(id)))];
   }
+  if (!book.goalTypes) {
+    const s0 = newGame(rt, 'pieces', seats);
+    const per = s0.seats.map((seat) => {
+      const n = new Map<string, number>();
+      for (const [id, z] of Object.entries(s0.where)) if (s0.zones[z]?.owner === seat) n.set(s0.components[id].type, (n.get(s0.components[id].type) ?? 0) + 1);
+      return n;
+    });
+    book.goalTypes = [...per[0]].filter(([t, k]) => k === 1 && per.every((m) => m.get(t) === 1)).map(([t]) => t);
+  }
   const own = new Set(book.ownPieces);
+  const goals = new Set(book.goalTypes);
   const rows: { f: Record<string, number>; y: number }[] = [];
   let total = 0;
   for (let g = 0; g < mineGames; g++) {
@@ -110,7 +120,7 @@ async function mine(round: number): Promise<StrategyNote[][]> {
       const before = beforeOf(s);
       applyAnswer(rt, s, a);
       const st = stageOf(before.v, book.meanAnswers);
-      for (const [k, n] of Object.entries(moveFacts(before, s, a.seat, own))) {
+      for (const [k, n] of Object.entries(moveFacts(before, s, a.seat, own, goals))) {
         per[a.seat][`${k}|${st}`] = (per[a.seat][`${k}|${st}`] ?? 0) + n;
         per[a.seat][`${k}|any`] = (per[a.seat][`${k}|any`] ?? 0) + n;
       }
