@@ -88,7 +88,7 @@ function standing(s: GameState, seat: string): number {
 }
 
 // ---- 1. mining ----
-async function mine(round: number): Promise<StrategyNote[]> {
+async function mine(round: number): Promise<StrategyNote[][]> {
   if (!book.ownPieces) {
     const s0 = newGame(rt, 'pieces', seats);
     // Only slots found nowhere but seats' own zones at the start (a starting card also sold in a shared market stays a fact).
@@ -145,7 +145,69 @@ async function mine(round: number): Promise<StrategyNote[]> {
   // One stage per fact per round, so a strong fact does not crowd out the rest.
   const seen = new Set(book.notes.filter((n) => n.status === 'kept').map((n) => n.fact));
   const pick = cands.filter((c) => !seen.has(c.fact) && (seen.add(c.fact), true));
-  return pick.slice(0, tryN).map(({ r: _r, ...c }, i) => ({ ...c, id: `n${book.notes.length + i + 1}` }));
+  if (proposer) return propose(round, cands, rows.length);
+  return pick.slice(0, tryN).map(({ r: _r, ...c }, i) => [{ ...c, id: `n${book.notes.length + i + 1}` }]);
+}
+
+// --propose haiku|sonnet: a model reads the menu of measured facts (plain words, how each
+// went with finishing well) plus the rules, and proposes whole plans: a few notes that
+// work together. Each plan is then tested like any candidate, as one group. A model
+// proposes; only the paired games decide.
+const proposer = opt('propose');
+async function propose(round: number, cands: (StrategyNote & { r: number })[], seatGames: number): Promise<StrategyNote[][]> {
+  const { AnthropicModel, costOf } = await import('../pipeline/model.js');
+  const mp = await import('./model-player.js');
+  const menu = cands.slice(0, 120);
+  const byKey = new Map(menu.map((c, i) => [`f${i + 1}`, c]));
+  const kept = book.notes.filter((n) => n.status === 'kept').map((n) => n.text);
+  const shelved = book.notes
+    .filter((n) => n.status === 'shelved' || n.status === 'retired')
+    .slice(-30)
+    .map((n) => `${n.text} (${n.evidence ? `change ${n.evidence.delta}` : 'untested'})`);
+  const rules = process.env.LUDIDUX_RULES ? readFileSync(process.env.LUDIDUX_RULES, 'utf8') : '';
+  const system = [
+    "You help a game-playing program find strategies. It plays by quick search and can be steered by notes: each note favours or avoids moves that raise one measured fact, in the early, mid or late game or always. Propose whole plans of 1 to 4 notes that work together, the way a strong player thinks: routes to points, timing, keeping several ways to score open. Use only facts from the menu. A fact's r says how it went with finishing well in self-play (correlation, not cause). Do not just repeat the strongest correlations; mix in ideas from your understanding of the rules and of games of this type.",
+    rules ? `The rules:\n${rules}` : '',
+    `Answer with JSON only: {"plans": [{"name": "<short plan name>", "why": "<one sentence>", "notes": [{"fact": "<menu id>", "stage": "early|mid|late|any", "do": "favour|avoid"}]}]} with up to ${tryN} plans.`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  const prompt = [
+    `Measured facts (${seatGames} seat-games of self-play):`,
+    ...menu.map((c, i) => `f${i + 1}: ${c.text.replace(/^(Favour|Avoid) moves that raise /, '').replace(/\.$/, '')} [${c.stage}; r ${c.r.toFixed(2)}]`),
+    kept.length ? `Notes already kept:\n${kept.join('\n')}` : 'No notes kept yet.',
+    shelved.length ? `Tried and not (yet) helpful:\n${shelved.join('\n')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const model = proposer === 'sonnet' ? 'claude-sonnet-5-5' : 'claude-haiku-5-5';
+  const reply = await new AnthropicModel(model).call({ job: 'stream.learn.claude', system, prompt, maxTokens: 4000, effort: 'low' });
+  const usd = costOf(reply.model, reply.tokens);
+  mp.record({ run: `learn-${round}`, job: 'stream.learn.claude', model: reply.model, tokens: reply.tokens, usd });
+  console.log(`  ${model} proposed plans for $${usd.toFixed(4)}`);
+  let out: { plans?: { name?: string; why?: string; notes?: { fact?: string; stage?: string; do?: string }[] }[] } = {};
+  try {
+    out = JSON.parse(reply.text.slice(reply.text.indexOf('{'), reply.text.lastIndexOf('}') + 1));
+  } catch {
+    return [];
+  }
+  const typical = mean(menu.map((c) => Math.abs(c.weight))) || 1;
+  let n = book.notes.length;
+  return (out.plans ?? [])
+    .slice(0, tryN)
+    .map((p) => {
+      const plan = `${p.name ?? 'plan'} (r${round})`;
+      return (p.notes ?? [])
+        .map((x) => ({ x, c: byKey.get(x.fact ?? '') }))
+        .filter(({ c }) => c)
+        .map(({ x, c }) => {
+          const stage = (['early', 'mid', 'late', 'any'].includes(x.stage ?? '') ? x.stage : c!.stage) as Stage | 'any';
+          const sign = x.do === 'avoid' ? -1 : 1;
+          const weight = round2(sign * Math.max(Math.abs(c!.weight), typical));
+          return { id: `n${++n}`, text: noteText(c!.fact, stage, weight, names), fact: c!.fact, stage, weight, source: 'model' as const, status: 'candidate' as const, round, plan, basis: `${model} plan "${p.name}": ${p.why ?? ''}` };
+        });
+    })
+    .filter((g) => g.length);
 }
 
 // ---- 2. paired tests ----
@@ -220,31 +282,32 @@ for (let r = first; r < first + rounds; r++) {
   const t0 = Date.now();
   const cands = await mine(r);
   console.log(`round ${r}: ${cands.length} candidates (game ~${book.meanAnswers} answers)`);
-  let best: { c: StrategyNote; e: NoteEvidence } | null = null;
-  const failed: StrategyNote[] = [];
+  let best: { c: StrategyNote[]; e: NoteEvidence } | null = null;
+  const failed: { c: StrategyNote[]; e: NoteEvidence }[] = [];
+  const said = (g: StrategyNote[]) => (g.length > 1 || g[0].plan ? `plan "${g[0].plan}": ${g.map((n) => n.text).join(' ')}` : `${g[0].id} ${g[0].text} [weight ${g[0].weight}; ${g[0].basis}]`);
   for (const c of cands) {
-    const e = await paired(`test-${r}`, testGames, (sd) => player(sd, [c]));
-    console.log(`  ${c.id} ${c.text} [weight ${c.weight}; ${c.basis}]: change ${e.delta} (better ${e.better}, worse ${e.worse})`);
+    const e = await paired(`test-${r}`, testGames, (sd) => player(sd, c));
+    console.log(`  ${said(c)}: change ${e.delta} (better ${e.better}, worse ${e.worse})`);
     log({ round: r, test: c, evidence: e });
     if (e.delta > margin && e.better > e.worse && (!best || e.delta > best.e.delta)) {
-      if (best) failed.push({ ...best.c, evidence: best.e });
+      if (best) failed.push(best);
       best = { c, e };
-    } else failed.push({ ...c, evidence: e });
+    } else failed.push({ c, e });
   }
   const kept: string[] = [];
   const retired: string[] = [];
   if (best) {
-    const fresh = await paired(`fresh-${r}`, freshGames, (sd) => player(sd, [best!.c]));
+    const fresh = await paired(`fresh-${r}`, freshGames, (sd) => player(sd, best!.c));
     // Kept only if it helps on fresh seeds too and the change over all its games is clearly more than noise.
     const t = sureness(best.e, fresh);
     const ok = fresh.delta > margin / 2 && fresh.better >= fresh.worse && t >= minSure;
-    console.log(`  fresh seeds ${best.c.id}: change ${fresh.delta} (better ${fresh.better}, worse ${fresh.worse}); sureness ${t.toFixed(2)} (need ${minSure}) -> ${ok ? 'KEPT' : 'dropped'}`);
-    log({ round: r, fresh: best.c.id, evidence: fresh, sureness: t, kept: ok });
-    book.notes.push({ ...best.c, status: ok ? 'kept' : 'shelved', evidence: { ...best.e, fresh }, ...(ok ? {} : { basis: `${best.c.basis}; failed on fresh seeds` }) });
-    if (ok) kept.push(best.c.id);
+    console.log(`  fresh seeds ${said(best.c)}: change ${fresh.delta} (better ${fresh.better}, worse ${fresh.worse}); sureness ${t.toFixed(2)} (need ${minSure}) -> ${ok ? 'KEPT' : 'dropped'}`);
+    log({ round: r, fresh: best.c.map((n) => n.id), evidence: fresh, sureness: t, kept: ok });
+    for (const n of best.c) book.notes.push({ ...n, status: ok ? 'kept' : 'shelved', evidence: { ...best.e, fresh }, ...(ok ? {} : { basis: `${n.basis}; failed on fresh seeds` }) });
+    if (ok) kept.push(...best.c.map((n) => n.id));
   }
-  // Untested-best candidates that lost are remembered so they are not tried again.
-  for (const c of failed) book.notes.push({ ...c, status: 'shelved', basis: `${c.basis}; did not help in test (round ${r})` });
+  // Candidates that lost are shelved, to come back later beside whatever is kept by then.
+  for (const { c, e } of failed) for (const n of c) book.notes.push({ ...n, status: 'shelved', evidence: e, basis: `${n.basis}; did not help in test (round ${r})` });
   if (argv.includes('--recheck')) {
     for (const n of book.notes.filter((x) => x.status === 'kept' && !kept.includes(x.id))) {
       const e = await paired(`recheck-${r}-${n.id}`, testGames, (sd) => player(sd, [], n.id));

@@ -31,7 +31,7 @@ const names: Record<string, string | { name: string; text?: string }> = (() => {
   }
 })();
 const ledgerPath = resolve(root, process.env.LUDIDUX_PLAYER_LEDGER ?? 'runs/stream-ledger.jsonl');
-const record = (e: object) => {
+export const record = (e: object) => {
   mkdirSync(dirname(ledgerPath), { recursive: true });
   appendFileSync(ledgerPath, JSON.stringify({ at: new Date().toISOString(), ...e }) + '\n');
 };
