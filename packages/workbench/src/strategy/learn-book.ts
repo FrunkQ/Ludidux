@@ -210,6 +210,16 @@ async function propose(round: number, cands: (StrategyNote & { r: number })[], s
     .filter((g) => g.length);
 }
 
+function groupTips(raw: Partial<StrategyNote>[], round: number): StrategyNote[][] {
+  let n = book.notes.length;
+  const notes: StrategyNote[] = raw
+    .filter((x) => x.fact && x.weight)
+    .map((x) => ({ id: `n${++n}`, text: x.text ?? noteText(x.fact!, x.stage ?? 'any', x.weight!, names), fact: x.fact!, stage: x.stage ?? 'any', weight: x.weight!, source: 'person', status: 'candidate', round, ...(x.plan ? { plan: x.plan } : {}), ...(x.author ? { author: x.author } : {}), basis: `${x.author ?? 'person'}'s tip` }));
+  const by = new Map<string, StrategyNote[]>();
+  for (const x of notes) by.set(x.plan ?? x.id, [...(by.get(x.plan ?? x.id) ?? []), x]);
+  return [...by.values()];
+}
+
 // ---- 2. paired tests ----
 const baseCache = new Map<string, GameState>();
 async function baseline(seed: string): Promise<GameState> {
@@ -280,7 +290,11 @@ await benchmark('start');
 const first = book.history.length;
 for (let r = first; r < first + rounds; r++) {
   const t0 = Date.now();
-  const cands = await mine(r);
+  const mined = await mine(r);
+  // --try-notes file.json: notes written by a person or from a guide ([{text, fact, stage, weight, plan?, author?}]),
+  // tested first, in the first round of this run, each plan as one group; same paired games, same bar.
+  const tips: StrategyNote[][] = r === first && opt('try-notes') ? groupTips(JSON.parse(readFileSync(opt('try-notes')!, 'utf8')) as Partial<StrategyNote>[], r) : [];
+  const cands = [...tips, ...mined];
   console.log(`round ${r}: ${cands.length} candidates (game ~${book.meanAnswers} answers)`);
   let best: { c: StrategyNote[]; e: NoteEvidence } | null = null;
   const failed: { c: StrategyNote[]; e: NoteEvidence }[] = [];

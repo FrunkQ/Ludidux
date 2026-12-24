@@ -37,7 +37,9 @@ function ownZone(s: GameState, zone: string | undefined, seat: SeatId): boolean 
  *  p:<prop>=<v>  components taken in whose text prop has that value (a quest's kind, a card's colour)
  *  p:<prop>      the sum of a number prop over components taken in (points printed on them, costs)
  *  match:<prop>  components taken in whose text prop matches one already in the seat's zones
- *                (more of a kind you hold: sets, a goal card's favoured kind)
+ *                (more of a kind you hold: sets)
+ *  goal:<prop>   components taken in whose text prop value is named on a piece the seat holds
+ *                under any prop (a secret goal card that lists the kinds it rewards)
  */
 export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPieces?: ReadonlySet<string>): Record<string, number> {
   const f: Record<string, number> = {};
@@ -63,7 +65,11 @@ export function moveFacts(before: Before, after: GameState, seat: SeatId, ownPie
         if (typeof v === 'number') add(`p:${k}`, v);
         else {
           add(`p:${k}=${v}`, 1);
-          if (held(before, after, seat, id).some((o) => after.components[o].props[k] === v)) add(`match:${k}`, 1);
+          const mine = held(before, after, seat, id);
+          if (mine.some((o) => after.components[o].props[k] === v)) add(`match:${k}`, 1);
+          // The same value named on a held piece under any prop (a goal card listing the kinds it rewards).
+          const word = String(v);
+          if (mine.some((o) => Object.entries(after.components[o].props).some(([k2, v2]) => k2 !== k && typeof v2 === 'string' && v2.split(/[\s,;|]+/).includes(word)))) add(`goal:${k}`, 1);
         }
       }
     }
@@ -100,6 +106,8 @@ export interface StrategyNote {
   /** Bonus per unit of the fact, in score points. Negative = avoid. */
   weight: number;
   source: 'mined' | 'model' | 'person';
+  /** Who, for a person's or a guide's note (e.g. "Alex", "strategy guide"). */
+  author?: string;
   /** shelved = did not help yet; kept in the book and tried again in later rounds, beside whatever notes are kept by then (a weak idea can be half of a strong hybrid). */
   status: 'kept' | 'candidate' | 'shelved' | 'retired';
   evidence?: NoteEvidence;
@@ -144,6 +152,7 @@ export function factWords(fact: string, names: Record<string, string> = {}): str
   if (kind === 'out') return `${n} pieces you give up`;
   if (kind === 'p') return raw.includes('=') ? `pieces taken with ${names[raw.split('=')[0]] ?? raw.split('=')[0]} ${names[raw.split('=')[1]] ?? raw.split('=')[1]}` : `the ${n} on pieces you take`;
   if (kind === 'match') return `pieces taken whose ${n} matches pieces you hold`;
+  if (kind === 'goal') return `pieces taken whose ${n} your goal card rewards`;
   return fact;
 }
 
