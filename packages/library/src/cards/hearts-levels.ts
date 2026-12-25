@@ -40,7 +40,7 @@ export const heartsLevels: Record<Level, LevelSection[]> = {
           text: 'Hearts is a card game where points are bad. Some cards carry points, and you want to finish with as few of those cards as you can. Each heart you collect costs you 1 point. One card, the queen of spades, costs 13 points all by itself.',
           covers: ['R7.heart', 'R7.queen'],
         },
-        { text: 'When all the cards have been played, everyone adds up their points. The player with the fewest wins. If players tie for the fewest, they all win.', covers: ['R7.low', 'R7.tie'] },
+        { text: 'A game is one deal of the cards. When they have all been played, everyone adds up their points. The player with the fewest wins. If players tie for the fewest, they all win.', covers: ['R7.low', 'R7.tie'] },
       ],
     },
     {
@@ -139,7 +139,7 @@ export const heartsLevels: Record<Level, LevelSection[]> = {
       heading: 'In short',
       paras: [
         {
-          text: 'Trick avoidance for four players: standard deck, aces high, no trumps, must follow suit, whole deck dealt. One hand, low score wins, ties shared.',
+          text: 'Trick avoidance for four players: standard deck, aces high, no trumps, must follow suit, thirteen cards each. One hand, low score wins, ties shared.',
           covers: ['R1.players', 'R1.deck', 'R1.high', 'R1.deal', 'R7.when', 'R7.low', 'R7.tie'],
           terms: { 'Trick avoidance': ['R3.turns', 'R6.take'], 'no trumps': ['R6.win'], 'must follow suit': ['R4.follow', 'R4.any'] },
         },
