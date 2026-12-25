@@ -10,7 +10,9 @@ import {
   aboutComponent, aboutZone, buildManual, nice, ruleById, searchManual, whatNow, zoneNameOf,
   type CompView, type GamePack, type Manual, type ManualRule, type SeatView,
 } from '@ludidux/core';
+import { bundled } from '@ludidux/library';
 import { describeComponent, h } from './render.js';
+import { levelsReader, ruleInWords } from './levels.js';
 import '../manual.css';
 
 type Focus =
@@ -51,6 +53,9 @@ export class RulesHelper {
   private focus: Focus = { k: 'now' };
   private query = '';
   private store: Storage;
+  /** The rules text of the pack on show, kept between redraws so a playing example carries on. */
+  private reader?: { pack: string; el: HTMLElement };
+  private readerOpen = false;
 
   constructor(private o: RulesHelperOptions) {
     this.store = o.store ?? localStorage;
@@ -173,8 +178,20 @@ export class RulesHelper {
       h('div', { class: 'manual-controls' }, click, search),
       tabs,
       body,
+      this.readRules(pack),
       this.allRules(m),
     );
+  }
+
+  /** The whole rules at the reader's level, for games that have them written. */
+  private readRules(pack: GamePack): HTMLElement | null {
+    const learn = bundled(pack.id)?.learn;
+    if (!learn?.levels) return null;
+    if (this.reader?.pack !== pack.id) this.reader = { pack: pack.id, el: levelsReader(pack, learn, {}) };
+    const fold = h('details', { class: 'manual-all' }, h('summary', {}, 'Read the rules: beginner, regular or advanced'), this.reader.el);
+    fold.open = this.readerOpen;
+    fold.addEventListener('toggle', () => (this.readerOpen = fold.open));
+    return fold;
   }
 
   private ruleChip(m: Manual, id: string | undefined): HTMLElement {
@@ -213,7 +230,8 @@ export class RulesHelper {
             { class: 'manual-now' },
             h('p', {}, h('strong', {}, it.ask), ' ', it.how),
             rule ? h('p', { class: 'manual-why' }, 'Rule ', this.ruleChip(m, rule.id), ' ', rule.ref) : null,
-            rule?.does.length ? h('ul', { class: 'manual-does' }, ...rule.does.slice(0, 6).map((d) => h('li', {}, d))) : null,
+            ...ruleInWords(rule && bundled(pack.id)?.learn, rule?.id ?? '').map((t) => h('p', {}, t)),
+            rule?.does.length && !ruleInWords(bundled(pack.id)?.learn, rule.id).length ? h('ul', { class: 'manual-does' }, ...rule.does.slice(0, 6).map((d) => h('li', {}, d))) : null,
             it.zones.length ? h('p', {}, 'From: ', ...it.zones.map((z) => this.zoneChip(z))) : null,
           ),
         );
@@ -225,7 +243,9 @@ export class RulesHelper {
       const r = ruleById(m, f.id);
       if (!r) return h('p', {}, 'That rule is not in this game.');
       box.append(h('h3', {}, r.id ? `Rule ${r.id}` : 'General flow'), h('p', { class: 'manual-ref' }, r.id ? `Rulebook: ${r.ref}` : 'Blocks of the game’s flow that the pack does not tie to one rulebook section.'));
-      box.append(h('h4', {}, 'What it does'), r.does.length ? h('ul', { class: 'manual-does' }, ...r.does.map((d) => h('li', {}, d))) : h('p', { class: 'manual-none' }, 'The blocks for this rule do not say more than the reference above (it may be worked out inside a script block, or it only limits what other rules allow).'));
+      const said = ruleInWords(bundled(pack.id)?.learn, r.id);
+      if (said.length) box.append(...said.map((t) => h('p', {}, t)));
+      box.append(h('h4', {}, said.length ? 'In the rule pack' : 'What it does'), r.does.length ? h('ul', { class: 'manual-does' }, ...r.does.map((d) => h('li', {}, d))) : h('p', { class: 'manual-none' }, 'The blocks for this rule do not say more than the reference above (it may be worked out inside a script block, or it only limits what other rules allow).'));
       if (r.zones.length) box.append(h('h4', {}, 'Where'), h('p', {}, ...r.zones.map((z) => this.zoneChip(z))));
       if (r.counters.length) box.append(h('h4', {}, 'Scores and counters'), h('p', {}, r.counters.map(nice).join(', ')));
       if (r.asks.length) box.append(h('h4', {}, 'Choices it asks for'), h('p', {}, r.asks.map(nice).join(', ')));

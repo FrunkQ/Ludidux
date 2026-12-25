@@ -90,7 +90,72 @@ export interface Strategy {
   mistakes: string[];
 }
 
-/** Learn to play: rules in plain words at two levels, lessons and strategy. */
+/** Who a rules text is written for. */
+export type Level = 'beginner' | 'regular' | 'advanced';
+
+/**
+ * One exact statement of a game's rules, the checklist every level is held to.
+ * `id` starts with the rule pack's rule id ("R4.follow" belongs to rule R4).
+ */
+export interface RulePoint {
+  id: string;
+  /** The rule, stated exactly (from docs/games/<game>.md). */
+  says: string;
+  /** Words a paragraph covering this point must contain: one from each list. */
+  must?: string[][];
+}
+
+/** A paragraph of a rules text, tied to the points it covers, so a rule change shows what to rewrite. */
+export interface LevelPara {
+  text: string;
+  covers: string[];
+  /** Points covered by a genre term used in the text, not spelled out (advanced level): term -> points. */
+  terms?: Record<string, string[]>;
+  /** An example that shows this paragraph's idea. */
+  example?: string;
+}
+export interface LevelSection {
+  heading: string;
+  paras: LevelPara[];
+}
+
+/** One step of an animated example: a caption and the moves made under it. */
+export interface ExampleStep {
+  say: string;
+  /** Moves made in this step, as [seat, component slot]. The real engine plays them, so an illegal one fails the tests. */
+  play?: [string, string][];
+  /** Then this many moves by whoever is next, each taking the first legal choice. */
+  auto?: number;
+  /** Take over what the previous step's moves set off, from the first change to this zone, or from the first "counter" change. */
+  from?: string;
+  /** What the viewer may choose now, by slot ("all": everything in hand). Checked against the engine, then lit up; the rest is dimmed. */
+  can?: string[] | 'all';
+  /** Components to light up, by slot. */
+  lit?: string[];
+}
+
+/** A short scripted piece of a real game, played by the engine on the table view. */
+export interface Example {
+  id: string;
+  title: string;
+  /** Rule points it shows. */
+  covers: string[];
+  /** Whose eyes we see through. */
+  viewer: string;
+  names: Record<string, string>;
+  /** The starting deal: zone id -> slots, bottom first. */
+  setup: Record<string, string[]>;
+  /** Zone that takes whatever the setup displaces. */
+  spill: string;
+  /** Moves made before the example opens, unseen; then `beforeAuto` first-legal moves. */
+  before?: [string, string][];
+  beforeAuto?: number;
+  /** Zones left out of the picture (empty or beside the point). */
+  hide?: string[];
+  steps: ExampleStep[];
+}
+
+/** Learn to play: rules in plain words, at three levels where written, lessons and strategy. */
 export interface Learn {
   /** One paragraph: what the game is and how you win. */
   quick: string;
@@ -98,4 +163,8 @@ export interface Learn {
   rules: { heading: string; lines: string[] }[];
   lessons: Lesson[];
   strategy: Strategy;
+  /** The exact rules as a checklist, and the three texts held to it. */
+  points?: RulePoint[];
+  levels?: Record<Level, LevelSection[]>;
+  examples?: Example[];
 }

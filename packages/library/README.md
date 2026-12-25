@@ -12,3 +12,20 @@ Rules for this folder:
   or traced from another piece set, font or picture.
 - Rule packs stay neutral (no titles, no art). The assets of published games
   never come here: they stay private on the person's own device.
+
+## Rules at three levels, and animated examples
+
+`Learn.levels` holds the rules written for a beginner, a regular player and an
+expert; `Learn.points` is the exact rules text (`docs/games/<game>.md`) as a
+checklist, one entry per rule, each with the key facts a paragraph must state.
+Every paragraph lists the points it covers. A level may shorten or reorder, never
+leave out or change; the advanced level may cover a point with a genre term
+(`terms`). `apps/web/src/levels.test.ts` enforces all of this for every game that
+has levels.
+
+`Learn.examples` are short scripts: a deal, some moves, a caption per step. The
+engine plays them (`apps/web/src/examples.ts`), so an illegal move or a wrong
+`can` list fails the tests; the pictures come from the engine's own event log and
+are drawn by the ordinary table view (`apps/web/src/ui/example.ts`). There is no
+animation code per game. `cards/hearts-levels.ts` and `cards/hearts-examples.ts`
+are the pattern to copy.

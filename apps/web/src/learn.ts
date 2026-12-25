@@ -6,7 +6,10 @@
 import { library, type BundledGame, type Lesson } from '@ludidux/library';
 import { packs } from './packs.js';
 import { h } from './ui/render.js';
-import { cardFaceSvg, cardName } from './ui/cards.js';
+import { cardFaceSvg, cardName, registerStandardDecks } from './ui/cards.js';
+import { levelsReader } from './ui/levels.js';
+
+registerStandardDecks(Object.values(packs));
 
 const app = document.getElementById('app')!;
 const M = 36, SQ = 100;
@@ -58,7 +61,9 @@ function gamePage(id: string, g: BundledGame) {
     : h('p', { class: 'learn-play' }, 'The rule pack for this game is not in this build yet.');
   const tabs = ['Rules', 'Lessons', 'Strategy'];
   const panes: HTMLElement[] = [
-    h('section', { class: 'learn-pane' }, ...l.rules.flatMap((s) => [h('h3', {}, s.heading), list(s.lines)])),
+    short && l.levels
+      ? h('section', { class: 'learn-pane' }, levelsReader(packs[short], l, { inline: true }))
+      : h('section', { class: 'learn-pane' }, ...l.rules.flatMap((s) => [h('h3', {}, s.heading), list(s.lines)])),
     h('section', { class: 'learn-pane' }, ...l.lessons.map((ls) => h('article', { class: `lesson${ls.position ? '' : ' card-lesson'}` }, diagram(g, ls), h('div', {}, h('h3', {}, ls.title), h('p', { class: 'idea' }, ls.idea), h('p', {}, ls.text))))),
     h(
       'section',

@@ -1,8 +1,13 @@
 // Learn Hearts: our own words, matching docs/games/hearts.md.
 
 import type { Learn } from '../types.js';
+import { heartsExamples } from './hearts-examples.js';
+import { heartsLevels, heartsPoints } from './hearts-levels.js';
 
 export const hearts: Learn = {
+  points: heartsPoints,
+  levels: heartsLevels,
+  examples: heartsExamples,
   quick:
     'Four players each try to take as few penalty cards as possible. Every heart you win in a trick costs a point and the queen of spades costs thirteen. Lowest score wins, unless someone takes every penalty card: then they score nothing and everyone else takes 26.',
   rules: [
