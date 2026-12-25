@@ -103,6 +103,8 @@ export interface RulePoint {
   says: string;
   /** Words a paragraph covering this point must contain: one from each list. */
   must?: string[][];
+  /** A false version of the rule: the contradiction check must be able to tell it from `says`. */
+  wrong?: string;
 }
 
 /** A paragraph of a rules text, tied to the points it covers, so a rule change shows what to rewrite. */
