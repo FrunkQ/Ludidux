@@ -303,7 +303,14 @@ for (let r = first; r < first + rounds; r++) {
   const mined = await mine(r);
   // --try-notes file.json: notes written by a person or from a guide ([{text, fact, stage, weight, plan?, author?}]),
   // tested first, in the first round of this run, each plan as one group; same paired games, same bar.
-  const tips: StrategyNote[][] = r === first && opt('try-notes') ? groupTips(JSON.parse(readFileSync(opt('try-notes')!, 'utf8')) as Partial<StrategyNote>[], r) : [];
+  const rawTips: StrategyNote[][] = r === first && opt('try-notes') ? groupTips(JSON.parse(readFileSync(opt('try-notes')!, 'utf8')) as Partial<StrategyNote>[], r) : [];
+  // --tip-scales 0.25,1: a tip's right strength is a guess, so each is tried at several (a tip pushed too hard
+  // crowds out everything else; one pushed too softly changes nothing). Each strength is its own candidate.
+  const scales = (opt('tip-scales', '1') ?? '1').split(',').map(Number).filter((x) => x > 0);
+  let tipId = book.notes.length + rawTips.flat().length;
+  const tips: StrategyNote[][] = rawTips.flatMap((g) =>
+    scales.map((k) => (k === 1 ? g : g.map((n) => ({ ...n, id: `n${++tipId}`, weight: round2(n.weight * k), plan: `${n.plan ?? n.id} x${k}`, basis: `${n.basis} (strength x${k})` })))),
+  );
   const cands = [...tips, ...mined];
   console.log(`round ${r}: ${cands.length} candidates (game ~${book.meanAnswers} answers)`);
   let best: { c: StrategyNote[]; e: NoteEvidence } | null = null;
