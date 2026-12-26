@@ -92,7 +92,7 @@ export const chessLevels: Record<Level, LevelSection[]> = {
         { text: 'If it is your turn, you are not in check, and you have no move you are allowed to make, that is stalemate. The game is a draw, which means nobody wins. Watch out for this when you are far ahead!', covers: ['R10.stale'], example: 'stalemate' },
         { text: 'It is also a draw if there are too few pieces left to trap a king: just the two kings, or the kings with a single bishop or knight. The same goes for kings with nothing but bishops that all stand on squares of the same colour.', covers: ['R11.dead'] },
         { text: 'Two more rules stop a game from going on for ever. It is a draw if exactly the same position comes up for the fifth time with the same player to move. It is also a draw if both players make 75 moves in a row without moving a pawn or making a capture.', covers: ['R12.five', 'R12.quiet'] },
-        { text: 'In clubs, players also use clocks, may agree to a draw, claim one sooner, or resign. You do not need any of that here, and this version does not use it.', covers: ['R12.claim'] },
+        { text: 'This version has no clocks, no resigning, no agreed draws, and no draws that a player has to claim. You may meet those in clubs.', covers: ['R12.claim'] },
       ],
     },
   ],

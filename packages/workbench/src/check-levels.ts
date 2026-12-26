@@ -18,7 +18,7 @@ const learn = library[`ldx.${short}`]?.learn;
 if (!learn?.levels || !learn.points) throw new Error(`${short} has no rule levels`);
 
 const ANSWERS = {
-  agrees: 'The text says this, or it follows from what the text says (common card game terms the text uses count).',
+  agrees: 'The text says this, or it follows from what the text says (common game terms the text uses count).',
   contradicts: 'The text says something that cannot be true together with this statement.',
   silent: 'The text does not say either way.',
 };
@@ -32,7 +32,7 @@ for (const [level, sections] of Object.entries(learn.levels)) {
       const statement = kind === 'true' ? pt.says : pt.wrong;
       if (!statement) continue;
       jobs.push(async () => {
-        const r = await askJev(`levels-${short}`, `Rules of a card game:\n\n${text}`, `Going only by the rules text, how does it stand to this statement? Statement: "${statement}"`, ANSWERS);
+        const r = await askJev(`levels-${short}`, `Rules of a game:\n\n${text}`, `Going only by the rules text, how does it stand to this statement? Statement: "${statement}"`, ANSWERS);
         return { level, id: pt.id, kind, statement, choice: r.choice, sure: r.choice ? (r.probabilities[r.choice] ?? 0) : 0 };
       });
     }
