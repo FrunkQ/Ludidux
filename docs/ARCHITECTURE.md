@@ -107,6 +107,23 @@ block (`packages/core/src/legacy.ts`; Kit words in `@ludidux/kit` `legacy`).
 - Saved edits on a hidden card are part of its face: a phone's sealed copy
   does not carry them (as with the side a hidden card shows).
 
+## Designer's Delight Box (standard parts and colours)
+
+Parts any game can use without art of its own (Alex, 26 Dec 2026): number and symbol
+cards, six plain pieces and more meeple outlines, in ten colours (the rainbow, black,
+white, brown), each colour with its own icon. A component's `look` names a part as
+neutral data (`packages/core/src/look.ts`); `packages/library/src/box` draws it; the
+Kit's `standard` helpers write the rows. Drawing order: the person's own pictures,
+the library's art, the look, then the plain box. Everything is on `/box.html`.
+
+**Players' colours.** Players pick from the ten. `seatColours` gives each seat a
+different one: a player whose colour is taken, or who picked none, gets the game's
+usual colour if free, else the next free. Every device works it out the same way from
+the table's list. A bundled game names its sides and their usual colours (`sides`:
+chess has White and Black); its pieces are then drawn in the players' colours and the
+rules text and examples at the table follow: "Orange (as White) goes first"
+(`inPlayersColours`). The Learn pages keep the usual names.
+
 ## Interactive manual (rules helper)
 
 `packages/core/src/manual.ts` reads a pack's rule graph with fixed code, no

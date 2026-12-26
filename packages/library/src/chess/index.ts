@@ -3,6 +3,8 @@
 
 import { ASSET_FORMAT, type AssetItem, type AssetPack } from '@ludidux/intake';
 import type { BundledGame } from '../types.js';
+import type { BoxColour } from '@ludidux/core';
+import { ICON, INK, type Sides } from '../box/colours.js';
 import { boardSvg, KINDS, pieceSvg, type Kind } from './art.js';
 import { chessLearn } from './learn.js';
 
@@ -43,8 +45,20 @@ function face(props: Record<string, unknown>): string | undefined {
   return kind && (side === 1 || side === 2) ? key(kind, side) : undefined;
 }
 
+const SIDES: Sides = { names: ['White', 'Black'], colours: ['white', 'black'] };
+const tinted = new Map<string, string>();
+/** A piece in its player's colour, with that colour's icon on the base. The usual white and black stay as drawn. */
+function tint(props: Record<string, unknown>, colour: BoxColour): string | undefined {
+  const kind = KINDS[Number(props.kind) - 1];
+  const side = Number(props.side);
+  if (!kind || (side !== 1 && side !== 2) || colour === SIDES.colours[side - 1]) return undefined;
+  const k = `${kind}|${side}|${colour}`;
+  if (!tinted.has(k)) tinted.set(k, pieceSvg(kind, side, INK[colour], ICON[colour]));
+  return tinted.get(k);
+}
+
 /** Board moves are prompt answers like "e2e4" or "e7e8q"; squares as [file, rank] from 0. */
-function moveSquares(choice: unknown): { from: [number, number]; to: [number, number]; extra?: string } | undefined {
+export function moveSquares(choice: unknown): { from: [number, number]; to: [number, number]; extra?: string } | undefined {
   if (typeof choice !== 'string') return undefined;
   const m = /^([a-z])(\d+)([a-z])(\d+)([a-z]?)$/.exec(choice);
   if (!m) return undefined;
@@ -60,6 +74,8 @@ function game(rulePack: string, title: string, size: number, counts: Record<Kind
     assets: assets(rulePack, title, size, counts),
     art,
     face,
+    tint,
+    sides: SIDES,
     name: (props) => {
       const kind = KINDS[Number(props.kind) - 1];
       return kind ? `${SIDE[Number(props.side) === 2 ? 2 : 1].toLowerCase()} ${kind}` : undefined;

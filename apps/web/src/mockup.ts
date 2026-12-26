@@ -3,7 +3,8 @@
 // a person can play every seat, scrub the timeline, and see exactly what each
 // device is sent. No network.
 
-import { Session, type SaveFile } from '@ludidux/core';
+import { BOX_COLOURS, Session, type SaveFile } from '@ludidux/core';
+import { colourHex } from '@ludidux/library';
 import { SeatClient, TableHost, memoryLinkPair } from '@ludidux/shell';
 import { packs } from './packs.js';
 import { shelfName } from './shelf.js';
@@ -20,6 +21,22 @@ registerStandardDecks(Object.values(packs));
 const SAVE_KEY = 'mockup';
 const app = document.getElementById('app')!;
 const names: Record<string, string> = {};
+// Colours picked for the seats on this page (?colours=orange,blue sets them; none: the game's usual ones).
+const colours: Record<string, string> = {};
+(new URLSearchParams(location.search).get('colours') ?? '').split(',').forEach((c, i) => {
+  const known = BOX_COLOURS.find((b) => b === c);
+  if (known) colours[`s${i + 1}`] = colourHex(known);
+});
+function colourPick(seat: string): HTMLElement {
+  const sel = h('select', { 'aria-label': `${names[seat]}'s colour` }, h('option', { value: '' }, 'usual colour'), ...BOX_COLOURS.map((c) => h('option', { value: colourHex(c) }, c)));
+  sel.value = colours[seat] ?? '';
+  sel.onchange = () => {
+    if (sel.value) colours[seat] = sel.value;
+    else delete colours[seat];
+    render();
+  };
+  return sel;
+}
 const NAMES = ['Ada', 'Ben', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo'];
 
 let host: TableHost;
@@ -27,7 +44,7 @@ let clients: SeatClient[] = [];
 let scrub: number | null = null; // history index being viewed, or null for live
 let focusSeat = 's1';
 // The rules helper answers for the focused phone (click into a phone to switch).
-const rules = new RulesHelper({ pack: () => (host ? packs[packSel.value] : undefined), names: () => names, onChange: () => render() });
+const rules = new RulesHelper({ pack: () => (host ? packs[packSel.value] : undefined), names: () => names, colours: () => colours, onChange: () => render() });
 
 const packSel = h('select', { 'aria-label': 'game' }, ...Object.keys(packs).map((n) => h('option', { value: n }, shelfName(packs[n], n))));
 const seatsSel = h('select');
@@ -95,7 +112,7 @@ function render() {
   timeLabel.textContent = scrub === null ? `live, move ${total}` : `viewing move ${scrub} of ${total} (read-only)`;
   const past = scrub === null ? null : viewsAt(scrub);
   const tableView = past ? past.view('table') : host.tableView();
-  const tableEl = renderView(tableView, { names });
+  const tableEl = renderView(tableView, { names, colours });
   rules.attach(tableEl, tableView);
   const frames = [h('div', { class: 'frame table-frame' }, h('h2', {}, 'Table'), tableEl)];
   let focusView = tableView;
@@ -105,6 +122,7 @@ function render() {
     if (seat === focusSeat) focusView = v;
     const seatEl = renderView(v, {
       names,
+      colours,
       onChoose: past ? undefined : (p, choice) => c.answer(p.id, choice),
       arrange: arrangerFor(seat),
       others: { open: othersOpen[seat] ?? false, onToggle: (open) => (othersOpen[seat] = open) },
@@ -113,7 +131,7 @@ function render() {
     const frame = h(
       'div',
       { class: `frame phone-frame${seat === focusSeat ? ' focused' : ''}`, 'data-seat': seat },
-      h('h2', {}, `${names[seat]} (${seat})`),
+      h('h2', {}, `${names[seat]} (${seat}) `, colourPick(seat)),
       c.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, c.lastRejection) : null,
       seatEl,
     );

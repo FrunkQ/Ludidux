@@ -30,7 +30,8 @@ export type Shape =
   | { k: 'hex'; size: number; pointy?: boolean }
   | { k: 'circle'; d: number }
   | { k: 'poly'; points: [number, number][] }
-  | { k: 'standard'; name: 'cube' | 'disc' | 'meeple' | 'pawn' | 'cylinder'; colour?: string };
+  /** A piece from the Designer's Delight Box (packages/core/src/look.ts). */
+  | { k: 'standard'; name: 'cube' | 'disc' | 'meeple' | 'pawn' | 'cylinder' | 'house' | 'wizard' | 'guard' | 'robot' | 'cat' | 'sheep' | 'ship' | 'tower' | 'tree'; colour?: string };
 
 /** A die: one entry per face. Rolls still go through the engine's keyed `roll`. */
 export interface DieDef {

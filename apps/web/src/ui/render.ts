@@ -5,12 +5,12 @@
 // move between legal choices only.
 
 import type { Json } from '@ludidux/graph';
-import type { CompView, HiddenView, Prompt, SeatView, ZoneView } from '@ludidux/core';
+import { ownerSeat, type BoxColour, type CompView, type HiddenView, type Prompt, type SeatView, type ZoneView } from '@ludidux/core';
 import { arrangeable, BIN_COLOURS, enableDrag, type HandArranger } from './hand.js';
 import { cardBackSvg, cardFaceSvg, cardName, deckIndex, isStandardCardSlot, isStandardCardType } from './cards.js';
 import { boardEl } from './board.js';
 import { spreadEl, spreadZones } from './spread.js';
-import { bundled, faceSvg } from '@ludidux/library';
+import { bundled, colourHex, faceSvg, inPlayersColours, numberCardArt, numberCardName, pieceArt, seatColours, sideTitle } from '@ludidux/library';
 import { privateBack, privateFace } from './private-faces.js';
 
 /** The pack being drawn (set by renderView; rendering is synchronous). */
@@ -21,7 +21,30 @@ let viewerId = '';
 let viewPrompts: Prompt[] = [];
 /** Zones that belong to a component (agents on a space, cards tucked under a card), by host id: drawn inside the host (set by renderView). */
 let riders = new Map<string, ZoneView[]>();
-const standard = (c: CompView | HiddenView) => isStandardCardType(packId, c.type) && ('hidden' in c || isStandardCardSlot(c.slot));
+/** Every seat's colour at this table, no two alike (set by renderView). */
+let inks: Record<string, BoxColour> = {};
+let seatOrder: string[] = [];
+/** The zone owner of each component on show, for pieces that take their owner's colour (set by renderView). */
+let zoneOwners = new Map<string, string | null>();
+const standard = (c: CompView | HiddenView) => isStandardCardType(packId, c.type) && ('hidden' in c || (!c.look && isStandardCardSlot(c.slot)));
+
+/** The colours of a table: what the players picked, made different, with the game's usual ones for seats that picked none. */
+export const tableColours = (pack: string, seats: string[], picked?: Record<string, string>) => seatColours(seats, picked, bundled(pack)?.sides?.colours);
+/** Rules text in this table's colours. */
+export const inColours = (pack: string, seats: string[], picked?: Record<string, string>) => {
+  const by = tableColours(pack, seats, picked);
+  return (text: string) => inPlayersColours(text, bundled(pack)?.sides, seats.map((s) => by[s]));
+};
+const inkOf = (c: CompView): BoxColour | undefined => {
+  const seat = ownerSeat(c, zoneOwners.get(c.id) ?? null, seatOrder);
+  return seat ? inks[seat] : undefined;
+};
+const lookColour = (c: CompView): BoxColour | undefined => (c.look?.colour === 'owner' ? inkOf(c) : c.look?.colour);
+/** The standard part a component's look names, drawn. */
+function lookSvg(c: CompView): string | undefined {
+  if (!c.look) return undefined;
+  return c.look.std === 'number-card' ? numberCardArt(c.props) : pieceArt(c.look.std, lookColour(c), c.look.mark);
+}
 function svgIn(el: HTMLElement, svg: string): HTMLElement {
   el.innerHTML = svg;
   return el;
@@ -65,12 +88,14 @@ export function describeComponent(c: CompView | HiddenView): string {
   if ('hidden' in c) return `face-down ${c.type}`;
   if (standard(c)) return cardName(c.slot);
   const named = bundled(packId)?.name?.(c.props);
-  if (named) return named;
+  if (named) return inPlayersColours(named, bundled(packId)?.sides, seatOrder.map((s) => inks[s]));
+  if (c.look?.std === 'number-card') return numberCardName(c.props) || c.type;
+  if (c.look) return [lookColour(c), c.type].filter(Boolean).join(' ');
   const props = Object.entries(c.props).map(([k, v]) => `${k} ${v}`).join(', ');
   return `${c.type} ${c.slot}${props ? `: ${props}` : ''}`;
 }
 
-const svgFor = (c: CompView) => faceSvg(packId, c.props);
+const svgFor = (c: CompView) => faceSvg(packId, c.props, bundled(packId)?.tint ? inkOf(c) : undefined) ?? lookSvg(c);
 
 /** A legal answer reachable by clicking a card. */
 interface Pick {
@@ -107,12 +132,13 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
   const main = Object.values(c.props)[0];
   // The person's own picture of this card (from /import.html, on this device) comes first.
   const own = privateFace(packId, c.slot);
-  const art = own || standard(c) ? undefined : faceSvg(packId, c.props);
+  const art = own || standard(c) ? undefined : svgFor(c);
+  const card = c.look?.std === 'number-card' && !faceSvg(packId, c.props);
   const size = art ? bundled(packId)?.faceSize?.(c.props) : undefined;
   const el = own
     ? h('div', { class: `comp ${c.type} pcard own-art${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: describeComponent(c) }, h('img', { src: own, alt: '' }))
     : art
-    ? svgIn(h('div', { class: `comp ${c.type} lib-piece`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: describeComponent(c), ...(size ? { style: `width:${size[0]}rem;height:${size[1]}rem` } : {}) }), art)
+    ? svgIn(h('div', { class: `comp ${c.type} ${card ? `pcard${c.faceUp ? ' face-up' : ''}` : 'lib-piece'}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: describeComponent(c), ...(size ? { style: `width:${size[0]}rem;height:${size[1]}rem` } : {}) }), art)
     : standard(c)
     ? svgIn(h('div', { class: `comp ${c.type} pcard${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: cardName(c.slot) }), cardFaceSvg(c.slot))
     : h(
@@ -281,6 +307,11 @@ export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
   packId = view.pack;
   viewerId = view.viewer;
   viewPrompts = view.prompts;
+  seatOrder = view.seats;
+  inks = tableColours(view.pack, view.seats, o.colours);
+  zoneOwners = new Map(Object.values(view.zones).flatMap((z) => (z.items ?? []).flatMap((i) => ('hidden' in i ? [] : [[i.id, z.owner] as const]))));
+  // Borders in the colour a player's pieces really have (two players may have picked the same one).
+  const colours = Object.fromEntries(Object.keys(o.colours ?? {}).filter((s) => inks[s]).map((s) => [s, colourHex(inks[s])]));
   const legal = new Map<string, Pick>();
   const legalZones = new Map<string, Prompt>();
   for (const p of view.prompts) {
@@ -317,8 +348,11 @@ export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
     return h('span', { class: 'counter', 'data-counter': k }, `${seat ? `${seatName(seat, o)} ` : ''}${name} ${v}`);
   }));
 
-  const root = h('div', { class: `view${o.large ? ' large' : ''}`, 'data-viewer': view.viewer, style: o.colours?.[view.viewer] ? `--me:${o.colours[view.viewer]}` : '' });
+  const root = h('div', { class: `view${o.large ? ' large' : ''}`, 'data-viewer': view.viewer, style: colours[view.viewer] ? `--me:${colours[view.viewer]}` : '' });
   root.append(h('div', { class: 'status', role: 'status', 'aria-live': 'polite' }, status), counters);
+  const sides = bundled(packId)?.sides;
+  const mySide = view.seats.indexOf(view.viewer);
+  if (sides?.names[mySide]) root.append(h('div', { class: 'my-side' }, `You are ${sideTitle(sides, mySide, inks[view.viewer])}`));
   if (view.prompts.length) root.append(...view.prompts.map((p) => promptEl(p, view, o)));
   if (own.length) root.append(h('div', { class: 'area own' }, ...own.map(([id, z]) => zoneEl(id, z, legal, legalZones, o))));
   const spread = bundled(packId)?.spread;
@@ -331,7 +365,7 @@ export function renderView(view: SeatView, o: RenderOptions = {}): HTMLElement {
     const st = view.status[seat];
     return h(
       'section',
-      { class: `seat-area${st === 'out' ? ' out' : ''}`, style: o.colours?.[seat] ? `--seat:${o.colours[seat]}` : '' },
+      { class: `seat-area${st === 'out' ? ' out' : ''}`, style: colours[seat] ? `--seat:${colours[seat]}` : '' },
       h('div', { class: 'zone-head' }, h('span', {}, seatName(seat, o)), h('span', { class: 'count' }, st)),
       ...zs.map(([id, z]) => zoneEl(id, z, legal, legalZones, o)),
     );

@@ -1,4 +1,6 @@
+import type { BoxColour } from '@ludidux/core';
 import type { AssetPack } from '@ludidux/intake';
+import type { Sides } from './box/index.js';
 
 /** A square board drawn under the pieces, with click-to-move from prompt answers. */
 export interface BoardSpec {
@@ -52,6 +54,13 @@ export interface BundledGame {
   /** Plain words for a component, from its props (e.g. "black knight"). */
   name?: (props: Record<string, unknown>) => string | undefined;
   board?: BoardSpec;
+  /**
+   * What the rules call each side, by seat, and its usual colour. Pieces are drawn in
+   * the players' own colours and the rules text follows: "Orange (as White) goes first".
+   */
+  sides?: Sides;
+  /** A component's picture in its player's colour (none: the art in `face`). */
+  tint?: (props: Record<string, unknown>, colour: BoxColour) => string | undefined;
   /** Card table drawn as a spread instead of zone boxes. */
   spread?: SpreadSpec;
   /** Zones left out while empty (e.g. eighteen meld places, most unused). */
