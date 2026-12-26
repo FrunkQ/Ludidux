@@ -65,4 +65,21 @@ const summary = Object.fromEntries(
 );
 console.log(JSON.stringify({ pack: name, seats, games, summary }));
 if (dir) writeFileSync(join(dir, 'summary.json'), JSON.stringify({ pack: name, seats, games, kinds, summary }, null, 1));
+// Player ratings: one line per player kind per match, kept for good in runs/player-ratings.jsonl, so a person choosing
+// a model for an AI seat can be told how it is likely to play this game (typical score, win share against whom, cost
+// and time a game). Lines are only comparable within the same line-up (the other players change everyone's scores).
+if (!argv.includes('--no-ratings')) {
+  const ratings = resolve(opt('ratings', 'runs/player-ratings.jsonl')!);
+  mkdirSync(resolve(ratings, '..'), { recursive: true });
+  const at = new Date().toISOString();
+  const lineup = [...kinds].sort().join(',');
+  for (const [k, v] of Object.entries(per)) {
+    if (!v.seatsPlayed) continue;
+    const mean = v.scores.reduce((a, x) => a + x, 0) / v.scores.length;
+    const sd = Math.sqrt(v.scores.reduce((a, x) => a + (x - mean) ** 2, 0) / Math.max(1, v.scores.length - 1));
+    const model = k === 'own-model' ? process.env.LUDIDUX_PLAYER_LINK ?? '' : (mp?.modelOf?.(k) ?? '');
+    appendFileSync(ratings, JSON.stringify({ at, pack: name, seats, lineup, player: k, model, jevHint: k.startsWith('claude') || k === 'own-model' ? process.env.LUDIDUX_JEV_HINT === '1' : undefined, seatGames: v.seatsPlayed, meanScore: Number(mean.toFixed(2)), sd: Number(sd.toFixed(2)), best: Math.max(...v.scores), worst: Math.min(...v.scores), winShare: Number((v.wins / v.seatsPlayed).toFixed(3)), fairShare: Number((1 / seats).toFixed(3)), usdPerGame: Number((v.usd / v.seatsPlayed).toFixed(4)), secPerGame: Math.round(v.ms / v.seatsPlayed / 1000), msPerMove: v.moves ? Math.round(v.ms / v.moves) : 0 }) + '\n');
+  }
+  console.log(`ratings added to ${ratings}`);
+}
 void seatPlayers;

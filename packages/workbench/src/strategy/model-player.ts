@@ -185,7 +185,30 @@ export function matchOption<O extends { id: string; words: string }>(options: O[
   return within.length === 1 ? within[0] : undefined;
 }
 
-function claudePlayer(seed: string, model: string, name: string): Player {
+type Client = { call(r: { job: string; system?: string; prompt: string; maxTokens: number; effort?: 'low' }): Promise<{ text: string; model: string; tokens: Parameters<typeof costOf>[1]; usd?: number }> };
+
+/**
+ * Bring your own strategy model: any chat model reached through a Link (packages/links), so the same seat works with
+ * the person's own API key, a local LLM (LM Studio, Ollama) or a model lent by their Ovid server. Pick it with
+ * LUDIDUX_PLAYER_LINK = a link id from ~/.ludidux/links.json, or "<provider>:<model>" (e.g. openrouter:google/gemma-4-31b-it,
+ * ollama:gemma4). Cost comes from the provider when it reports one (OpenRouter does), else the link's price, else 0 for local.
+ */
+async function linkClient(spec = process.env.LUDIDUX_PLAYER_LINK ?? ''): Promise<{ client: Client; label: string }> {
+  const links = await import('@ludidux/links');
+  const node = await import('@ludidux/links/node');
+  const { clientFor } = await import('../pipeline/link-model.js');
+  const all = node.loadLinks();
+  const saved = all.list.find((l) => l.id === spec) ?? (spec === '' ? links.linkFor('play', all) : undefined);
+  const i = spec.indexOf(':');
+  const link = saved ?? (i > 0 && links.isProvider(spec.slice(0, i)) ? node.cleanLink({ id: spec, title: spec, provider: spec.slice(0, i) as never, model: spec.slice(i + 1) }) : undefined);
+  if (!link) throw new Error(`LUDIDUX_PLAYER_LINK must be a saved link id or "<provider>:<model>" (got "${spec}")`);
+  const keys = links.chainKeys(node.fileKeys(), links.envKeys(process.env));
+  return { client: clientFor(link, { keys, household: node.loadHousehold() }) as unknown as Client, label: link.title || link.model };
+}
+
+function claudePlayer(seed: string, model: string, name: string, make?: () => Promise<{ client: Client; label: string }>): Player {
+  let client: Client | undefined;
+  let decisions = 0;
   let pad = '';
   return {
     name,
@@ -202,9 +225,22 @@ function claudePlayer(seed: string, model: string, name: string): Player {
         PAD_RULES,
         'Answer with JSON only: {"choice": "<option id>", "why": "<one or two plain sentences: the plan behind this move>", "tip": "<one short lesson a learner can reuse>", "pad": "<your rewritten scratchpad>"}',
       ].filter(Boolean).join('\n\n');
-      const prompt = `${c.state}${padPrompt(pad)}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => `${o.id}: ${o.words}`).join('\n')}`;
-      const reply = await new AnthropicModel(model).call({ job: 'stream.play.claude', system, prompt, maxTokens: 3000, effort: 'low' });
-      const usd = costOf(reply.model, reply.tokens);
+      // Jev as an add-on (LUDIDUX_JEV_HINT=1): a fraction-of-a-cent quick judge rates the options first; the model sees its
+      // top three as a second opinion, not an order. Options are turned each call because Jev leans to the first one.
+      let hint = '';
+      if (process.env.LUDIDUX_JEV_HINT === '1' && c.options.length > 2) {
+        const turn = decisions++ % c.options.length;
+        const order = [...c.options.slice(turn), ...c.options.slice(0, turn)];
+        const j = await askJev(seed, [read('LUDIDUX_RULES'), c.state, pad ? `Notepad:\n${pad}` : ''].filter(Boolean).join('\n\n'), `Seat ${seat}: which option is best now?`, Object.fromEntries(order.map((o) => [o.id, o.words]))).catch(() => null);
+        if (j) {
+          const top = Object.entries(j.probabilities).sort((a, b) => b[1] - a[1]).slice(0, 3);
+          hint = `\n\nA quick judge's second opinion (weigh it, don't just follow it): ${top.map(([id, pr]) => `${id} ${Math.round(pr * 100)}%`).join(', ')}.`;
+        }
+      }
+      const prompt = `${c.state}${padPrompt(pad)}${hint}\n\nDecision "${c.prompt}". Options:\n${c.options.map((o) => `${o.id}: ${o.words}`).join('\n')}`;
+      client ??= make ? (await make()).client : (new AnthropicModel(model) as unknown as Client);
+      const reply = await client.call({ job: 'stream.play.claude', system, prompt, maxTokens: 3000, effort: 'low' });
+      const usd = reply.usd ?? costOf(reply.model, reply.tokens);
       record({ run: seed, job: 'stream.play.claude', model: reply.model, tokens: reply.tokens, usd });
       let out: { choice?: string; why?: string; tip?: string; pad?: string } = {};
       try {
@@ -262,6 +298,7 @@ function coachPlayer(seed: string, model: string, name: string): Player {
 }
 
 registerPlayer({ id: 'jev', label: 'Jev (quick, cheap)', about: 'A fast decision model picks one of the listed options from what its seat can see. Gives a ranking, not words.', sync: false, paid: true, make: (seed) => jevPlayer(seed) });
+registerPlayer({ id: 'own-model', label: 'Your own model (key, local or Ovid)', about: 'The same player as Claude Haiku/Sonnet (tips, notepad, reasons), on any chat model you wire up: your own API key, a local LLM, or one your Ovid server lends. Set LUDIDUX_PLAYER_LINK.', sync: false, paid: true, make: (seed) => claudePlayer(seed, '', 'own-model', () => linkClient()) });
 registerPlayer({ id: 'claude-haiku', label: 'Claude Haiku (explains)', about: 'Picks from what its seat can see and says why in plain words, with a tip for a learner.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-haiku-5-5', 'claude-haiku') });
 registerPlayer({ id: 'claude-sonnet', label: 'Claude Sonnet (explains well)', about: 'As Haiku, with deeper play and clearer teaching. Costs more per move.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-sonnet-5-6', 'claude-sonnet') });
 registerPlayer({ id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (older)', about: 'The older Sonnet, kept to compare with runs before 26 Dec 2026.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-sonnet-5-5', 'claude-sonnet-5-5') });
@@ -276,3 +313,8 @@ export const jevJudge = async (seed: string, state: string, plans: { id: string;
   const j = await askJev(seed, [read('LUDIDUX_RULES'), state].filter(Boolean).join('\n\n'), `Seat ${seat}: given this position and what the other seats seem to be going for, which of these strategies holds up best from here on? A strategy for an earlier stage of the game than the current one no longer applies. A strategy that another seat is gathering for too will be contested, so it pays less. Keep more than one way to score open.`, Object.fromEntries(order.map((p) => [p.id, p.text])));
   return j.probabilities;
 };
+
+/** The model behind a player kind, for the ratings record. */
+export function modelOf(kind: string): string {
+  return ({ 'claude-haiku': 'claude-haiku-5-5', 'claude-sonnet': 'claude-sonnet-5-6', 'claude-sonnet-5-5': 'claude-sonnet-5-5', 'coach-haiku': 'claude-haiku-5-5', 'coach-sonnet': 'claude-sonnet-5-6', jev: 'typesafe/jev-1.14' } as Record<string, string>)[kind] ?? '';
+}
