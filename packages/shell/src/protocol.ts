@@ -16,9 +16,10 @@ export interface Capabilities {
 }
 
 export type ClientMsg =
-  | { t: 'identify'; playerId: string; name: string; colour?: string; lastV?: number; caps?: Capabilities; wantSeat?: SeatId }
+  | { t: 'identify'; playerId: string; name: string; colour?: string; lastV?: number; caps?: Capabilities; wantSeat?: SeatId; ai?: boolean }
   | { t: 'answer'; prompt: string; v: number; choice: Json }
-  /** This player's own notepad, whole. With `seat`, an edit of that AI player's notepad, made from the text `base`. */
+  /** This player's own notepad, whole (with `base`, the text it was written from: lines others added since are kept).
+   *  With `seat`, an edit of that AI player's notepad, made from the text `base`. */
   | { t: 'note'; text: string; seat?: SeatId; base?: string }
   /** Let the others read this player's notepad, or stop. */
   | { t: 'share'; shared: boolean }

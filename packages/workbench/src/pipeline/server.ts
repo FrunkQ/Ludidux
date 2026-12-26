@@ -26,6 +26,7 @@ import { cleanLink, fileKeys, loadHousehold, loadLinks, saveHousehold, saveLinks
 import { clientFor } from './link-model.js';
 import { FakeModel, Ledger, PRICES, attachmentTokens, priceOf, registerPrice, pdfPages, type Attachment, type ModelClient, type ModelRequest, type SourceRole } from './model.js';
 import { dryRunItems } from './items.js';
+import { Relay } from './relay.js';
 import { componentSheet, runPipeline, type PersonHooks } from './pipeline.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -331,8 +332,12 @@ const json = (res: ServerResponse, code: number, data: unknown) => {
   res.end(JSON.stringify(data));
 };
 
+// AI apps on this computer (packages/seat) join a table page served from here.
+const relay = new Relay([`http://localhost:${port}`, `http://127.0.0.1:${port}`]);
+
 async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
   if (!url.pathname.startsWith('/api/')) return false;
+  if (await relay.handle(req, res, url)) return true;
   // Only this page may act: a POST must come from this server's own origin (another website cannot start or steer runs).
   if (req.method === 'POST') {
     const origin = req.headers.origin ?? '';

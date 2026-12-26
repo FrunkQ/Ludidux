@@ -17,7 +17,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Json } from '@ludidux/graph';
 import { legalAnswers, view, type GameState, type Runtime, type SeatId } from '@ludidux/core';
-import { registerPlayer, rolloutPlayer, type Player, type Considered } from '@ludidux/referee';
+import { matchOption, registerPlayer, rolloutPlayer, type Player, type Considered } from '@ludidux/referee';
+export { matchOption };
 import { AnthropicModel, costOf } from '../pipeline/model.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -166,28 +167,10 @@ const PAD_RULES =
   'You keep a private scratchpad from turn to turn in this game (under 120 words). Rewrite it every turn with: PLAN (your current plan and the backup plans you keep open), SET UP (what earlier turns set up that later turns should cash in), OPPONENTS (for each other seat: what they seem to be going for, from what they took and hold in view, and what they are likely to do in their next turn or two), CHECK (assumptions to test against what happens next). Keep what still holds, change what the board has proved wrong, and never rely on cards you cannot see. A person watching may have typed over your scratchpad or added lines: treat their changes as suggestions from a player at the table, weigh them against the board, follow them when they hold up, and say in the scratchpad when you set one aside and why.';
 const padPrompt = (pad: string) => (pad ? `\n\nYour scratchpad from your last turn:\n${pad}` : '\n\nYour scratchpad is empty: this is your first decision.');
 
-/**
- * Finds the option a model meant: its id first, then (models often answer with what the option says, such as a space or
- * card name, instead of its id) an option whose words are exactly the reply, then the one option whose words contain it.
- * Ambiguous replies match nothing, so the caller's fallback still applies.
- */
+/** Pulls the fields of a broken JSON reply out one by one. */
 export function fieldsOf(text: string): Record<string, string | undefined> {
   const field = (k: string) => text.match(new RegExp(`"${k}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)`))?.[1];
   return { choice: field('choice'), why: field('why'), tip: field('tip'), pad: field('pad') };
-}
-
-export function matchOption<O extends { id: string; words: string }>(options: O[], choice: unknown): O | undefined {
-  if (choice == null) return undefined;
-  const raw = String(choice).trim();
-  const byId = options.find((o) => o.id === raw) ?? options.find((o) => o.id.toLowerCase() === raw.toLowerCase());
-  if (byId) return byId;
-  const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const r = norm(raw.replace(/^[^:]{1,6}:\s*/, (m) => (options.some((o) => norm(o.id) === norm(m.slice(0, -1))) ? '' : m)));
-  if (!r) return undefined;
-  const exact = options.filter((o) => norm(o.words) === r);
-  if (exact.length === 1) return exact[0];
-  const within = options.filter((o) => ` ${norm(o.words)} `.includes(` ${r} `));
-  return within.length === 1 ? within[0] : undefined;
 }
 
 type Client = { call(r: { job: string; system?: string; prompt: string; maxTokens: number; effort?: 'low' }): Promise<{ text: string; model: string; tokens: Parameters<typeof costOf>[1]; usd?: number }> };

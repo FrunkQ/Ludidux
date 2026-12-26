@@ -15,5 +15,9 @@
     "@ludidux/kit": "0.1.0",
     "@ludidux/links": "0.1.0",
     "@ludidux/referee": "0.1.0"
+  },
+  "devDependencies": {
+    "@ludidux/seat": "0.1.0",
+    "@ludidux/shell": "0.1.0"
   }
 }

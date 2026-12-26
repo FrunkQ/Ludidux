@@ -12,6 +12,8 @@ export interface Identity {
   playerId: string;
   name: string;
   colour?: string;
+  /** An AI plays this seat (the person's own AI app): its notepad follows the rules for AI players' notes. */
+  ai?: boolean;
 }
 
 export class SeatClient {
@@ -69,6 +71,11 @@ export class SeatClient {
     this.notes = { ...this.notes, own: { ...this.notes.own, text } };
     this.unsaved = text;
     this.post({ t: 'note', text });
+  }
+
+  /** Rewrite the notepad from the text `base`; the table keeps any lines someone else added meanwhile (an AI's notes in a learning game). */
+  rewriteNotes(text: string, base: string): void {
+    this.post({ t: 'note', text, base });
   }
 
   shareNotes(shared: boolean): void {

@@ -18,6 +18,7 @@ import { registerStandardDecks } from './ui/cards.js';
 import { HandArranger } from './ui/hand.js';
 import { RulesHelper } from './ui/manual.js';
 import { Notepad } from './ui/notepad.js';
+import { AskAi } from './ui/ask-ai.js';
 
 registerStandardDecks(Object.values(packs));
 
@@ -146,12 +147,27 @@ function join(code: string, name: string) {
     share: (shared) => client.shareNotes(shared),
     edit: (seat, text, base) => client.editNotes(seat, text, base),
     onToggle: () => {
+      if (notes.open) ask.toggle(false);
       // One sheet at a time on a small screen.
       if (notes.open && rules.open && window.innerWidth < 1024) rules.hide();
       render();
     },
   });
   client.onNotes(() => notes.update());
+
+  // Advice from the player's own chat app: copy the question, paste the reply.
+  const ask = new AskAi({
+    view: () => client.view,
+    pack: () => Object.values(packs).find((p) => p.id === client.game?.pack),
+    names: () => client.names,
+    notes: () => client.notes?.own?.text ?? '',
+    play: (prompt, choice) => client.answer(prompt, choice),
+    onToggle: () => {
+      if (ask.open) notes.toggle(false);
+      if (ask.open && rules.open && window.innerWidth < 1024) rules.hide();
+      render();
+    },
+  });
 
   // The phone runs the same Core as the table, on its sealed state: a filled-in
   // guess at what it cannot see. A quick look-ahead bot suggests a move.
@@ -176,7 +192,7 @@ function join(code: string, name: string) {
   }
 
   const dispatch = (a: Parameters<ChoiceNavigator['act']>[0]) => {
-    if (!notes.typing) new ChoiceNavigator(app).act(a);
+    if (!notes.typing && !ask.typing) new ChoiceNavigator(app).act(a);
   };
   keyboardPlugin.start(dispatch);
   gamepadPlugin.start(dispatch);
@@ -218,9 +234,12 @@ function join(code: string, name: string) {
     const hintBtn = v?.prompts.length ? h('button', {}, 'Hint') : null;
     if (hintBtn) hintBtn.onclick = suggest;
     if (hintBtn) head.append(hintBtn);
-    if (rules.open && notes.open && window.innerWidth < 1024) notes.toggle(false);
+    if (rules.open && window.innerWidth < 1024) {
+      notes.toggle(false);
+      ask.toggle(false);
+    }
     if (v) head.append(rules.button());
-    if (client.seat) head.append(notes.button());
+    if (client.seat) head.append(notes.button(), ask.button());
     notes.update();
     const body = v
       ? renderView(v, {
@@ -233,6 +252,8 @@ function join(code: string, name: string) {
           others: { open: showOthers, onToggle: (open) => localStorage.setItem(OTHERS_KEY, (showOthers = open) ? '1' : '0') },
         })
       : h('p', {}, 'Waiting for the table...');
+    // After the view is drawn: components are named by the game on screen.
+    ask.update();
     if (v) rules.attach(body, v);
     app.replaceChildren(head, hintNote ? h('p', { class: 'net', role: 'status' }, hintNote) : '', client.lastRejection ? h('p', { class: 'rejected', role: 'alert' }, client.lastRejection) : '', body, rules.panel(v) ?? '');
     // Buzz when it becomes this player's turn.

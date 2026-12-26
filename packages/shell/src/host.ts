@@ -57,6 +57,8 @@ export interface SeatOwner {
   playerId: string;
   name: string;
   colour?: string;
+  /** An AI plays this seat from its own app (the seat connector). */
+  ai?: boolean;
 }
 
 export interface SeatInfo {
@@ -220,6 +222,8 @@ export class TableHost {
         const who = this.owners.get(s);
         const note = who && people[who.playerId];
         if (bot) others.push({ seat: s, ai: true, text: ai[s] ?? '', editable: bot.player.readsNotes });
+        // An AI that joined from its own app: its notes are open like any AI player's, and it reads them each turn.
+        else if (who?.ai) others.push({ seat: s, ai: true, text: note?.text ?? '', editable: true });
         else if (note?.shared) others.push({ seat: s, ai: false, text: note.text, editable: false });
       }
     }
@@ -228,10 +232,14 @@ export class TableHost {
 
   /** Type over an AI player's notepad, as a suggestion it reads on its next turn. Learning games only. */
   editPlayerNotes(seat: SeatId, text: string, base?: string): boolean {
-    const ai = this.ais.get(seat);
-    if (this.notes.mode !== 'learning' || !ai?.player.readsNotes) return false;
-    const now = this.notes.ai[seat] ?? '';
-    this.notes.ai[seat] = base === undefined || base === now ? clipNote(text) : clipNote(mergeNote(base, text, now), true);
+    if (this.notes.mode !== 'learning') return false;
+    const edited = (now: string) => (base === undefined || base === now ? clipNote(text) : clipNote(mergeNote(base, text, now), true));
+    const guest = this.owners.get(seat);
+    if (guest?.ai) {
+      const note = (this.notes.people[guest.playerId] ??= { text: '', shared: false });
+      note.text = edited(note.text);
+    } else if (this.ais.get(seat)?.player.readsNotes) this.notes.ai[seat] = edited(this.notes.ai[seat] ?? '');
+    else return false;
     this.notesChanged();
     return true;
   }
@@ -367,7 +375,7 @@ export class TableHost {
         }
         const mine = this.ownNote(peer);
         if (!mine) return;
-        mine.text = clipNote(msg.text);
+        mine.text = typeof msg.base === 'string' ? clipNote(mergeNote(msg.base, mine.text, msg.text), true) : clipNote(msg.text);
         this.sendNotes(peer, true);
         return this.notesChanged();
       }
@@ -396,7 +404,7 @@ export class TableHost {
       const free = this.session.state.seats.filter((s) => !this.owners.has(s) && !this.ais.has(s));
       seat = msg.wantSeat && free.includes(msg.wantSeat) ? msg.wantSeat : (free[0] ?? null);
     }
-    if (seat) this.owners.set(seat, { playerId: msg.playerId, name: msg.name, colour: msg.colour });
+    if (seat) this.owners.set(seat, { playerId: msg.playerId, name: msg.name, colour: msg.colour, ...(msg.ai === true ? { ai: true } : {}) });
     // A player can only be connected once: an older connection for the same player loses the seat.
     for (const [id, other] of this.peers) if (other !== peer && other.playerId === msg.playerId) this.disconnect(id);
     peer.seat = seat;

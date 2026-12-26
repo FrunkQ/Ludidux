@@ -28,3 +28,6 @@
 .notepad-toggle[aria-pressed='true'] { background: #e0b020; color: #1b1b1f; border-color: #e0b020; }
 .ai-note { font-size: 0.85rem; opacity: 0.8; flex-basis: 100%; margin: 0; }
 .seat-list li { flex-wrap: wrap; }
+.ask-ai { border-color: #3b6fd8; }
+.ask-ai details { margin-top: 0.5rem; }
+.ask-said p { margin: 0.5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
