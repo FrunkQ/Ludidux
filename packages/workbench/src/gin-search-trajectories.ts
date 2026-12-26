@@ -86,7 +86,7 @@ export async function searchGames(pack: GamePack, o: { games: number; worlds: nu
   for (let g = 0; g < o.games; g++) {
     const deal = keyedPermutation(o.seed, 'deal', g, 52);
     const t = new Table(pack, deal, `${o.seed}-${g}`);
-    const players = { s1: rolloutPlayer(`${o.seed}-${g}-s1`, { samples: o.samples, depth: o.depth }), s2: rolloutPlayer(`${o.seed}-${g}-s2`, { samples: o.samples, depth: o.depth }) };
+    const players = { s1: rolloutPlayer(`${o.seed}-${g}-s1`, { samples: o.samples, depth: o.depth }, 'rollout'), s2: rolloutPlayer(`${o.seed}-${g}-s2`, { samples: o.samples, depth: o.depth }, 'rollout') };
     const names: string[] = [];
     for (let n = 0; n < 400 && t.prompt && !t.s.result; n++) {
       const seat = t.prompt.seat as 's1' | 's2';
