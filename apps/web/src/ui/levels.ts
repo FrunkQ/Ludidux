@@ -12,7 +12,7 @@ const KEY = 'ludidux.rules.level';
 const LEVELS: { id: Level; label: string; who: string }[] = [
   { id: 'beginner', label: 'Beginner', who: 'New to this kind of game: the goal first, one idea at a time.' },
   { id: 'regular', label: 'Regular', who: 'Every rule in order, in plain words.' },
-  { id: 'advanced', label: 'Advanced', who: 'You know the genre: just what is different here.' },
+  { id: 'advanced', label: 'Advanced', who: 'A few lines to remind you before you play.' },
 ];
 
 export function readLevel(): Level {

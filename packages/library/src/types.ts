@@ -124,7 +124,7 @@ export interface LevelSection {
 /** One step of an animated example: a caption and the moves made under it. */
 export interface ExampleStep {
   say: string;
-  /** Moves made in this step, as [seat, component slot]. The real engine plays them, so an illegal one fails the tests. */
+  /** Moves made in this step, as [seat, component slot or the pack's own answer]. The real engine plays them, so an illegal one fails the tests. */
   play?: [string, string][];
   /** Then this many moves by whoever is next, each taking the first legal choice. */
   auto?: number;
@@ -132,6 +132,10 @@ export interface ExampleStep {
   from?: string;
   /** What the viewer may choose now, by slot ("all": everything in hand). Checked against the engine, then lit up; the rest is dimmed. */
   can?: string[] | 'all';
+  /** Board games: `can` lists moves as the pack's own answers ("g1f3"); with this, only those starting here. */
+  canFrom?: string;
+  /** Board games: squares to light up ("e4"). */
+  squares?: string[];
   /** Components to light up, by slot. */
   lit?: string[];
 }

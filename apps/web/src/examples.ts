@@ -4,7 +4,7 @@
 // code: any pack's example runs the same way.
 
 import { viewEvent, type CompView, type EventView, type GamePack, type HiddenView, type SeatView, type ZoneView } from '@ludidux/core';
-import type { Example, ExampleStep } from '@ludidux/library';
+import { bundled, type Example, type ExampleStep } from '@ludidux/library';
 import { Scenario } from '@ludidux/referee';
 
 /** One component changing place: its id when the viewer may know it. */
@@ -28,6 +28,9 @@ export interface StepRun {
   rest: SeatView;
   /** Component ids the viewer may choose now, when the step shows them; null otherwise. */
   can: string[] | null;
+  /** Board games: squares the moves in `can` end on. */
+  targets: string[];
+  squares: string[];
   lit: string[];
   /** Who put each component in a shared zone, by component id. */
   by: Record<string, string>;
@@ -49,15 +52,16 @@ function findItem(v: SeatView, id: string): CompView | undefined {
 function moveInView(pack: GamePack, v: SeatView, e: EventView, after: SeatView): SeatView {
   const { from, to, comp, at, pos } = e.data as { from: string; to: string; comp?: string; at?: unknown; pos?: number[] };
   const zones: Record<string, ZoneView> = { ...v.zones };
-  const src = zones[from], dst = zones[to];
-  if (!src || !dst) return v;
+  // Either end may be a zone the example leaves out of the picture.
+  const src = zones[from] as ZoneView | undefined, dst = zones[to] as ZoneView | undefined;
   let item: Item | undefined;
-  if (src.items) {
+  if (src?.items) {
     let i = comp ? src.items.findIndex((x) => !('hidden' in x) && x.id === comp) : -1;
     if (i < 0) i = src.items.reduce((last, x, k) => ('hidden' in x ? k : last), -1);
     item = src.items[i];
     zones[from] = { ...src, count: src.count - 1, items: src.items.filter((_, k) => k !== i) };
-  } else zones[from] = { ...src, count: src.count - 1 };
+  } else if (src) zones[from] = { ...src, count: src.count - 1 };
+  if (!dst) return { ...v, zones };
   // What the viewer sees of it in its new place.
   const sees = pack.zones.find((z) => z.name === zoneName(to))?.visibility;
   const open = sees === 'public' || (dst.owner === v.viewer && (sees === 'owner' || sees === 'countOnly'));
@@ -72,6 +76,7 @@ function moveInView(pack: GamePack, v: SeatView, e: EventView, after: SeatView):
 /** Cut the changes between two views into beats: moves between the same two zones go together. */
 function beatsOf(pack: GamePack, before: SeatView, events: EventView[], after: SeatView): Beat[] {
   const beats: Beat[] = [];
+  const board = bundled(pack.id)?.board?.zone;
   let v: SeatView = { ...before, prompts: [], result: null };
   let last: { op: string; from?: string } = { op: '' };
   for (const e of events) {
@@ -80,7 +85,9 @@ function beatsOf(pack: GamePack, before: SeatView, events: EventView[], after: S
       v = moveInView(pack, v, e, after);
       const b = beats[beats.length - 1];
       const flight = { comp: comp ?? '', from, to };
-      if (b && last.op === 'move' && last.from === from && b.to === to) {
+      // On a drawn board a piece leaves as the one that takes its place arrives (a capture, a promotion).
+      const swap = !!board && last.from === board && to === board && b?.to !== board;
+      if (b && last.op === 'move' && ((last.from === from && b.to === to) || swap)) {
         b.view = v;
         b.flights.push(flight);
       } else beats.push({ view: v, op: 'move', to, flights: [flight] });
@@ -130,7 +137,7 @@ export function runExample(pack: GamePack, ex: Example): ExampleRun {
   const start = now;
   const steps: StepRun[] = [];
   for (const s of ex.steps) {
-    const step: StepRun = { say: s.say, beats: [], rest: now, can: null, lit: s.lit ? slotIds(s.lit) : [], by: by() };
+    const step: StepRun = { say: s.say, beats: [], rest: now, can: null, targets: [], squares: s.squares ?? [], lit: s.lit ? slotIds(s.lit) : [], by: by() };
     if (s.from) {
       const prev = steps[steps.length - 1];
       const cut = prev?.beats.findIndex((b) => (s.from === 'counter' ? b.op === 'counter' : b.to !== undefined && zoneName(b.to) === s.from)) ?? -1;
@@ -149,19 +156,30 @@ export function runExample(pack: GamePack, ex: Example): ExampleRun {
     for (let i = 0; i < (s.auto ?? 0); i++) one(() => auto(1));
     step.rest = now;
     step.by = by();
-    if (s.can) step.can = allowed(g, ex, s);
+    if (s.can) Object.assign(step, allowed(pack, g, ex, s));
     steps.push(step);
   }
   return { start, steps };
 }
 
 /** The viewer's legal choices, checked against the script. */
-function allowed(g: Scenario, ex: Example, s: ExampleStep): string[] {
+function allowed(pack: GamePack, g: Scenario, ex: Example, s: ExampleStep): { can: string[]; targets: string[] } {
   const p = g.prompt(ex.viewer);
   if (!p) throw new Error(`example ${ex.id}: "${s.say}": ${ex.viewer} has nothing to choose`);
+  const agree = (engine: string[], script: string[]) => {
+    if (JSON.stringify([...engine].sort()) !== JSON.stringify([...script].sort())) throw new Error(`example ${ex.id}: "${s.say}": the engine allows ${engine.join(' ')}, the script says ${script.join(' ')}`);
+  };
+  const board = bundled(pack.id)?.board;
+  const read = board?.moveSquares;
+  if (board && read && p.options.every((o) => read(o))) {
+    const sq = ([x, y]: [number, number]) => `${String.fromCharCode(97 + x)}${y + 1}`;
+    const moves = (p.options as string[]).map((o) => ({ o, from: sq(read(o)!.from), to: sq(read(o)!.to) })).filter((m) => !s.canFrom || m.from === s.canFrom);
+    agree(moves.map((m) => m.o), s.can as string[]);
+    const starts = new Set(s.canFrom ? [s.canFrom] : moves.map((m) => m.from));
+    const at = Object.entries(g.state.pos).filter(([id, q]) => g.state.where[id] === board.zone && starts.has(sq([q[0], q[1]])));
+    return { can: at.map(([id]) => id), targets: [...new Set(moves.map((m) => m.to))] };
+  }
   const ids = p.options.filter((o): o is string => typeof o === 'string' && o in g.state.components);
-  const slots = ids.map((id) => g.state.components[id].slot).sort();
-  const want = s.can === 'all' ? g.slots(`hand@${ex.viewer}`).sort() : [...(s.can as string[])].sort();
-  if (JSON.stringify(slots) !== JSON.stringify(want)) throw new Error(`example ${ex.id}: "${s.say}": the engine allows ${slots.join(' ')}, the script says ${want.join(' ')}`);
-  return ids;
+  agree(ids.map((id) => g.state.components[id].slot), s.can === 'all' ? g.slots(`hand@${ex.viewer}`) : (s.can as string[]));
+  return { can: ids, targets: [] };
 }

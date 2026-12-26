@@ -22,6 +22,13 @@ const sqName = ([x, y]: [number, number]) => `${String.fromCharCode(97 + x)}${y 
 
 interface Move { p: Prompt; choice: Json; to: [number, number]; extra?: string }
 
+/** Where a square sits on the drawn board, as CSS percentages (a1 bottom left). */
+export function squareStyle(spec: BoardSpec, sq: string): string {
+  const W = spec.w * SQ + 2 * M, H = spec.h * SQ + 2 * M;
+  const x = sq.charCodeAt(0) - 97, y = Number(sq.slice(1)) - 1;
+  return `left:${((M + x * SQ) / W) * 100}%;top:${((M + (spec.h - 1 - y) * SQ) / H) * 100}%;width:${(SQ / W) * 100}%;height:${(SQ / H) * 100}%`;
+}
+
 export function boardEl(z: ZoneView, spec: BoardSpec, art: Record<string, string>, prompts: Prompt[], o: RenderOptions, svgFor: (c: CompView) => string | undefined, viewer = ''): HTMLElement {
   // The second player sees the board turned round, their own pieces nearest them.
   const flip = !!spec.flipFor?.includes(viewer) && !!spec.artFlipped;

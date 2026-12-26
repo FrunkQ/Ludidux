@@ -61,12 +61,30 @@ for (const [id, game] of Object.entries(library)) {
               const ids = (z.items ?? []).flatMap((x) => ('hidden' in x ? [] : [x.id]));
               expect(new Set(ids).size).toBe(ids.length);
             }
-          if (!ex.hide?.includes('won')) for (const b of s.beats) expect(total(b.view), s.say).toBe(total(run.start));
+          // Nothing appears or vanishes, unless it came from or went to a place left out of the picture.
+          if (run.steps.every((x) => x.beats.every((b) => b.flights.every((f) => f.from in run.start.zones && f.to in run.start.zones)))) for (const b of s.beats) expect(total(b.view), s.say).toBe(total(run.start));
           if (s.beats.length) expect(s.beats[s.beats.length - 1].view).toEqual(s.rest);
         }
       });
   });
 }
+
+describe('Chess examples show the outcome their captions give', () => {
+  const l = library['ldx.chess'].learn!;
+  const last = (id: string) => runExample(packOf('ldx.chess'), l.examples!.find((e) => e.id === id)!).steps.at(-1)!.rest;
+  it('checkmate: you win; stalemate: a tie, six pieces up', () => {
+    expect(last('mate').result?.winners).toEqual(['s1']);
+    expect(last('stalemate').result?.winners).toEqual(['s1', 's2']);
+    expect(last('stalemate').zones['taken@s2'].count).toBe(0);
+    expect(last('stalemate').zones['taken@s1'].count).toBe(6);
+  });
+  it('castling moves both pieces at once, and a promoted pawn is a queen', () => {
+    const run = runExample(packOf('ldx.chess'), l.examples!.find((e) => e.id === 'castling')!);
+    expect(run.steps.at(-1)!.beats.map((b) => b.flights.length)).toEqual([2]);
+    const g8 = last('promotion').zones.board.items!.find((i) => !('hidden' in i) && i.at![0] === 6 && i.at![1] === 7);
+    expect((g8 as { props: object }).props).toMatchObject({ kind: 5, side: 1 });
+  });
+});
 
 describe('Hearts examples show the outcome their captions give', () => {
   const l = library['ldx.hearts-trick'].learn!;

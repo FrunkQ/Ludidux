@@ -4,11 +4,16 @@
 // or site. Lesson positions use the art keys from art.ts.
 
 import type { Learn, Placed } from '../types.js';
+import { chessExamples } from './examples.js';
+import { chessLevels, chessPoints } from './levels.js';
 
 const W = (kind: string, sq: string): Placed => [`library/chess/${kind}-1.svg`, sq];
 const B = (kind: string, sq: string): Placed => [`library/chess/${kind}-2.svg`, sq];
 
 export const chessLearn: Learn = {
+  points: chessPoints,
+  levels: chessLevels,
+  examples: chessExamples,
   quick:
     'Two players, White and Black, each start with sixteen pieces on an eight by eight board. White moves first, then turns alternate, one move each. ' +
     'You win by checkmate: the other king is attacked and no move can save it. Pieces are captured by moving onto them. ' +

@@ -4,8 +4,9 @@
 // ../examples.ts). Where the device asks for less motion, each step is a still.
 
 import type { GamePack, SeatView } from '@ludidux/core';
-import type { Example } from '@ludidux/library';
+import { bundled, type Example } from '@ludidux/library';
 import { runExample, type Beat, type ExampleRun, type StepRun } from '../examples.js';
+import { squareStyle } from './board.js';
 import { h, renderView } from './render.js';
 
 const SLIDE = 520, GAP = 180, LOOK = 1100;
@@ -21,6 +22,7 @@ export function exampleEl(pack: GamePack, ex: Example, playNow = false): HTMLEle
   const stage = h('div', { class: 'ex-stage' });
   const say = h('p', { class: 'ex-say', 'aria-live': 'polite' });
   const count = h('span', { class: 'ex-count' });
+  const board = bundled(pack.id)?.board;
   const button = (label: string, title: string, fn: () => void) => {
     const b = h('button', { 'aria-label': title, title }, label);
     b.onclick = fn;
@@ -60,10 +62,16 @@ export function exampleEl(pack: GamePack, ex: Example, playNow = false): HTMLEle
     for (const c of el.querySelectorAll<HTMLElement>('[data-comp]')) {
       const id = c.dataset.comp!;
       if (rest && step.can?.includes(id)) c.classList.add('ex-can');
-      else if (rest && from.has(c.closest<HTMLElement>('[data-zone]')?.dataset.zone ?? '')) c.classList.add('ex-cannot');
+      else if (rest && !board && from.has(c.closest<HTMLElement>('[data-zone]')?.dataset.zone ?? '')) c.classList.add('ex-cannot');
       if (rest && step.lit.includes(id)) c.classList.add('ex-lit');
       const zone = c.closest<HTMLElement>('[data-zone]');
       if (step.by[id] && zone && !zone.dataset.zone!.includes('@')) c.append(h('span', { class: 'ex-by' }, ex.names[step.by[id]] ?? step.by[id]));
+    }
+    const drawn = board && el.querySelector('.lib-board');
+    if (rest && drawn) {
+      const under = drawn.querySelector('.lib-sq'); // marks lie under the pieces, targets over them
+      for (const sq of step.squares) drawn.insertBefore(h('div', { class: 'ex-square', style: squareStyle(board, sq) }), under);
+      for (const sq of step.targets) drawn.append(h('div', { class: 'ex-target', style: squareStyle(board, sq) }));
     }
     stage.replaceChildren(el);
   }
