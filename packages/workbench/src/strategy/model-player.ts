@@ -171,6 +171,11 @@ const padPrompt = (pad: string) => (pad ? `\n\nYour scratchpad from your last tu
  * card name, instead of its id) an option whose words are exactly the reply, then the one option whose words contain it.
  * Ambiguous replies match nothing, so the caller's fallback still applies.
  */
+export function fieldsOf(text: string): Record<string, string | undefined> {
+  const field = (k: string) => text.match(new RegExp(`"${k}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)`))?.[1];
+  return { choice: field('choice'), why: field('why'), tip: field('tip'), pad: field('pad') };
+}
+
 export function matchOption<O extends { id: string; words: string }>(options: O[], choice: unknown): O | undefined {
   if (choice == null) return undefined;
   const raw = String(choice).trim();
@@ -246,7 +251,8 @@ function claudePlayer(seed: string, model: string, name: string, make?: () => Pr
       try {
         out = JSON.parse(reply.text.slice(reply.text.indexOf('{'), reply.text.lastIndexOf('}') + 1));
       } catch {
-        /* falls back below */
+        // Broken JSON (fenced, cut off, stray quotes): pull the fields out one by one.
+        out = fieldsOf(reply.text);
       }
       if (out.pad) pad = String(out.pad).slice(0, 1500);
       const pick = matchOption(c.options, out.choice);

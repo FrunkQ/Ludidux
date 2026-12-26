@@ -18,3 +18,11 @@ describe('matchOption', () => {
     expect(matchOption(opts, undefined)).toBeUndefined();
   });
 });
+
+import { fieldsOf } from './model-player.js';
+describe('fieldsOf', () => {
+  it('pulls the choice out of broken JSON', () => {
+    expect(fieldsOf('```json\n{"choice": "o2", "why": "gets \\"rogues\\"", "pad": "PLAN: cut off').choice).toBe('o2');
+    expect(fieldsOf('{"why": "x", "choice":"o7"').choice).toBe('o7');
+  });
+});
