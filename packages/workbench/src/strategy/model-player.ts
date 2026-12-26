@@ -166,6 +166,25 @@ const PAD_RULES =
   'You keep a private scratchpad from turn to turn in this game (under 120 words). Rewrite it every turn with: PLAN (your current plan and the backup plans you keep open), SET UP (what earlier turns set up that later turns should cash in), OPPONENTS (for each other seat: what they seem to be going for, from what they took and hold in view, and what they are likely to do in their next turn or two), CHECK (assumptions to test against what happens next). Keep what still holds, change what the board has proved wrong, and never rely on cards you cannot see. A person watching may have typed over your scratchpad or added lines: treat their changes as suggestions from a player at the table, weigh them against the board, follow them when they hold up, and say in the scratchpad when you set one aside and why.';
 const padPrompt = (pad: string) => (pad ? `\n\nYour scratchpad from your last turn:\n${pad}` : '\n\nYour scratchpad is empty: this is your first decision.');
 
+/**
+ * Finds the option a model meant: its id first, then (models often answer with what the option says, such as a space or
+ * card name, instead of its id) an option whose words are exactly the reply, then the one option whose words contain it.
+ * Ambiguous replies match nothing, so the caller's fallback still applies.
+ */
+export function matchOption<O extends { id: string; words: string }>(options: O[], choice: unknown): O | undefined {
+  if (choice == null) return undefined;
+  const raw = String(choice).trim();
+  const byId = options.find((o) => o.id === raw) ?? options.find((o) => o.id.toLowerCase() === raw.toLowerCase());
+  if (byId) return byId;
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const r = norm(raw.replace(/^[^:]{1,6}:\s*/, (m) => (options.some((o) => norm(o.id) === norm(m.slice(0, -1))) ? '' : m)));
+  if (!r) return undefined;
+  const exact = options.filter((o) => norm(o.words) === r);
+  if (exact.length === 1) return exact[0];
+  const within = options.filter((o) => ` ${norm(o.words)} `.includes(` ${r} `));
+  return within.length === 1 ? within[0] : undefined;
+}
+
 function claudePlayer(seed: string, model: string, name: string): Player {
   let pad = '';
   return {
@@ -194,7 +213,7 @@ function claudePlayer(seed: string, model: string, name: string): Player {
         /* falls back below */
       }
       if (out.pad) pad = String(out.pad).slice(0, 1500);
-      const pick = c.options.find((o) => o.id === out.choice);
+      const pick = matchOption(c.options, out.choice);
       if (!pick) return { answer: c.legal[0], why: { summary: 'The model gave no usable choice; took the first option.', notes: reply.text.slice(0, 500) } };
       return { answer: pick.a, why: { summary: out.why ?? `Chose ${pick.words}.`, notes: out.tip ? `Tip: ${out.tip}` : undefined, ...(pad ? { pad } : {}) } };
     },
@@ -244,9 +263,10 @@ function coachPlayer(seed: string, model: string, name: string): Player {
 
 registerPlayer({ id: 'jev', label: 'Jev (quick, cheap)', about: 'A fast decision model picks one of the listed options from what its seat can see. Gives a ranking, not words.', sync: false, paid: true, make: (seed) => jevPlayer(seed) });
 registerPlayer({ id: 'claude-haiku', label: 'Claude Haiku (explains)', about: 'Picks from what its seat can see and says why in plain words, with a tip for a learner.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-haiku-5-5', 'claude-haiku') });
-registerPlayer({ id: 'claude-sonnet', label: 'Claude Sonnet (explains well)', about: 'As Haiku, with deeper play and clearer teaching. Costs more per move.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-sonnet-5-5', 'claude-sonnet') });
+registerPlayer({ id: 'claude-sonnet', label: 'Claude Sonnet (explains well)', about: 'As Haiku, with deeper play and clearer teaching. Costs more per move.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-sonnet-5-6', 'claude-sonnet') });
+registerPlayer({ id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (older)', about: 'The older Sonnet, kept to compare with runs before 26 Dec 2026.', sync: false, paid: true, make: (seed) => claudePlayer(seed, 'claude-sonnet-5-5', 'claude-sonnet-5-5') });
 registerPlayer({ id: 'coach-haiku', label: 'Search + Haiku coach', about: 'Quick playouts choose the move (strong, free); Claude Haiku explains the plan and gives a tip.', sync: false, paid: true, make: (seed) => coachPlayer(seed, 'claude-haiku-5-5', 'coach-haiku') });
-registerPlayer({ id: 'coach-sonnet', label: 'Search + Sonnet coach', about: 'Quick playouts choose the move; Claude Sonnet explains the plan and gives a tip. Clearer teaching, costs more.', sync: false, paid: true, make: (seed) => coachPlayer(seed, 'claude-sonnet-5-5', 'coach-sonnet') });
+registerPlayer({ id: 'coach-sonnet', label: 'Search + Sonnet coach', about: 'Quick playouts choose the move; Claude Sonnet explains the plan and gives a tip. Clearer teaching, costs more.', sync: false, paid: true, make: (seed) => coachPlayer(seed, 'claude-sonnet-5-6', 'coach-sonnet') });
 
 /** Jev as plan judge: given the position and the notepad, which strategies still hold up? Percentages back, one call. */
 let judged = 0;
