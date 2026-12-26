@@ -14,6 +14,7 @@ onto the code.
 | `packages/kit/src/menu.ts`, `scripts.ts` | The helper menu builders read first (grouped by rulebook names; every module file is on it, checked by a test), the script-note rules, and the classifier that tells component handling from game logic. `packages/workbench/src/scripts.ts` audits a pack's script blocks, `pipeline/helper-check.ts` is the swappable double check (Jev, Claude, or a free stand-in), `gaps.ts` the gap report. |
 | `packages/kit/src/modules` | Mechanism library (the soft landing): `deckbuilding` (deck, hand, discard, play; draw with reshuffle; clean-up), `market` (supply piles, affordable tops), `resources` (kinds of resource held as counters or as components, costs with wilds and any-kind, paying to the supply or another seat, gaining from a supply that runs out, trading at rates, converting, storage limits; every counter amount through `transfer`), `tiles` (edge matching for any component with edges: squares, cards, hexes; turns, legal placements, connected areas), `board` (four small parts: spaces, piece moves, lines and groups, game; see docs/ENCODING.md), `cards/*` (six small card and deck helpers: deck setup, deck order, shuffle types, hands, cards gained mid-game, bags; they read what a component can do, never its type), `maps` (map tiles that carry their own spaces, stitched into one map at doorways; doors; line of sight and range in exact whole-number geometry; figures moving; a first focus-and-path rule for automatic opponents; scenario layouts as setup data), `ending` (game end set off now and happening later: end of turn, end of round, one more turn each, more rounds; fixed round counts; cascading tie-breaks), `scoring` (majorities with tie rules, set collection, scoring tables, per-item bonuses, every seat worked out before any is added), `objectives` (goals any component can carry: quests and contracts held with requirements and rewards, secret objectives dealt and kept, progress marks, shared goals claimed first, by each seat or in order with falling prizes, goal scoring at the end), `workers` (worker placement over any components: pools of workers, action spaces with capacity, per-player and one-player limits, bumping, neutral blockers, several at once, later resolution in space order, recall home or to a shared pool), `auction` (open, once round, sealed and descending auctions over any lot; bids in money or components; who pays what to whom: second price, all pay, to the bank, the seller or the other seats; results as turn orders), `selection` (action and role selection over any components: picks in turn or in secret, carried out in printed order, followers, clashes, bonuses on roles nobody took, no repeats; a rondel), `tracks` (a marker on numbered spaces, per seat or shared: bonuses on reaching, passing, landing on or dropping below a space, first-only prizes, every Nth space, steps past the end, values printed on spaces, turn order by position; a score track is the score counter moved by `transfer`), `turnorder` (the first player marker passed on or taken, the order set by a track, score, bid, passing or a list, snake order, reversing direction, skipping, extra turns, passing out of a round, continuous play) and `maps/actors.ts` (one turn order over seats' figures and actors no seat plays). Packs keep game-specific scoring. |
 | `packages/referee/src/players.ts`, `match.ts` | Pluggable players: a player answers a prompt for a seat and may say why (a one-line summary, the options it weighed with scores, or free notes). Built in: random, one step ahead, one step ahead careful, always first. `registerPlayer` adds a kind (a model-backed or search player; `sync: false` players may answer later, `paid` ones are not offered on the page yet). `playMatch` plays one game keeping every move and its reasons; `simulate` takes `players`, `rotate` (turn players a seat each game) and `keep` (record the first games whole) and reports wins per player. |
+| `packages/seat` | The seat connector: one seat as tools for the player's own AI app (Claude, Codex, Antigravity), over MCP. See "A player's own AI app". |
 | `packages/links` | Model wiring, the same shape as Ovid's: a link = one model at one provider (Anthropic, OpenRouter, OpenAI-style, LM Studio, Ollama); keys per provider (`provider:<id>`) or per link (`conn:<id>`) kept on the machine that calls (browser storage, `~/.ludidux/keys.json`, or the environment), never logged or shown. `route()` is the one switch: with no Ovid server a call goes straight to the provider with the local key; with an Ovid server joined (`joinOvid`, device token only) the same call goes through it (`/hosted/<key name>/` for a key the server lends, `/local/<port>/` for a program on its computer). `chat()` speaks both request shapes. The pipeline's `link-model.ts` turns a link into its model client. |
 | `apps/web/workbench.html` | The designer's workbench. Live in the browser on any pack, free: playouts with chosen players per seat (wins by seat and by player, failures, rules that never ran, findings), watch a game move by move with "Why?" on each move (from playouts, a failed game, or a new game), game health and the component explorer from those playouts, the ambiguity board from every answer key. Saved model runs, model comparison and helper gaps read `public/workbench/data.json`. Jobs run in `src/workbench.worker.ts`. |
 | `packs/*` | Rule packs, hand-encoded. Raw rules only. `cooperative: true` marks a game the players win or lose together. |
@@ -154,6 +155,28 @@ table page fills a free seat with one. Built-in players run in
 notes. Model players appear only when the page is served by the local workbench
 (`npm run workbench`, then `/table.html`), which holds the keys and answers one
 move at a time (`/api/move`, `packages/referee/src/decide.ts`).
+
+## A player's own AI app (Alex, 26 Dec 2026)
+
+Two ways to use an AI plan someone already pays for. Ludidux never signs in to
+an AI service, holds no token for one and calls no model in either of them.
+
+- **Ask my AI** (`apps/web/src/ui/ask-ai.ts`, phone page). The phone writes the
+  question from its own seat's view; the player sends it from their chat app and
+  pastes the reply back; a button plays the suggested move.
+- **Seat connector** (`packages/seat`). A local MCP server that the player adds
+  to their own Claude, Codex or Antigravity app, which then plays a seat. It
+  joins a table page served by the local workbench through
+  `packages/workbench/src/pipeline/relay.ts`, or runs a practice game against
+  built-in players.
+
+Both use `packages/referee/src/ask.ts`: one seat's view in words, numbered
+choices, and a code that ties a reply to its decision, so a stale or unclear
+reply is refused rather than guessed at. A connector is a `SeatClient` like any
+phone and gets the same filtered view. It says hello with `ai: true`, so its
+notepad follows the rules for AI players' notes above, but it is stored with
+people's notes, by player id. The relay answers only this computer's own pages
+and programs; the public site has none.
 
 ## Decisions applied (Alex agreed to all nine on 15 Dec 2026)
 

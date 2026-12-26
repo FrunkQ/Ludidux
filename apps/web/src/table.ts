@@ -16,6 +16,7 @@ import { onPrivateFaces } from './ui/private-faces.js';
 import { registerStandardDecks } from './ui/cards.js';
 import { RulesHelper } from './ui/manual.js';
 import { Notepad } from './ui/notepad.js';
+import { RelayHost } from './ui/relay-host.js';
 import { aiKinds, seatPlayerOf, type AiKind } from './table-ai.js';
 
 registerStandardDecks(Object.values(packs));
@@ -33,6 +34,8 @@ const app = document.getElementById('app')!;
 
 let host: TableHost | null = null;
 let transports: { destroy(): void }[] = [];
+/** This page came from the local workbench, so AI apps on this computer can join (packages/seat). */
+let aiApps = false;
 let netStatus = 'starting';
 // The rules helper: what can I do now, and click anything for its rules.
 const rules = new RulesHelper({
@@ -234,7 +237,17 @@ function open(game: Session, owners: Record<string, SeatOwner>, mode: GameMode, 
   for (const t of transports) t.destroy();
   const peer = new PeerHost({ createPeer: (id, o) => (id ? new Peer(id, o) : new Peer(o)) as never, roomCode: code }, events);
   const local = new LocalHost({ room: code }, events);
-  transports = [peer, local];
+  aiApps = false;
+  const relay = new RelayHost(code, {
+    onGuestOpen: (g) => host!.connect(g.id, g.link),
+    onGuestClose: (id) => host!.disconnect(id),
+    onReady: () => {
+      aiApps = true;
+      render();
+    },
+  });
+  transports = [peer, local, relay];
+  void relay.start();
   local.start();
   // Heartbeat so player tabs in this browser join over the local channel instead of the network.
   clearInterval(aliveTimer);
@@ -287,7 +300,7 @@ function render() {
     'section',
     { class: 'join' },
     qr,
-    h('div', {}, h('p', {}, 'Join on your phone: scan the code, or open'), h('p', {}, h('a', { href: joinUrl, target: '_blank' }, joinUrl)), h('p', { class: 'room' }, code), h('p', { class: 'net' }, netStatus), h('p', {}, h('a', { href: `${new URL('/play.html', location.href).pathname}?local#${encodeURIComponent(code)}`, target: '_blank' }, 'Add a test player in a new tab'))),
+    h('div', {}, h('p', {}, 'Join on your phone: scan the code, or open'), h('p', {}, h('a', { href: joinUrl, target: '_blank' }, joinUrl)), h('p', { class: 'room' }, code), h('p', { class: 'net' }, netStatus), h('p', {}, h('a', { href: `${new URL('/play.html', location.href).pathname}?local#${encodeURIComponent(code)}`, target: '_blank' }, 'Add a test player in a new tab')), aiApps ? h('p', { class: 'net' }, 'Your own AI app on this computer can join too: ask it to join the Ludidux table (set it up once, see packages/seat/README.md).') : null),
   );
 
   const seatList = h(

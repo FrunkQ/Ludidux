@@ -202,4 +202,34 @@ describe('notepads', () => {
     expect(r.notes).toBe('idea!');
     s.answer(r.answer);
   });
+
+  it("treats an AI that joined from its own app like any AI player, and merges ideas into what it rewrites", () => {
+    const host = new TableHost({ pack, seats: 3, seed: 'notes' });
+    const [hostEnd, clientEnd] = memoryLinkPair({ sync: true });
+    host.connect('app', hostEnd);
+    const app = new SeatClient(clientEnd, { playerId: 'app', name: 'App (AI)', ai: true });
+    app.start();
+    const bob = join(host, 'bob');
+    app.writeNotes('PLAN go low');
+    expect(bob.client.notes!.others).toEqual([{ seat: app.seat, ai: true, text: 'PLAN go low', editable: true }]);
+    const base = app.notes!.own!.text;
+    bob.client.editNotes(app.seat!, 'PLAN go low\nwatch cara', 'PLAN go low');
+    app.rewriteNotes('PLAN go high', base);
+    expect(app.notes!.own!.text).toContain('PLAN go high');
+    expect(app.notes!.own!.text).toContain('watch cara');
+    // The app's seat is the only person's notepad anyone else may write to.
+    app.editNotes(bob.client.seat!, 'hello', '');
+    expect(host.exportNotes().people.bob?.text ?? '').toBe('');
+
+    const strict = new TableHost({ pack, seats: 3, seed: 'notes' }, { mode: 'competition' });
+    const [h2, c2] = memoryLinkPair({ sync: true });
+    strict.connect('app', h2);
+    const shut = new SeatClient(c2, { playerId: 'app', name: 'App (AI)', ai: true });
+    shut.start();
+    const eve = join(strict, 'eve');
+    shut.writeNotes('closed-plan');
+    expect(JSON.stringify(eve.received)).not.toContain('closed-plan');
+    eve.client.editNotes(shut.seat!, 'nope', '');
+    expect(shut.notes!.own!.text).toBe('closed-plan');
+  });
 });

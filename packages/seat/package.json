@@ -1,0 +1,17 @@
+{
+  "name": "@ludidux/seat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@ludidux/core": "0.1.0",
+    "@ludidux/library": "0.1.0",
+    "@ludidux/referee": "0.1.0",
+    "@ludidux/shell": "0.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.0.0"
+  }
+}
