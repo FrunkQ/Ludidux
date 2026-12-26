@@ -15,9 +15,19 @@ import { bookNudge, plansOf, stageOf, type StrategyBook } from './book.js';
 export type Judge = (seed: string, state: string, plans: { id: string; text: string }[], seat: SeatId) => Promise<Record<string, number>>;
 
 /** What each other seat seems to be collecting: the most common text props among the pieces it holds in view. */
-export function opponentReads(rt: Runtime, s: GameState, seat: SeatId, names: (slot: string) => string = (x) => x): string[] {
+/** What each opponent has been gathering since the game began, from what this seat can see: the start of a read of
+ * what they are going for. Kept between reads by the player (one tracker per seat it plays). */
+export interface ReadTracker {
+  seen: Map<SeatId, Set<string>>;
+  gained: Map<SeatId, Map<string, number>>;
+  start: Map<string, number>;
+  started: boolean;
+}
+export const newTracker = (): ReadTracker => ({ seen: new Map(), gained: new Map(), start: new Map(), started: false });
+
+export function opponentReads(rt: Runtime, s: GameState, seat: SeatId, names: (slot: string) => string = (x) => x, track?: ReadTracker): string[] {
   const v = view(rt, s, seat);
-  return v.seats
+  const out = v.seats
     .filter((x) => x !== seat)
     .map((x) => {
       const count = new Map<string, number>();
@@ -27,6 +37,24 @@ export function opponentReads(rt: Runtime, s: GameState, seat: SeatId, names: (s
         for (const it of z.items) {
           if ('hidden' in it) continue;
           pieces++;
+          // A piece seen in their zones for the first time after the start counts as gathered, by its kinds.
+          if (track) {
+            const seen = track.seen.get(x) ?? new Set<string>();
+            track.seen.set(x, seen);
+            const id = (it as { id?: string }).id ?? `${it.slot}#${pieces}`;
+            if (!seen.has(id)) {
+              seen.add(id);
+              if (track.started) {
+                const g = track.gained.get(x) ?? new Map<string, number>();
+                track.gained.set(x, g);
+                const kinds = Object.entries(it.props ?? {}).filter(([, val]) => typeof val === 'string' && val);
+                for (const [k, val] of kinds.length ? kinds : [['', it.slot]]) {
+                  const key = k ? `${k} ${names(String(val))}` : names(String(val));
+                  g.set(key, (g.get(key) ?? 0) + 1);
+                }
+              }
+            }
+          }
           let tagged = false;
           for (const [k, val] of Object.entries(it.props ?? {}))
             if (typeof val === 'string' && val) {
@@ -40,8 +68,26 @@ export function opponentReads(rt: Runtime, s: GameState, seat: SeatId, names: (s
       const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 4);
       const tag = `@${x}`;
       const ctr = Object.entries(v.counters).filter(([k, n]) => k.endsWith(tag) && n).map(([k, n]) => `${k.slice(0, -tag.length)} ${n}`);
-      return `${x}: ${ctr.length ? `${ctr.join(', ')}; ` : ''}${pieces} pieces in view${top.length ? `, mostly ${top.map(([k, n]) => `${k} (${n})`).join(', ')}` : ''}`;
+      let trend = '';
+      if (track?.started) {
+        // Counters that grew most since the start, and the kinds of piece they gathered most: what they are going for.
+        const grew = Object.entries(v.counters)
+          .filter(([k]) => k.endsWith(tag))
+          .map(([k, n]) => [k.slice(0, -tag.length), n - (track.start.get(k) ?? 0)] as const)
+          .filter(([, d]) => d > 0)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3);
+        const got = [...(track.gained.get(x) ?? [])].sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const bits = [...grew.map(([k, d]) => `${k} +${d}`), ...got.map(([k, n]) => `${n} ${k}`)];
+        if (bits.length) trend = `; since the start gathered ${bits.join(', ')}`;
+      }
+      return `${x}: ${ctr.length ? `${ctr.join(', ')}; ` : ''}${pieces} pieces in view${top.length ? `, mostly ${top.map(([k, n]) => `${k} (${n})`).join(', ')}` : ''}${trend}`;
     });
+  if (track && !track.started) {
+    for (const [k, n] of Object.entries(v.counters)) track.start.set(k, n);
+    track.started = true;
+  }
+  return out;
 }
 
 export interface NotepadOptions {
@@ -61,6 +107,7 @@ export function notepadPlayer(seed: string, book: StrategyBook, o: NotepadOption
   let person = '';
   let reads: string[] = [];
   let decisions = 0;
+  const trackers = new Map<SeatId, ReadTracker>();
   const pad = () =>
     [
       `PLANS: ${plans.map((p) => `${Math.round((share[p.id] ?? 0) * 100)}% ${p.text}`).join(' | ') || 'none kept yet'}`,
@@ -87,8 +134,11 @@ export function notepadPlayer(seed: string, book: StrategyBook, o: NotepadOption
       },
     },
     async decide(rt, s, seat): Promise<Decision> {
+      const tr = trackers.get(seat) ?? newTracker();
+      trackers.set(seat, tr);
+      // Read every turn so nothing gathered between judge calls is missed; the judge still runs every N turns.
+      reads = opponentReads(rt, s, seat, undefined, tr);
       if (decisions++ % o.every === 0) {
-        reads = opponentReads(rt, s, seat);
         if (o.judge && plans.length > 1) {
           // The stage of the game matters: a plan for the early game is spent by the late game.
           const pct = book.meanAnswers ? Math.min(100, Math.round((100 * s.v) / book.meanAnswers)) : 0;

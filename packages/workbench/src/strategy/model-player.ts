@@ -253,6 +253,6 @@ let judged = 0;
 export const jevJudge = async (seed: string, state: string, plans: { id: string; text: string }[], seat: SeatId): Promise<Record<string, number>> => {
   const turn = judged++ % plans.length;
   const order = [...plans.slice(turn), ...plans.slice(0, turn)];
-  const j = await askJev(seed, [read('LUDIDUX_RULES'), state].filter(Boolean).join('\n\n'), `Seat ${seat}: given this position and what the other seats seem to be going for, which of these strategies holds up best from here on? A strategy for an earlier stage of the game than the current one no longer applies. Keep more than one way to score open.`, Object.fromEntries(order.map((p) => [p.id, p.text])));
+  const j = await askJev(seed, [read('LUDIDUX_RULES'), state].filter(Boolean).join('\n\n'), `Seat ${seat}: given this position and what the other seats seem to be going for, which of these strategies holds up best from here on? A strategy for an earlier stage of the game than the current one no longer applies. A strategy that another seat is gathering for too will be contested, so it pays less. Keep more than one way to score open.`, Object.fromEntries(order.map((p) => [p.id, p.text])));
   return j.probabilities;
 };
