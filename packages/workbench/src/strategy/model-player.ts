@@ -200,7 +200,7 @@ async function linkClient(spec = process.env.LUDIDUX_PLAYER_LINK ?? ''): Promise
   const all = node.loadLinks();
   const saved = all.list.find((l) => l.id === spec) ?? (spec === '' ? links.linkFor('play', all) : undefined);
   const i = spec.indexOf(':');
-  const link = saved ?? (i > 0 && links.isProvider(spec.slice(0, i)) ? node.cleanLink({ id: spec, title: spec, provider: spec.slice(0, i) as never, model: spec.slice(i + 1) }) : undefined);
+  const link = saved ?? (i > 0 && links.isProvider(spec.slice(0, i)) ? node.cleanLink({ id: 'player-link', title: spec, provider: spec.slice(0, i) as never, model: spec.slice(i + 1) }) : undefined);
   if (!link) throw new Error(`LUDIDUX_PLAYER_LINK must be a saved link id or "<provider>:<model>" (got "${spec}")`);
   const keys = links.chainKeys(node.fileKeys(), links.envKeys(process.env));
   return { client: clientFor(link, { keys, household: node.loadHousehold() }) as unknown as Client, label: link.title || link.model };
