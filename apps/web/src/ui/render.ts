@@ -21,6 +21,8 @@ let viewerId = '';
 let viewPrompts: Prompt[] = [];
 /** Zones that belong to a component (agents on a space, cards tucked under a card), by host id: drawn inside the host (set by renderView). */
 let riders = new Map<string, ZoneView[]>();
+/** Zones on a component with these names are drawn round it instead of on it. */
+const SIDES = ['top', 'bottom', 'left', 'right'];
 const standard = (c: CompView | HiddenView) => isStandardCardType(packId, c.type) && ('hidden' in c || isStandardCardSlot(c.slot));
 function svgIn(el: HTMLElement, svg: string): HTMLElement {
   el.innerHTML = svg;
@@ -85,12 +87,19 @@ function lie(el: HTMLElement, c: CompView | HiddenView): HTMLElement {
     el.style.transform = `rotate(${c.turn * step}deg)`;
     el.dataset.turn = String(c.turn);
   }
-  if ('side' in c && c.side) {
+  if ('side' in c && c.side && !('use' in c.props)) {
     el.dataset.side = String(c.side);
     el.append(h('span', { class: 'comp-side' }, c.side === 1 && c.shape !== 'die' ? 'back' : `face ${c.side + 1}`));
   }
   if (c.marks) el.append(h('span', { class: 'comp-marks' }, Object.entries(c.marks).map(([k, n]) => `${k} ×${n}`).join(' · ')));
   return el;
+}
+
+/** A card with several uses not yet played: each use in its own part, so both halves can be compared in hand. */
+function splitFace(c: CompView, uses: number): HTMLElement {
+  const mine = (k: number) => Object.entries(c.props).filter(([n]) => n.startsWith(`use${k}_`)).map(([n, x]) => `${n.slice(`use${k}_`.length)} ${x}`).join(' · ');
+  return h('div', { class: `comp ${c.type} split${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id },
+    ...Array.from({ length: uses }, (_, i) => h('span', { class: 'split-use' }, mine(i + 1))), h('span', { class: 'slot' }, c.slot));
 }
 
 function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: RenderOptions): HTMLElement {
@@ -115,6 +124,8 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
     ? svgIn(h('div', { class: `comp ${c.type} lib-piece`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: describeComponent(c), ...(size ? { style: `width:${size[0]}rem;height:${size[1]}rem` } : {}) }), art)
     : standard(c)
     ? svgIn(h('div', { class: `comp ${c.type} pcard${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id, title: cardName(c.slot) }), cardFaceSvg(c.slot))
+    : typeof c.props.uses === 'number'
+    ? splitFace(c, c.props.uses)
     : h(
     'div',
     { class: `comp ${c.type}${c.faceUp ? ' face-up' : ''}`, role: 'img', 'aria-label': describeComponent(c), 'data-comp': c.id },
@@ -123,17 +134,22 @@ function componentEl(c: CompView | HiddenView, legal: Map<string, Pick>, o: Rend
     h('span', { class: 'slot' }, c.slot),
   );
   lie(el, c);
-  const on = (riders.get(c.id) ?? []).filter((z) => z.items?.length);
+  // Small pieces on a card or space are drawn on it; components of its own sort (cards under a card) would hide it, so they go below.
+  const below = (z: ZoneView) => !SIDES.includes(z.name) && z.items!.some((i) => i.type === c.type);
+  const on = (riders.get(c.id) ?? []).filter((z) => z.items?.length && !SIDES.includes(z.name) && !below(z));
   if (on.length) el.append(h('div', { class: 'riders' }, ...on.flatMap((z) => z.items!.map((i) => componentEl(i, legal, o)))));
+  const around = (riders.get(c.id) ?? []).filter((z) => z.items?.length && (SIDES.includes(z.name) || below(z)));
   const hit = legal.get(c.id);
+  // Cards attached to its sides are drawn round it, each on its own side.
+  const placed = (inner: HTMLElement) => (around.length ? h('div', { class: 'around' }, inner, ...around.map((z) => h('div', { class: `around-${below(z) ? 'under' : z.name}` }, ...z.items!.map((i) => componentEl(i, legal, o))))) : inner);
   if (hit) {
     const { p, choice } = hit;
     const btn = h('button', { ...answerAttrs(p, choice, o, 'comp-choice choice'), 'aria-label': `choose ${describeComponent(c)}` });
     btn.append(el);
     btn.onclick = () => o.onChoose?.(p, choice);
-    return btn;
+    return placed(btn);
   }
-  return el;
+  return placed(el);
 }
 
 /** Zone id and shape on its element, for the rules helper's click-for-rules and zone outlines. */
@@ -258,6 +274,10 @@ function promptEl(p: Prompt, view: SeatView, o: RenderOptions): HTMLElement {
         const c = z.items?.find((i) => !('hidden' in i) && i.id === v) as CompView | undefined;
         if (c) return describeComponent(c);
       }
+    }
+    if (typeof v === 'string' && v in view.zones && v.includes('@')) {
+      const cut = v.lastIndexOf('@'), who = v.slice(cut + 1);
+      if (!view.seats.includes(who)) return `${v.slice(0, cut)} of ${compName(who)}`;
     }
     if (Array.isArray(v)) return v.length === 0 ? 'done' : v.map(label).join(' + ');
     return typeof v === 'string' ? v : JSON.stringify(v);

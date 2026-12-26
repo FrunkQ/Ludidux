@@ -77,6 +77,13 @@ export function moveComponent(rt: Runtime, s: GameState, comp: CompId, to: ZoneI
     const keep = rt.zoneDefs.get(toZone.name)?.keep ?? [];
     if (!keep.includes('turn')) delete c.turn;
     if (!keep.includes('marks')) delete c.marks;
+    if (c.side && !keep.includes('side')) {
+      const def = rt.compDefs.get(c.slot)!;
+      if (def.resetsFace) {
+        delete c.side;
+        c.props = sideProps(def, 0, c.edits);
+      }
+    }
   }
   c.known = [];
   const after = seatsSeeing(s, comp);

@@ -618,6 +618,102 @@ const A = abilities.define({ zones, inPlay: ['tableau'], abilities: [
 - Inside an ability, read the event with `it.event('name')` (the Core's
   `field(record, name)`).
 
+## Split cards and cards attached to cards: `uses` and `attach`
+
+Two different things look alike on the table:
+
+- **The same card means different things by where it lies** (a hand card that can
+  be a material, a worker, a building or points). That is only zones: one per
+  meaning, and each rule reads the prop it needs. No helper.
+- **A card is split into uses and playing it picks one.** Write it with
+  `uses.card({ slot, type, count, uses: [{ side: 1, cost: 2 }, { side: 2, cost: 0 }] })`.
+  In hand every use is readable (`use1_cost`, `use2_cost`); `uses.show(c, 2)` after
+  the move leaves only the chosen use's props, so the other half can never be
+  scored by mistake. Moved back to a hand or deck, every use is open again.
+
+`attach` puts cards on the sides of a host card, one per side unless `room` or
+`share` says otherwise:
+
+```ts
+const A = attach.define({ hosts: ['area'], types: ['host', 'guest'],
+  share: (read, there) => and(eq(read('guest'), 2), not(any(there, (x) => ne(prop(x, 'guest'), 2)))) });
+zones: [...A.zones()]
+uses.choose(me, { from: cards(hand), allowed: (read, c, no) => not(isEmpty(A.open(me, read('side'), c, no))) },
+  (c, use) => A.attach(me, c, { use, side: (read) => read('side') }))
+```
+
+- Score with `A.all(seat)`, `A.on(host)`, `A.at(host, 'top')`, `A.host(c)`,
+  `A.sharing(c)`, `A.across(c, 'left', 'right')`, `A.full(host)`.
+- An attached card belongs to whoever has its host (`ownersOf` follows the host).
+  For its abilities to work, list the sides too:
+  `abilities.define({ inPlay: ['area', ...A.sideNames] })`.
+- A card laid face down as a host needs a zone its owner can see (visibility
+  `owner`): a player cannot be offered a place on a card nobody may look at.
+
+See `packs/four-sides`, our own small game (rules in `docs/games/four-sides.md`).
+
+## One card, many jobs: `leadFollow`, `projects` and `limits`
+
+In some games a component is an action in hand, a material in one place, a helper in
+another and a building in a third. The places are only zones (see above). Three
+helpers cover the rules that usually come with them; each also works alone, and
+on any component.
+
+```ts
+const P = projects.define({ types: ['card'], need: (p) => prop(p, 'worth') });       // parts: same 'kind' by default
+const L = limits.define({ items: crew, most: (s) => add(2, count(P.done(s))),        // the limit moves
+  takes: (c) => cond<Num>(eq(prop(c, 'kind'), 4), 0, 1) });                          // and has exceptions
+const F = leadFollow.define({ from: hand, actions: 4, standsFor: (c) => list(prop(c, 'kind')),
+  run: { 1: gather, 2: build, 3: (s) => P.addOne(s, store(s)), 4: hire },
+  extra: (s, a) => count(filter(crew(s), (c) => eq(prop(c, 'kind'), a))),            // goes even without following
+  pass: drawCards, after: () => zone('pool') });
+zones: [...P.zones(), ...F.zones()], vars: [...F.vars()]
+F.turn(leader)
+```
+
+- **`leadFollow`**: `turn` is lead, follow, act, clear away. Use the parts
+  (`lead`, `followAll`, `actAll`, `clear`) when something happens in between.
+- **`projects`**: finished ones lie in their own zone, so a power that starts when
+  the building is finished is `abilities.define({ inPlay: [P.names.done] })`.
+  `base` takes a foundation from a supply that can run out.
+- **`limits`**: `most` is worked out each time it is asked. Prompt with
+  `L.fitting(seat, list)`; call `L.trim` only if the rules make a player give
+  something up when the limit drops.
+
+See `packs/four-trades`, our own small game (rules in `docs/games/four-trades.md`).
+
+## Wild, "either A or B", "counts as", worth X: `standsFor`
+
+These are one thing. A component carries the **set of kinds it can stand for**,
+and whoever uses it picks one at that moment. An ordinary one has a set of one, a
+wild has every kind, and "while you have this, your blue ones count as green"
+adds green to the set of the blue ones. It works on any component.
+
+```ts
+const W = standsFor.define({ kinds: 4, own: (c) => prop(c, 'kind'), any: (c) => eq(prop(c, 'wild'), 1),
+  also: [{ which: (c) => eq(prop(c, 'kind'), 3), as: 1, when: (s) => any(P.done(s), isHarbour) }] });
+hooks: { ...W.hooks }, vars: [...W.vars()]                       // for canPay and pay
+when(W.canPay(me, mine, { 1: 2, 3: 1 }), W.pay(me, mine, { 1: 2, 3: 1 }, zone('discard')))
+```
+
+| The rules say | Write |
+| --- | --- |
+| only in a phase, a place, or beside something | the test goes in `which` or `when` |
+| a wild that cannot be some kinds | `as: [1, 2]` instead of `any` |
+| worth X | `worth: (c) => prop(c, 'units')` |
+| its kind stays as named | a marker placed with it, read by `fixed` |
+| you may use a neighbour's | join the lists: `flat(list(mine, theirs))` (a fee is a `transfer`) |
+| ignore one requirement | `ignore: 1`: it lowers the need, it is not a wild |
+| take a placed wild back for the real thing | two moves: the real one in, the wild out |
+
+- Amounts held as numbers: `resources.define({ standsFor: { hybrid: { as: ['wood', 'brick'] } } })`.
+  Any N of one kind for one of another is `R.trade`.
+- **Final scoring is different**, because nobody is asked. `scoring.groups` needs
+  to be told whether a component that fits several groups counts `'once'` (the
+  best way of sharing them out is worked out) or `'many'` times. If the rules do
+  not say, raise it as an ambiguity.
+- A component that becomes a **copy** of another, power and all, is not covered yet.
+
 ## Turn order and the first player: the `turnOrder` helper
 
 Rulebooks say first player, start player, lead player, dealer; "pass the start
@@ -692,6 +788,10 @@ T.play((s) => body, { until })                  // continuous play: T.reverse(),
    is empty only with the stand-ins stalls or diverges there (the referee's
    phone-copy check). Give a fallback, such as the whole hand; `ifNone: 'skip'` is
    not the fix, because it changes the flow on the phone only.
+   `orElse(matching, hand)` writes that fallback: check that something matches
+   first, then prompt with it.
+   The referee makes this check every 25th secrecy check, so raising `--secrecy-every`
+   to save time all but switches it off: pass `--sealed-every 1` with it.
 11. Work out a prompt's choices inside the prompt (`chooseOption(scriptValue(...))`
    or the choice spec), not in an earlier block that stores them in a binding or
    var. Scenario tests rig hands after a prompt has opened and then re-ask it;

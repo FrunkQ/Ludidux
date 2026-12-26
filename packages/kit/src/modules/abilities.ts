@@ -44,8 +44,8 @@
 import type { Json } from '@ludidux/graph';
 import type { HookApi, Stmt, TriggerDef, VarDef, ZoneDef } from '@ludidux/core';
 import {
-  $, and, any, cards, chooseOption, cond, count, distinct, emit, eq, field, filter, first, flat, forEach, gt, isNull, let_, list, lit, loop, brk,
-  lt, map, mark, marksOf, ne, neg, nextSeat, not, or, ownersOf, prompt, prop, script, seats, seq, setVar, sum, v, when, zone, zoneOf, zonesOf,
+  $, and, any, cards, chooseOption, cond, count, distinct, emit, eq, field, filter, first, flat, forEach, gt, has, isNull, let_, list, lit, loop, brk,
+  lt, map, mark, marksOf, ne, neg, nextSeat, not, or, ownersOf, prompt, prop, script, seats, seq, setVar, sum, typeOf, v, when, zone, zoneOf, zonesOf,
   type Bool, type Comp, type E, type List, type Num, type Seat,
 } from '../builders.js';
 import { helperHooks } from '../scripts.js';
@@ -93,7 +93,11 @@ export interface Ability {
 export interface AbilitiesConfig {
   /** The pack's zones (to know which are per player). */
   zones: ZoneDef[];
-  /** Zones where abilities work unless an ability names its own: the tableau, play area, player board. */
+  /**
+   * Zones where abilities work unless an ability names its own: the tableau, play area, player board.
+   * A zone on a component (cards tucked under or attached to another) may be listed too: its cards
+   * work, and count for total/counting, while their host sits in one of the other zones listed here.
+   */
   inPlay: string[];
   abilities: Ability[];
   /** When one player has several abilities firing at once: they choose the order (default), or the listed order is used. */
@@ -129,10 +133,16 @@ export function define(cfg: AbilitiesConfig) {
     for (let i = 1; i < maxSeats; i++) items.push(nextSeat(items[i - 1]));
     return distinct(list(...items));
   };
+  /** Everything in the inPlay zones that are not themselves on a component: what cards can be attached to. */
+  const hosts = (): E<List<Comp>> => {
+    const base = cfg.inPlay.filter((n) => !zoneDefs.get(n)?.on);
+    return flat(list(...base.map(inZone)));
+  };
   /** Everything in zones of this name, whoever owns them. */
   const inZone = (name: string): E<List<Comp>> => {
     const z = zoneDefs.get(name)!;
-    if (z.on) throw new Error(`abilities: zone "${name}" sits on a component; name the zone its host is in instead`);
+    // A zone on a component (cards tucked under or attached to one in play): what sits there while its host is in play.
+    if (z.on) return flat(map(filter(hosts(), (h) => has(list(...z.on!.map((t) => lit(t))), typeOf(h))), (h) => cards(zone(name, { of: h }))));
     if (!z.perSeat) return cards(zone(name));
     return distinct(flat(map(seats(), (s) => flat(map(zonesOf(name, s), (zz) => cards(zz))))));
   };

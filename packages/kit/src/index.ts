@@ -46,6 +46,17 @@ export * as auction from './modules/auction.js';
 export * as selection from './modules/selection.js';
 // Triggered abilities: when X happens, do Y, from anything in play; limits, order, reactions, chains, ongoing effects.
 export * as abilities from './modules/abilities.js';
+// Cards with several uses, one chosen as the card is played (split cards), and cards attached round a host card
+// (sides with a limit, sharing, scoring by host and place).
+export * as uses from './modules/uses.js';
+export * as attach from './modules/attach.js';
+// Limits that move and have exceptions (as many as your influence; takes no space; two share one), projects finished
+// by putting matching parts under them, and leading an action with your own card for the others to follow.
+// What a thing stands for: wilds, two-colour cards and "counts as" are one idea, a set of kinds the player chooses from.
+export * as standsFor from './modules/standsfor.js';
+export * as limits from './modules/limits.js';
+export * as projects from './modules/projects.js';
+export * as leadFollow from './modules/leadfollow.js';
 // Turn order and the first player: a first player marker that moves, order set by a track, score, bid or passing,
 // reversing, skipping, extra turns, passing out of a round, continuous play round the table.
 export * as turnOrder from './modules/turnorder.js';

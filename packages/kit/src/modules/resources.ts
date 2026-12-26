@@ -22,6 +22,11 @@
 //   R.shareOut('ore', seatList, s => 2)       everyone gains at once from a supply that may be short
 //   R.costOf(card), R.affordable(me, cards, R.costOf)   costs printed on cards, tiles, spaces
 //
+// A wild is the case where a kind stands for every other. `standsFor` says it for
+// any kind: { hybrid: { as: ['wood', 'brick'] }, gold: { as: 'any' }, stone:
+// { as: ['wood'], when: (s) => ... } } (the same idea as the standsFor helper has
+// for components whose printed kinds differ).
+//
 // Design calls (made here, Alex may change them): a wild stands in for one unit
 // of any kind; by default it only covers what is missing (wilds: 'choose' lets
 // the payer spend wilds even when they hold the real thing). 'any' is paid
@@ -31,7 +36,7 @@
 
 import type { CounterDef, Stmt } from '@ludidux/core';
 import {
-  $, and, cards, chooseNumber, chooseOption, cond, count, eq, filter, forEach, ge, gt, isNull, le, let_, list, lit, loop, move, nil, not, prompt,
+  $, and, cards, chooseNumber, chooseOption, cond, count, eq, filter, forEach, ge, gt, isNull, last, le, let_, list, lit, loop, move, nil, not, orElse, prompt, range,
   prop, seq, sub, add, first, transfer, when, zone, counter, brk, chooseComponent, isEmpty, or, sum,
   type Comp, type E, type List, type Maybe, type Num, type Seat, type Str, type Val, type Zone, type TransferPlace,
 } from '../builders.js';
@@ -57,6 +62,11 @@ export interface ResourceSpec {
   /** One kind that stands in for any other (gold, wild card, joker, locomotive, any-colour gem). */
   wild?: string | KindDef;
   /**
+   * Kinds that may also pay for others: some ('as' names them) or 'any', always or while `when` holds for the payer.
+   * Each unit pays once. The payer is asked which to use when there is a choice.
+   */
+  standsFor?: Record<string, { as: string[] | 'any'; when?: (seat: E<Seat>) => E<boolean> }>;
+  /**
    * Limits on what a seat may hold. each: per kind (wilds included); of: per named kind; total: all kinds together.
    * Gains past a per-kind limit stay in the supply. A total limit is checked by discardDownTo where the rules say,
    * or also on every gain with totalWhen: 'gain'.
@@ -76,6 +86,20 @@ const max0 = (e: E<Num>): E<Num> => cond<Num>(gt(e, 0), e, 0);
 const min2 = (a: E<Num>, b: E<Num>): E<Num> => cond<Num>(le(a, b), a, b);
 const isPlace = (p: Place, w: 'supply' | 'nowhere') => p === w;
 
+/**
+ * Can these needs all be met at once, each unit by a different thing? True when, for every group of kinds, the things
+ * that could go to that group are at least as many as the group needs. `supply(group)` is that number.
+ */
+function coverable(needs: { kind: string; n: E<Num> }[], supply: (group: string[]) => E<Num>): E<boolean> {
+  if (needs.length > 8) throw new Error('resources: standsFor takes costs of at most 8 different kinds');
+  const tests: E<boolean>[] = [];
+  for (let bits = 1; bits < 1 << needs.length; bits++) {
+    const group = needs.filter((_, i) => bits & (1 << i));
+    tests.push(le(add(0, ...group.map((g) => g.n)), supply(group.map((g) => g.kind))));
+  }
+  return tests.length ? and(...tests) : (lit(true) as E<boolean>);
+}
+
 export function define(spec: ResourceSpec) {
   const norm = (k: string | KindDef): KindDef => (typeof k === 'string' ? { name: k } : k);
   const kinds = spec.kinds.map(norm);
@@ -90,6 +114,13 @@ export function define(spec: ResourceSpec) {
     return k;
   };
   const named = (c: Cost) => Object.keys(c).filter((n) => n !== 'any').map(kind).filter((k) => k !== wild);
+  // Every kind that may pay for others, the wild included. Only used when standsFor is given; a wild alone keeps the simpler sums below.
+  const stands: ResourceSpec['standsFor'] | null = spec.standsFor ? { ...(wild ? { [wild.name]: { as: 'any' as const } } : {}), ...spec.standsFor } : null;
+  for (const [k, d] of Object.entries(stands ?? {})) for (const n of [k, ...(d.as === 'any' ? [] : d.as)]) kind(n);
+  const paysFor = (from: KindDef, to: KindDef): boolean => {
+    const d = stands?.[from.name];
+    return from !== to && !!d && (d.as === 'any' || d.as.includes(to.name));
+  };
   const capOf = (k: KindDef): number | undefined => spec.cap?.of?.[k.name] ?? spec.cap?.each;
 
   // ------------------------------------------------------------ reading
@@ -113,10 +144,29 @@ export function define(spec: ResourceSpec) {
   const namedTotal = (c: Cost): E<Num> => add(0, ...named(c).map((k) => num(c[k.name])), ...(wild && c[wild.name] !== undefined ? [num(c[wild.name])] : []));
 
   /**
+   * Units that could go to any of a group of kinds, with standsFor. `spent`: kinds already asked about for one kind
+   * of the cost, which no longer count towards it.
+   */
+  const supplyFor = (seat: E<Seat>, spent?: { kind: KindDef; from: KindDef[] }) => (group: string[]): E<Num> =>
+    add(0, ...all.map((k): E<Num> => {
+      const reach = group.filter((g) => !(spent && spent.kind.name === g && spent.from.includes(k)));
+      if (reach.includes(k.name)) return have(seat, k.name);
+      if (!reach.some((g) => paysFor(k, kind(g)))) return lit(0) as E<Num>;
+      const on = stands![k.name].when;
+      return on ? cond<Num>(on(seat), have(seat, k.name), 0) : have(seat, k.name);
+    }));
+  /** The named kinds of a cost, a wild asked for by name included. */
+  const allNamed = (c: Cost): KindDef[] => Object.keys(c).filter((n) => n !== 'any').map(kind);
+
+  /**
    * Can the seat pay this cost? Named kinds from what it holds, wilds covering what is missing, then 'any' from
    * whatever is left. Use it to offer only what a player can afford ("must have the resources to play").
    */
   const has = (seat: E<Seat>, c: Cost): E<boolean> => {
+    if (stands) {
+      const enough = coverable(allNamed(c).map((k) => ({ kind: k.name, n: num(c[k.name]) })), supplyFor(seat));
+      return c.any === undefined ? enough : and(enough, ge(sub(total(seat), add(0, ...allNamed(c).map((k) => num(c[k.name])))), num(c.any)));
+    }
     const tests: E<boolean>[] = [];
     const wildNeed = wild && c[wild.name] !== undefined ? num(c[wild.name]) : (lit(0) as E<Num>);
     const wildHave = wild ? have(seat, wild.name) : (lit(0) as E<Num>);
@@ -199,6 +249,7 @@ export function define(spec: ResourceSpec) {
     const w = (k: KindDef) => $<Num>(`${L}.w.${k.name}`);
     const body: Stmt[] = [];
     for (const k of ks) body.push(let_(`${L}.n.${k.name}`, num(c[k.name])));
+    if (stands) return payStanding(seat, c, to, opts.wilds ?? 'shortfall', L);
     const wildPaid = wild && c[wild.name] !== undefined;
     if (wildPaid) body.push(let_(`${L}.n.${wild!.name}`, num(c[wild!.name])));
     if (c.any !== undefined) body.push(let_(`${L}.any`, num(c.any)));
@@ -216,6 +267,45 @@ export function define(spec: ResourceSpec) {
         body.push(when(ge(lo, hi), let_(`${L}.w.${k.name}`, lo), prompt(seat, chooseNumber(lo, hi), `${L}.w.${k.name}`, { label: `${L}: how many ${wild.name} for ${k.name}` })));
       } else body.push(let_(`${L}.w.${k.name}`, lo));
       body.push(payKind(seat, k, sub(n(k), w(k)), to, L), payKind(seat, wild, w(k), to, L));
+    });
+    if (c.any !== undefined) body.push(payAny(seat, $<Num>(`${L}.any`), to, L));
+    return seq(...body);
+  };
+
+  /**
+   * Paying with standsFor: kind by kind, first from the kind itself, then from each kind that may stand for it, the
+   * seat saying how many. Only amounts that leave the rest payable are offered, and one possible amount is not asked.
+   */
+  const payStanding = (seat: E<Seat>, c: Cost, to: Place, wilds: 'shortfall' | 'choose', L: string): Stmt => {
+    const ks = allNamed(c), owed = (k: KindDef) => $<Num>(`${L}.n.${k.name}`);
+    const body: Stmt[] = ks.map((k) => let_(`${L}.n.${k.name}`, num(c[k.name])));
+    if (c.any !== undefined) body.push(let_(`${L}.any`, num(c.any)));
+    ks.forEach((k, i) => {
+      const sources = [k, ...all.filter((f) => paysFor(f, k))];
+      const from = (f: KindDef) => `${L}.f.${k.name}.${f.name}`;
+      sources.forEach((f, j) => {
+        const paid = sources.slice(0, j).map((g) => $<Num>(from(g)));
+        const left = sub(owed(k), add(0, ...paid));
+        const on = f === k ? undefined : stands![f.name].when;
+        const most = min2(left, on ? cond<Num>(on(seat), have(seat, f.name), 0) : have(seat, f.name));
+        const later = ks.slice(i + 1).map((x) => ({ kind: x.name, n: owed(x) }));
+        const spent = { kind: k, from: sources.slice(0, j + 1) };
+        // Taking x here leaves x fewer of f for whatever else f could go to.
+        const fits = (x: E<Num>) => coverable([{ kind: k.name, n: sub(left, x) }, ...later], (group) => {
+          const reach = group.filter((g) => g !== k.name);
+          const touches = reach.some((g) => g === f.name || paysFor(f, kind(g)));
+          const s = supplyFor(seat, spent)(group);
+          if (!touches) return s;
+          return on && !reach.includes(f.name) ? sub(s, cond<Num>(on(seat), x, 0)) : sub(s, x);
+        });
+        const amounts = filter(range(0, most), fits);
+        body.push(
+          j === 0 && wilds === 'shortfall'
+            ? let_(from(f), last(amounts))
+            : when(gt(count(amounts), 1), prompt(seat, chooseOption(orElse(amounts, range(0, left))), from(f), { label: `${L}: how many ${f.name} for ${k.name}` }), let_(from(f), first(amounts))),
+          payKind(seat, f, $<Num>(from(f)), to, L),
+        );
+      });
     });
     if (c.any !== undefined) body.push(payAny(seat, $<Num>(`${L}.any`), to, L));
     return seq(...body);

@@ -61,6 +61,8 @@ export const SHELF: Record<string, ShelfEntry> = {
   'ldx.seventeen-piles': { kind: 'deck', line: 'Start with a small deck, buy better cards from seventeen piles and build an engine. Most points when the piles run out wins.' },
   'ldx.seventy-two-tiles': { name: 'Seventy-Two Tiles', kind: 'tiles', line: 'Draw a square tile, fit it to the landscape, and place a follower to score roads, walled areas, cloisters and fields.' },
   'ldx.three-rooms': { kind: 'dungeon', coop: true, original: true, line: 'Our own small dungeon game. One to four heroes work together through three rooms against the monsters.' },
+  'ldx.four-sides': { kind: 'cards', original: true, test: true, line: 'Our own small test game: play host cards, choose half of a split card and fit it to one side of a host. Points come from what sits together.' },
+  'ldx.four-trades': { kind: 'cards', original: true, test: true, line: 'Our own small test game: lead one of four trades with a card and the others may follow. Every card can be a trade, a material, a crew member or a building.' },
   'ldx.lasting-ranks': { kind: 'cards', original: true, line: 'Our own small legacy card game: the deck changes for good after every game, and a record is kept.' },
 };
 
