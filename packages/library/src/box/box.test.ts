@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOX_COLOURS, BOX_PIECES, BOX_SYMBOLS } from '@ludidux/core';
-import { colourHex, colourOf, faceSvg, ICON, inPlayersColours, library, numberCardArt, pieceArt, seatColours, sideTitle } from '../index.js';
+import { OUTLINE, outlineFile, ownShape, OWN_PIECES, setOwnShape, shapeArt, validShape, colourHex, colourOf, faceSvg, ICON, inPlayersColours, library, numberCardArt, pieceArt, seatColours, sideTitle } from '../index.js';
 
 const chess = library['ldx.chess'].sides!;
 
@@ -42,5 +42,20 @@ describe('Designer\'s Delight Box', () => {
   it('draws chess in a player\'s colour, and as before in white and black', () => {
     expect(faceSvg('ldx.chess', { kind: 6, side: 1 }, 'orange')).toContain(colourHex('orange'));
     expect(faceSvg('ldx.chess', { kind: 6, side: 1 }, 'white')).toBe(faceSvg('ldx.chess', { kind: 6, side: 1 }));
+  });
+  it('draws a person\'s own shape for a piece, and only ever path letters and numbers', () => {
+    const mine = { d: 'M10 94 L50 8 L90 94 Z', icon: [50, 70, 20] as [number, number, number] };
+    const ours = pieceArt('meeple', 'red');
+    setOwnShape('meeple', mine);
+    expect(pieceArt('meeple', 'red')).toContain(mine.d);
+    expect(pieceArt('meeple', 'red')).toBe(shapeArt(mine, 'red'));
+    expect(outlineFile('meeple')).toContain(mine.d);
+    setOwnShape('meeple', { ...mine, d: 'M0 0"/><script>Z' });
+    expect(ownShape('meeple')).toBeUndefined();
+    expect(pieceArt('meeple', 'red')).toBe(ours);
+    setOwnShape('cube', mine);
+    expect(ownShape('cube')).toBeUndefined();
+    expect(OWN_PIECES).toContain('meeple');
+    for (const p of OWN_PIECES) expect(validShape(OUTLINE[p]), p).toBe(true);
   });
 });

@@ -41,6 +41,24 @@ export const OUTLINE: Record<BoxPiece, Outline> = {
   tree: { d: 'M50 5 C60 5 68 11 70 20 C81 21 89 31 87 41 C93 51 88 63 77 66 C72 72 64 74 57 72 L57 86 L68 92 Q68 95 65 95 L35 95 Q32 95 32 92 L43 86 L43 72 C36 74 28 72 23 66 C12 63 7 51 13 41 C11 31 19 21 30 20 C32 11 40 5 50 5 Z', depth: T, icon: [50, 43, 26] },
 };
 
+/** Pieces a person can swap for a shape of their own. */
+export const OWN_PIECES: BoxPiece[] = (Object.keys(OUTLINE) as BoxPiece[]).filter((p) => OUTLINE[p].depth === T);
+export interface OwnShape { d: string; icon: [number, number, number] }
+const own = new Map<BoxPiece, OwnShape>();
+/** An outline is only path letters and numbers, so a saved one can never carry anything else into a drawing. */
+export const validShape = (s: unknown): s is OwnShape => {
+  const v = s as OwnShape | null;
+  return !!v && typeof v.d === 'string' && v.d.length < 20_000 && /^M[MLQCZ\d .-]+Z$/.test(v.d) && Array.isArray(v.icon) && v.icon.length === 3 && v.icon.every((n) => Number.isFinite(n));
+};
+/** Draw a piece in the person's own shape on this device from now on (null: back to ours). */
+export function setOwnShape(piece: BoxPiece, shape: OwnShape | null): void {
+  if (shape && validShape(shape) && OWN_PIECES.includes(piece)) own.set(piece, shape);
+  else own.delete(piece);
+  cache.clear();
+}
+export const ownShape = (piece: BoxPiece): OwnShape | undefined => own.get(piece);
+const outlineOf = (piece: BoxPiece): Outline => ({ ...OUTLINE[piece], ...own.get(piece) });
+
 const put = (d: string, [x, y, size]: [number, number, number], fill: string) =>
   `<path d="${d}" fill="${fill}" fill-rule="evenodd" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 100})"/>`;
 
@@ -52,27 +70,29 @@ function once(key: string, make: () => string): string {
 }
 
 /** A piece in a colour, or in bare wood. `mark` replaces the colour's icon. */
-export function pieceArt(piece: BoxPiece, colour?: BoxColour, mark?: BoxSymbol): string {
-  return once(`${piece}|${colour}|${mark}`, () => {
-    const ink: Ink = colour ? INK[colour] : WOOD;
-    const { d, depth: [dx, dy], icon } = OUTLINE[piece];
-    const n = Math.max(Math.abs(dx), Math.abs(dy));
-    // The thickness: the outline swept to its far side, dark edge first, then the shaded side.
-    const sweep = (attrs: string) => Array.from({ length: n + 1 }, (_, i) => `<path d="${d}" ${attrs} transform="translate(${(dx * (n - i)) / n} ${(dy * (n - i)) / n})"/>`).join('');
-    // A piece seen from above has its thickness inside the box already; the others shrink to make room for it.
-    const s = dy > 0 ? 1 : 100 / (100 + n);
-    const tx = ((100 - (100 + dx) * s) / 2).toFixed(2), ty = (dy > 0 ? 0 : (100 - (100 - dy) * s) / 2 - dy * s).toFixed(2);
-    const top = mark ? put(SYMBOL[mark], [icon[0], icon[1], icon[2] * 1.4], ink.detail) : colour ? put(ICON[colour], icon, ink.detail) : '';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="box-piece" aria-hidden="true"><g transform="translate(${tx} ${ty}) scale(${s.toFixed(4)})">`
-      + sweep(`fill="${ink.line}" stroke="${ink.line}" stroke-width="5" stroke-linejoin="round"`)
-      + sweep(`fill="${ink.shade}"`)
-      + `<path d="${d}" fill="${ink.fill}" stroke="${ink.line}" stroke-width="2" stroke-linejoin="round"/>${top}</g></svg>`;
-  });
+export const pieceArt = (piece: BoxPiece, colour?: BoxColour, mark?: BoxSymbol): string => once(`${piece}|${colour}|${mark}`, () => draw(outlineOf(piece), colour, mark));
+/** A shape of the person's own, drawn as a piece. */
+export const shapeArt = (shape: OwnShape, colour?: BoxColour): string => draw({ ...shape, depth: T }, colour);
+
+function draw({ d, depth: [dx, dy], icon }: Outline, colour?: BoxColour, mark?: BoxSymbol): string {
+  const ink: Ink = colour ? INK[colour] : WOOD;
+  const n = Math.max(Math.abs(dx), Math.abs(dy));
+  // The thickness: the outline swept to its far side, dark edge first, then the shaded side.
+  const sweep = (attrs: string) => Array.from({ length: n + 1 }, (_, i) => `<path d="${d}" ${attrs} transform="translate(${(dx * (n - i)) / n} ${(dy * (n - i)) / n})"/>`).join('');
+  // A piece seen from above has its thickness inside the box already; the others shrink to make room for it.
+  const s = dy > 0 ? 1 : 100 / (100 + n);
+  const tx = ((100 - (100 + dx) * s) / 2).toFixed(2), ty = (dy > 0 ? 0 : (100 - (100 - dy) * s) / 2 - dy * s).toFixed(2);
+  const top = mark ? put(SYMBOL[mark], [icon[0], icon[1], icon[2] * 1.4], ink.detail) : colour ? put(ICON[colour], icon, ink.detail) : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="box-piece" aria-hidden="true"><g transform="translate(${tx} ${ty}) scale(${s.toFixed(4)})">`
+    + sweep(`fill="${ink.line}" stroke="${ink.line}" stroke-width="5" stroke-linejoin="round"`)
+    + sweep(`fill="${ink.shade}" stroke="${ink.shade}" stroke-width="1" stroke-linejoin="round"`)
+    + `<path d="${d}" fill="${ink.fill}" stroke="${ink.line}" stroke-width="2" stroke-linejoin="round"/>${top}</g></svg>`;
 }
 
 /** Just the outline, at a real size in millimetres: for a cutter, or to give thickness in a 3D program. */
-export function outlineFile(piece: BoxPiece, mm = 16): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${mm}mm" height="${mm}mm" viewBox="0 0 100 100"><path d="${OUTLINE[piece].d}" fill="none" stroke="#000" stroke-width="0.5"/></svg>\n`;
+export function outlineFile(shape: BoxPiece | OwnShape, mm = 16): string {
+  const { d } = typeof shape === 'string' ? outlineOf(shape) : shape;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${mm}mm" height="${mm}mm" viewBox="0 0 100 100"><path d="${d}" fill="none" stroke="#000" stroke-width="0.5"/></svg>\n`;
 }
 
 /** The colour of a card's suit prop: 1 to 10, or none. */

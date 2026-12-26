@@ -14,3 +14,4 @@ export * from './vision.js';
 export * from './tidy.js';
 export * from './readmatch.js';
 export * from './sheet.js';
+export * from './silhouette.js';

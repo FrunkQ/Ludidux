@@ -3,6 +3,8 @@
 
 import { BOX_COLOURS, BOX_PIECES, BOX_SYMBOLS, type BoxColour, type BoxPiece } from '@ludidux/core';
 import { ICON, INK, numberCardArt, numberCardName, outlineFile, pieceArt } from '@ludidux/library';
+import { figureMaker } from './figure-maker.js';
+import { onOwnPieces } from './ui/own-pieces.js';
 import { h } from './ui/render.js';
 
 const app = document.getElementById('app')!;
@@ -37,7 +39,10 @@ const card = (props: Record<string, unknown>) => {
   return e;
 };
 
+const maker = figureMaker(() => colour);
+
 function draw() {
+  maker.recolour();
   const suit = BOX_COLOURS.indexOf(colour) + 1;
   const swatch = (c: BoxColour) => {
     const b = h('button', { 'aria-pressed': String(c === colour) });
@@ -60,6 +65,8 @@ function draw() {
     h('h2', {}, 'Pieces and meeples'),
     h('p', {}, 'Save an outline as an SVG file, 16 mm square, to cut out or to thicken into a solid piece in a 3D program.'),
     h('ul', { class: 'box-pieces' }, ...BOX_PIECES.map(piece)),
+    h('h2', {}, 'Make your own meeple'),
+    maker.el,
     h('h2', {}, 'Number cards'),
     h('p', {}, 'Choose how many colours, which values and how many of each.'),
     h('ul', { class: 'box-cards' }, ...Array.from({ length: 21 }, (_, value) => card({ suit, value }))),
@@ -74,3 +81,4 @@ function draw() {
   );
 }
 draw();
+onOwnPieces(draw);

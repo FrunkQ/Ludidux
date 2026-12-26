@@ -124,6 +124,12 @@ chess has White and Black); its pieces are then drawn in the players' colours an
 rules text and examples at the table follow: "Orange (as White) goes first"
 (`inPlayersColours`). The Learn pages keep the usual names.
 
+**A person's own shapes.** On `/box.html` a person draws a shape, changes one of ours
+or gives a picture; `packages/intake/src/silhouette.ts` (plain bytes in, one closed
+outline out) traces it. It can stand in for any upright piece on that device
+(`setOwnShape`, kept in browser storage by `apps/web/src/ui/own-pieces.ts`) or be saved
+as an SVG. It is never sent anywhere, so other devices draw the standard piece.
+
 ## Interactive manual (rules helper)
 
 `packages/core/src/manual.ts` reads a pack's rule graph with fixed code, no
