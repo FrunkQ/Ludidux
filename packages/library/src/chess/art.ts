@@ -74,7 +74,7 @@ const SHAPES: Record<Kind, { body: string[]; detail?: string[]; dots?: [number, 
 };
 
 /** One piece as a standalone SVG document. */
-export function pieceSvg(kind: Kind, side: 1 | 2, ink: Ink = SIDE_INK[side]): string {
+export function pieceSvg(kind: Kind, side: 1 | 2, ink: Ink = SIDE_INK[side], icon?: string): string {
   const s = SHAPES[kind];
   const stroke = `stroke="${ink.line}" stroke-width="2.4" stroke-linejoin="round"`;
   const parts = [
@@ -86,6 +86,7 @@ export function pieceSvg(kind: Kind, side: 1 | 2, ink: Ink = SIDE_INK[side]): st
         : `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink.fill}" ${stroke}/>`,
     ),
     ...(s.detail ?? []).map((d) => `<path d="${d}" fill="none" stroke="${ink.detail}" stroke-width="2" stroke-linecap="round"/>`),
+    icon ? `<path d="${icon}" fill="${ink.detail}" fill-rule="evenodd" transform="translate(44.5 79) scale(0.11)"/>` : '',
   ];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="piece-svg" role="img" aria-label="${side === 1 ? 'light' : 'dark'} ${kind}">${parts.join('')}</svg>`;
 }

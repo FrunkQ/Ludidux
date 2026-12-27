@@ -1,0 +1,16 @@
+/* Designer's Delight Box (box.html): every standard part on one page. */
+body { grid-template-columns: minmax(0, 1fr); }
+main#app { min-width: 0; width: min(64rem, 100%); max-width: none; box-sizing: border-box; }
+.box-colours, .box-pieces, .box-cards { display: grid; gap: 0.75rem; list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.box-colours { grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); }
+.box-colours button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.5rem; background: none; color: inherit; border: 2px solid transparent; border-radius: 0.5rem; cursor: pointer; }
+.box-colours button[aria-pressed='true'] { border-color: currentColor; }
+.box-colours svg { width: 2.8rem; height: 2.8rem; }
+.box-pieces { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); }
+.box-pieces li { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.box-pieces svg { width: 6rem; height: 6rem; }
+.box-pieces button { font-size: 0.85rem; padding: 0.3rem 0.6rem; }
+.box-cards { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
+.box-cards svg { width: 100%; height: auto; display: block; }
+.box-cards li { font-size: 0.85rem; text-align: center; }
+.box-code { background: #8882; padding: 0.75rem; border-radius: 0.5rem; overflow-x: auto; white-space: pre; }

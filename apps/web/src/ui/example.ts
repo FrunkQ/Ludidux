@@ -7,14 +7,18 @@ import type { GamePack, SeatView } from '@ludidux/core';
 import { bundled, type Example } from '@ludidux/library';
 import { runExample, type Beat, type ExampleRun, type StepRun } from '../examples.js';
 import { squareStyle } from './board.js';
-import { h, renderView } from './render.js';
+import { h, inColours, renderView } from './render.js';
 
 const SLIDE = 520, GAP = 180, LOOK = 1100;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Time to read a caption before the next step plays. */
 const readFor = (s: string) => Math.max(2200, 900 + s.split(/\s+/).length * 260);
 
-export function exampleEl(pack: GamePack, ex: Example, playNow = false): HTMLElement {
+export function exampleEl(pack: GamePack, ex: Example, playNow = false, colours?: Record<string, string>): HTMLElement {
+  // At a table the example wears the players' own colours, in the pictures and the words.
+  const seats = Array.from({ length: Object.keys(ex.names).length }, (_, i) => `s${i + 1}`);
+  const words = inColours(pack.id, seats, colours);
+  const names = Object.fromEntries(Object.entries(ex.names).map(([s, n]) => [s, words(n)]));
   let run: ExampleRun | null = null;
   let at = 0;
   let playing = false;
@@ -37,7 +41,7 @@ export function exampleEl(pack: GamePack, ex: Example, playNow = false): HTMLEle
   });
   const next = button('▶|', 'Step forward', () => void go(at + 1, true, false));
   const root = h('figure', { class: 'example', 'aria-label': `Example: ${ex.title}` },
-    h('figcaption', {}, ex.title), stage, say, h('div', { class: 'ex-controls' }, again, back, play, next, count));
+    h('figcaption', {}, words(ex.title)), stage, say, h('div', { class: 'ex-controls' }, again, back, play, next, count));
 
   function controls() {
     count.textContent = `${at + 1} of ${ex.steps.length}`;
@@ -56,7 +60,7 @@ export function exampleEl(pack: GamePack, ex: Example, playNow = false): HTMLEle
 
   /** Draw one view; at the end of a step, light up what the caption is about. */
   function draw(v: SeatView, step: StepRun, rest: boolean) {
-    const el = renderView({ ...v, prompts: [], waiting: [] }, { names: ex.names });
+    const el = renderView({ ...v, prompts: [], waiting: [] }, { names, colours });
     // Places the viewer chooses from: what may not be chosen there is dimmed.
     const from = new Set(Object.entries(v.zones).filter(([, z]) => z.items?.some((i) => !('hidden' in i) && step.can?.includes(i.id))).map(([id]) => id));
     for (const c of el.querySelectorAll<HTMLElement>('[data-comp]')) {
@@ -65,7 +69,7 @@ export function exampleEl(pack: GamePack, ex: Example, playNow = false): HTMLEle
       else if (rest && !board && from.has(c.closest<HTMLElement>('[data-zone]')?.dataset.zone ?? '')) c.classList.add('ex-cannot');
       if (rest && step.lit.includes(id)) c.classList.add('ex-lit');
       const zone = c.closest<HTMLElement>('[data-zone]');
-      if (step.by[id] && zone && !zone.dataset.zone!.includes('@')) c.append(h('span', { class: 'ex-by' }, ex.names[step.by[id]] ?? step.by[id]));
+      if (step.by[id] && zone && !zone.dataset.zone!.includes('@')) c.append(h('span', { class: 'ex-by' }, names[step.by[id]] ?? step.by[id]));
     }
     const drawn = board && el.querySelector('.lib-board');
     if (rest && drawn) {
@@ -128,7 +132,7 @@ export function exampleEl(pack: GamePack, ex: Example, playNow = false): HTMLEle
     for (let i = Math.max(0, Math.min(ex.steps.length - 1, to)); ; i++) {
       at = i;
       const step = run.steps[i];
-      say.textContent = step.say;
+      say.textContent = words(step.say);
       controls();
       if (animate && !still() && step.beats.length) {
         draw(i ? run.steps[i - 1].rest : run.start, step, false);
@@ -158,7 +162,7 @@ export function exampleEl(pack: GamePack, ex: Example, playNow = false): HTMLEle
   else {
     // A page full of examples only runs the ones scrolled into view, resting on their first step.
     controls();
-    say.textContent = ex.steps[0].say;
+    say.textContent = words(ex.steps[0].say);
     const seen = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       seen.disconnect();

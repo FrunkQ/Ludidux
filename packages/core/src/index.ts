@@ -1,4 +1,5 @@
 export * from './types.js';
+export { BOX_COLOURS, BOX_PIECES, BOX_SYMBOLS, lookProblems, ownerSeat, type BoxColour, type BoxPiece, type BoxSymbol, type LookDef } from './look.js';
 export { Runtime, EngineError, StuckError, type RuntimeOptions, type Ruling } from './runtime.js';
 export { newGame, type NewGameOptions, run, applyAnswer, legalAnswers, reopenPrompts, IllegalAnswer } from './interpreter.js';
 export { evaluate, truthy, seatList } from './evaluate.js';

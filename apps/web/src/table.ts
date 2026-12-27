@@ -38,6 +38,7 @@ let netStatus = 'starting';
 const rules = new RulesHelper({
   pack: () => (host ? (host.session.rt.graph as GamePack) : undefined),
   names: () => Object.fromEntries((host?.seats() ?? []).filter((s) => s.name).map((s) => [s.seat, s.name!])),
+  colours: () => Object.fromEntries((host?.seats() ?? []).filter((s) => s.colour).map((s) => [s.seat, s.colour!])),
   onChange: () => render(),
 });
 

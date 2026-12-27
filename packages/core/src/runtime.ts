@@ -58,7 +58,8 @@ export class Runtime {
       draws: options.draws ?? 'keyed',
       ruling: options.ruling,
     };
-    this.hash = graphHash(this.graph);
+    // Looks only say how to draw a component: changing one must not orphan saved games.
+    this.hash = graphHash({ ...this.graph, components: this.graph.components.map(({ look: _look, ...c }) => c) });
 
     this.index = numberBlocks(this.graph.flow, 'flow');
     for (const c of this.graph.components) {

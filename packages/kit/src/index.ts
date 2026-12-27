@@ -1,12 +1,14 @@
 export * from './builders.js';
 export { lintPack, definePack, PackLintError, type LintIssue } from './lint.js';
-export type { GamePack, ScriptNote, ZoneDef, ComponentDef, ComponentShape, EdgeDef, SideDef, SpaceDef, CounterDef, VarDef, RuleRef, TriggerDef, Stmt, Expr } from '@ludidux/core';
+export type { GamePack, ScriptNote, ZoneDef, ComponentDef, ComponentShape, LookDef, EdgeDef, SideDef, SpaceDef, CounterDef, VarDef, RuleRef, TriggerDef, Stmt, Expr } from '@ludidux/core';
 export * as deckbuilding from './modules/deckbuilding.js';
 export * as market from './modules/market.js';
 // Resources and costs: kinds held as counters or components, paying with wilds and any-kind, trading, limits, a supply that runs out.
 export * as resources from './modules/resources.js';
 export * as tiles from './modules/tiles.js';
 export * as playingcards from './modules/playingcards.js';
+// Designer's Delight Box: number cards in ten colours and pieces in each player's own, drawn for you.
+export * as standard from './modules/standard.js';
 export { rummy } from './modules/rummy.js';
 export { tricks } from './modules/tricks.js';
 export * as board from './modules/board/index.js';

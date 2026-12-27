@@ -14,6 +14,8 @@ import { ChoiceNavigator, detectCapabilities, gamepadPlugin, keyboardPlugin, sca
 import { keepAwake } from './ui/persist.js';
 import { h, renderView } from './ui/render.js';
 import { onPrivateFaces } from './ui/private-faces.js';
+import { BOX_COLOURS } from '@ludidux/core';
+import { colourHex, colourOf } from '@ludidux/library';
 import { registerStandardDecks } from './ui/cards.js';
 import { HandArranger } from './ui/hand.js';
 import { RulesHelper } from './ui/manual.js';
@@ -28,7 +30,7 @@ const SCAN_KEY = 'ludidux.player.scan';
 const COLOUR_KEY = 'ludidux.player.colour';
 const OTHERS_KEY = 'ludidux.player.showOthers';
 // Players keep their own colour in every game. Names go with colours so no one relies on colour alone.
-const COLOURS: [string, string][] = [['red', '#d64545'], ['blue', '#3b6fd8'], ['green', '#2f9e4f'], ['yellow', '#e0b020'], ['purple', '#8a4fd0'], ['orange', '#e07a20'], ['teal', '#1f9e9e'], ['pink', '#d955a0']];
+const COLOURS = BOX_COLOURS.map((c): [string, string] => [c, colourHex(c)]);
 const app = document.getElementById('app')!;
 // A table open in another tab of this same browser is joined directly (no network):
 // the table page leaves a heartbeat in localStorage, and ?local forces it (mockups and
@@ -63,7 +65,9 @@ function ask() {
   const codeIn = h('input', { type: 'text', 'aria-label': 'room code', placeholder: 'room code, e.g. amber-otter-lamp' }) as HTMLInputElement;
   codeIn.value = parseJoinUrl(location.href)?.roomCode ?? '';
   const colourSel = h('select', { 'aria-label': 'your colour' }, ...COLOURS.map(([n, hex]) => h('option', { value: hex }, n)));
-  colourSel.value = store.getItem(COLOUR_KEY) ?? COLOURS[Math.floor(Math.random() * COLOURS.length)][1];
+  // A colour kept from before the ten becomes the nearest of them.
+  const kept = colourOf(store.getItem(COLOUR_KEY));
+  colourSel.value = kept ? colourHex(kept) : COLOURS[Math.floor(Math.random() * COLOURS.length)][1];
   const go = h('button', {}, 'Join the table');
   const form = h('form', { class: 'join-form' }, nameIn, colourSel, codeIn, go);
   form.onsubmit = (e) => {
@@ -135,6 +139,7 @@ function join(code: string, name: string) {
   const rules = new RulesHelper({
     pack: () => (client.game ? Object.values(packs).find((p) => p.id === client.game!.pack) : undefined),
     names: () => client.names,
+    colours: () => client.colours,
     onChange: () => render(),
   });
 

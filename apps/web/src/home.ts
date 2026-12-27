@@ -286,6 +286,7 @@ function page(): HTMLElement[] {
       'ul',
       { class: 'maker-links' },
       h('li', {}, h('a', { href: '/workbench.html' }, 'Workbench'), ' build a game, check its health, settle unclear rules'),
+      h('li', {}, h('a', { href: '/box.html' }, 'Designer’s Delight Box'), ' cards, pieces and meeples in ten colours to make a new game from'),
       h('li', {}, h('a', { href: '/maps.html' }, 'Map layout editor'), ' lay out map tiles for a scenario'),
       h('li', {}, h('a', { href: '/import.html' }, 'Bring a game in'), ' photograph or type in the cards and tiles of a game you own'),
       h('li', {}, h('a', { href: '/engine.html' }, 'Engine room'), ' the bare engine: any game seen from any seat, and mass playouts'),

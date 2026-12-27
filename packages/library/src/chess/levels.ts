@@ -141,7 +141,7 @@ export const chessLevels: Record<Level, LevelSection[]> = {
       heading: 'In short',
       paras: [
         {
-          text: 'Standard chess: usual setup, queen on her own colour, usual moves. White first, checkmate wins.',
+          text: 'Standard chess: usual setup, queens facing each other on the d file, usual moves. White first, checkmate wins.',
           covers: ['R2.first', 'R9.mate'],
           terms: {
             'Standard chess': ['R1.players', 'R1.board', 'R2.turns', 'R3.own', 'R3.capture', 'R13.check', 'R13.safe'],

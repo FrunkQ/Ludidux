@@ -5,7 +5,7 @@
 import type { GamePack } from '@ludidux/core';
 import type { Example, Learn, Level } from '@ludidux/library';
 import { exampleEl } from './example.js';
-import { h } from './render.js';
+import { h, inColours } from './render.js';
 import '../levels.css';
 
 const KEY = 'ludidux.rules.level';
@@ -29,19 +29,23 @@ export function ruleInWords(learn: Learn | undefined, rule: string): string[] {
 export interface ReaderOptions {
   /** Beginner examples stand open on the page (a Learn page); otherwise every example opens on a tap (a narrow panel). */
   inline?: boolean;
+  /** The seats at this table and the colours their players picked: words and examples follow them. */
+  table?: { seats: string[]; colours?: Record<string, string> };
 }
 
 export function levelsReader(pack: GamePack, learn: Learn, o: ReaderOptions): HTMLElement {
   const root = h('div', { class: 'levels' });
+  const words = o.table ? inColours(pack.id, o.table.seats, o.table.colours) : (t: string) => t;
   const body = h('div', { class: 'levels-body' });
   const who = h('p', { class: 'levels-who' });
   const bar = h('div', { class: 'levels-bar', role: 'group', 'aria-label': 'How the rules are written' });
   const byId = new Map((learn.examples ?? []).map((e) => [e.id, e]));
 
   const example = (ex: Example, open: boolean): HTMLElement => {
-    if (open) return exampleEl(pack, ex);
+    if (open) return exampleEl(pack, ex, false, o.table?.colours);
     const slot = h('div', { class: 'ex-slot' });
-    const title = `${ex.title.charAt(0).toLowerCase()}${ex.title.slice(1)}`;
+    const said = words(ex.title);
+    const title = `${said.charAt(0).toLowerCase()}${said.slice(1)}`;
     const b = h('button', { class: 'ex-open', 'aria-expanded': 'false' }, `▶ Show me: ${title}`);
     let el: HTMLElement | null = null;
     b.onclick = () => {
@@ -49,7 +53,7 @@ export function levelsReader(pack: GamePack, learn: Learn, o: ReaderOptions): HT
         el.dispatchEvent(new Event('example-stop'));
         el.remove();
         el = null;
-      } else slot.append((el = exampleEl(pack, ex, true)));
+      } else slot.append((el = exampleEl(pack, ex, true, o.table?.colours)));
       b.setAttribute('aria-expanded', String(!!el));
       b.textContent = el ? `Hide: ${title}` : `▶ Show me: ${title}`;
     };
@@ -68,7 +72,7 @@ export function levelsReader(pack: GamePack, learn: Learn, o: ReaderOptions): HT
         h('section', {}, h('h3', {}, s.heading), ...s.paras.flatMap((p) => {
           const ex = p.example ? byId.get(p.example) : undefined;
           if (ex) shown.add(ex.id);
-          return [h('p', {}, p.text), ex ? example(ex, !!o.inline && level === 'beginner') : null];
+          return [h('p', {}, words(p.text)), ex ? example(ex, !!o.inline && level === 'beginner') : null];
         })),
       ),
     );

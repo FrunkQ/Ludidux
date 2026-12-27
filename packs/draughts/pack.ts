@@ -76,8 +76,8 @@ export const draughts: GamePack = definePack({
     { name: 'taken', shape: 'row', visibility: 'public', perSeat: true },
   ],
   components: [1, 2].flatMap((side) => [
-    { slot: `man-${side}`, type: 'piece', count: 12, props: { kind: MAN, side }, zone: 'box' },
-    { slot: `king-${side}`, type: 'piece', count: 12, props: { kind: KING, side }, zone: 'kings' },
+    { slot: `man-${side}`, type: 'piece', count: 12, props: { kind: MAN, side }, zone: 'box', look: { std: 'disc' as const, colour: 'owner' as const } },
+    { slot: `king-${side}`, type: 'piece', count: 12, props: { kind: KING, side }, zone: 'kings', look: { std: 'disc' as const, colour: 'owner' as const, mark: 'crown' as const } },
   ]),
   vars: B.vars,
   flow,

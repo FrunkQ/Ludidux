@@ -43,7 +43,7 @@ export const KIND_NAMES: Record<ShelfKind, string> = {
 export const SHELF: Record<string, ShelfEntry> = {
   'ldx.chess': { kind: 'board', line: 'The classic two-player war of wits on an eight by eight board. Checkmate the other king.' },
   'ldx.chess-six': { kind: 'board', line: 'Chess on a six by six board with no bishops: a quicker game, good for learning.' },
-  'ldx.draughts': { name: 'Draughts', kind: 'board', line: 'Jump and capture diagonally, crown your men on the far row, and leave the other side with no move.' },
+  'ldx.draughts': { kind: 'board', line: 'Jump and capture diagonally, crown your men on the far row, and leave the other side with no move.' },
   'ldx.nine-cells': { name: 'Noughts and Crosses', kind: 'grid', line: 'Three in a line wins. The smallest game on the shelf.' },
   'ldx.nine-cells-misere': { name: 'Noughts and Crosses, upside down', kind: 'grid', line: 'The twist: make three in a line and you lose. Harder than it sounds.' },
   'ldx.wild-eights': { kind: 'cards', line: 'Match the suit or rank of the last card; eights are wild. First to empty their hand wins.' },

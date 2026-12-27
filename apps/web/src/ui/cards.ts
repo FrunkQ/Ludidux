@@ -26,10 +26,10 @@ const decks = new Map<string, string[]>();
 /** Back colours by deck, in the order a pack's deck types first appear: [field, lattice]. */
 const BACKS: [string, string][] = [['#24407a', '#3f63ad'], ['#8a1f2b', '#b8414d'], ['#1f5e3a', '#3c8a5c'], ['#4b2f73', '#7253a0'], ['#7a5a12', '#a8822f'], ['#2a2a2e', '#55555c']];
 
-/** Note which component types in these packs are standard playing cards (so face-down ones get the card back). */
+/** Note which component types in these packs are playing cards or number cards from the box (so face-down ones get a card back). */
 export function registerStandardDecks(packs: Iterable<GamePack>): void {
   for (const p of packs) {
-    const types = [...new Set(p.components.filter((c) => SLOT.test(c.slot) && 'rank' in (c.props ?? {}) && 'suit' in (c.props ?? {})).map((c) => c.type))];
+    const types = [...new Set(p.components.filter((c) => c.look?.std === 'number-card' || (SLOT.test(c.slot) && 'rank' in (c.props ?? {}) && 'suit' in (c.props ?? {}))).map((c) => c.type))];
     if (types.length) decks.set(p.id, types);
   }
 }

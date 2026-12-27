@@ -2,7 +2,7 @@
 // before a single game is played. Errors block a pack; warnings are reported.
 
 import { walkBlocks, type Block } from '@ludidux/graph';
-import { portCount, shapeOf, type ComponentDef, type GamePack } from '@ludidux/core';
+import { lookProblems, portCount, shapeOf, type ComponentDef, type GamePack } from '@ludidux/core';
 import { helperOf, noteProblems } from './scripts.js';
 
 export interface LintIssue {
@@ -168,6 +168,7 @@ export function lintPack(pack: GamePack): LintIssue[] {
     else if (z.shared) err('zone-needs-seats', `component ${c.slot} cannot start in zone "${c.zone}", which is shared by seats`);
     else if (z.on) err('zone-needs-component', `component ${c.slot} cannot start in zone "${c.zone}", which belongs to other components`);
     lintShape(c, err);
+    if (c.look) for (const p of lookProblems(c.look)) err('look', `component ${c.slot}: ${p}`);
     for (const [k, val] of Object.entries(c.props ?? {})) {
       if (typeof val === 'string' && (val.length > 24 || /\s/.test(val))) {
         warn('raw-rules-only', `component ${c.slot} prop "${k}" looks like text; rule packs hold raw rules only (names and text go in asset packs)`);

@@ -4,6 +4,7 @@
 import { hashOf, type Json } from '@ludidux/graph';
 import { canSee } from './knowledge.js';
 import { hiddenInOrder, hostOfZone, remapId } from './sealed.js';
+import type { LookDef } from './look.js';
 import type { Runtime } from './runtime.js';
 import { TABLE, type GameResult, type GameState, type LogEvent, type Prompt, type SeatId, type SeatStatus, type Viewer } from './types.js';
 
@@ -17,6 +18,8 @@ export interface CompView {
   at?: number[];
   /** Outline, when not a plain card. */
   shape?: string;
+  /** The standard part to draw it as, when there is no picture. */
+  look?: LookDef;
   /** The face showing when not the first (1 = its back). */
   side?: number;
   /** Turns from upright, in steps of its shape. */
@@ -105,8 +108,9 @@ export function view(rt: Runtime, s: GameState, viewer: Viewer, opts: { logFrom?
         const cv: CompView = { id, slot: c.slot, type: c.type, props: c.props };
         if (c.known === 'all') cv.faceUp = true;
         if (s.pos[id]) cv.at = [...s.pos[id]];
-        const shape = rt.compDefs.get(c.slot)?.shape;
-        if (shape && shape !== 'card') cv.shape = shape;
+        const def = rt.compDefs.get(c.slot);
+        if (def?.shape && def.shape !== 'card') cv.shape = def.shape;
+        if (def?.look) cv.look = def.look;
         if (c.side) cv.side = c.side;
         if (c.turn) cv.turn = c.turn;
         if (c.marks) cv.marks = { ...c.marks };

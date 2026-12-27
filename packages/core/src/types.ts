@@ -3,6 +3,7 @@
 // JSON tree; it changes only through primitive operations, each logged.
 
 import type { Json } from '@ludidux/graph';
+import type { LookDef } from './look.js';
 
 export type SeatId = string; // "s1".."sN"
 export const TABLE = 'table' as const; // pseudo-seat that sees public information only
@@ -120,6 +121,8 @@ export interface ComponentDef {
   effect?: Stmt;
   /** Outline (default card). */
   shape?: ComponentShape;
+  /** How to draw it when there is no picture: a standard part from the Designer's Delight Box. The rules never read it. */
+  look?: LookDef;
   /** Polyomino squares as [x, y] pairs, before any turn. */
   cells?: [number, number][];
   /** Edges and inner features on the front, for edge matching (any shape with sides). */

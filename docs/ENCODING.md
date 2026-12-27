@@ -128,6 +128,12 @@ The data on a component's row:
 | `back` | The other side of a two-sided component: `{ props?, edges? }`. Its props replace the front's of the same name while it shows. Only components with a back (or faces) can be flipped. Face down is not a side: hidden cards are a zone's visibility. |
 | `faces` | Every face of a component with more than two, such as a die: `faces: [1, 2, 3, 4, 5, 6].map((pips) => ({ props: { pips } }))`. Face 0 shows at the start; the props of the face showing replace the base props. |
 
+| `look` | How to draw it when there is no picture: a standard part from the Designer's Delight Box, e.g. `{ std: 'disc', colour: 'owner' }` or `{ std: 'number-card' }` (`packages/core/src/look.ts`). Never read by the rules and not in the pack's hash. |
+
+Ready-made rows come from the Kit's `standard` helpers: `numberDeck`, `numberRun`
+and `pieces`. Never write a player's colour into the rules: `owner` draws the
+colour that player picked. See every part at `/box.html`.
+
 Every component also carries, during play, how it lies:
 
 - `flip(c)` (or `flip(c, 1)`) shows the back; `sideOf(c)` is 0 or 1.

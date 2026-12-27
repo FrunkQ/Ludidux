@@ -11,7 +11,7 @@ import {
   type CompView, type GamePack, type Manual, type ManualRule, type SeatView,
 } from '@ludidux/core';
 import { bundled } from '@ludidux/library';
-import { describeComponent, h } from './render.js';
+import { describeComponent, h, inColours } from './render.js';
 import { levelsReader, ruleInWords } from './levels.js';
 import '../manual.css';
 
@@ -33,13 +33,14 @@ export function manualFor(pack: GamePack): Manual {
   return m;
 }
 
-const ruleTitle = (r: ManualRule) => (r.id ? `${r.id}: ${r.ref}` : r.ref);
 
 export interface RulesHelperOptions {
   /** The pack of the game on show (none while no game is open). */
   pack: () => GamePack | undefined;
   /** Display names per seat. */
   names?: () => Record<string, string>;
+  /** The colours players picked, by seat: the rules are worded in them. */
+  colours?: () => Record<string, string>;
   /** Redraw the page (the helper's state changed). */
   onChange: () => void;
   /** Where open/closed is remembered (per device by default). */
@@ -54,8 +55,11 @@ export class RulesHelper {
   private query = '';
   private store: Storage;
   /** The rules text of the pack on show, kept between redraws so a playing example carries on. */
-  private reader?: { pack: string; el: HTMLElement };
+  private reader?: { key: string; el: HTMLElement };
   private readerOpen = false;
+  /** Puts rules text in this table's colours (set for each view). */
+  private words = (t: string) => t;
+  private seats: string[] = [];
 
   constructor(private o: RulesHelperOptions) {
     this.store = o.store ?? localStorage;
@@ -145,6 +149,8 @@ export class RulesHelper {
   panel(view: SeatView | null | undefined): HTMLElement | null {
     const pack = this.o.pack();
     if (!this.open || !pack || !view) return null;
+    this.seats = view.seats;
+    this.words = inColours(pack.id, view.seats, this.o.colours?.());
     const m = manualFor(pack);
     const click = h('button', { class: 'manual-click', 'aria-pressed': String(this.clicking), title: 'When on, clicking a zone, card, piece or score explains it instead of playing it' }, this.clicking ? 'Click for rules: on' : 'Click for rules: off');
     click.onclick = () => this.set({ clicking: !this.clicking });
@@ -187,7 +193,12 @@ export class RulesHelper {
   private readRules(pack: GamePack): HTMLElement | null {
     const learn = bundled(pack.id)?.learn;
     if (!learn?.levels) return null;
-    if (this.reader?.pack !== pack.id) this.reader = { pack: pack.id, el: levelsReader(pack, learn, {}) };
+    const table = { seats: this.seats, colours: this.o.colours?.() };
+    const key = `${pack.id} ${JSON.stringify(table)}`;
+    if (this.reader?.key !== key) {
+      this.reader?.el.querySelectorAll('.example').forEach((e) => e.dispatchEvent(new Event('example-stop')));
+      this.reader = { key, el: levelsReader(pack, learn, { table }) };
+    }
     const fold = h('details', { class: 'manual-all' }, h('summary', {}, 'Read the rules: beginner, regular or advanced'), this.reader.el);
     fold.open = this.readerOpen;
     fold.addEventListener('toggle', () => (this.readerOpen = fold.open));
@@ -196,7 +207,7 @@ export class RulesHelper {
 
   private ruleChip(m: Manual, id: string | undefined): HTMLElement {
     const r = ruleById(m, id);
-    const b = h('button', { class: 'manual-chip rule', title: r ? r.ref : 'no rule id' }, r ? (r.id || 'flow') : 'flow');
+    const b = h('button', { class: 'manual-chip rule', title: r ? this.words(r.ref) : 'no rule id' }, r ? (r.id || 'flow') : 'flow');
     b.onclick = () => this.go({ k: 'rule', id: id ?? '' });
     return b;
   }
@@ -206,7 +217,7 @@ export class RulesHelper {
     return b;
   }
   private ruleLine(m: Manual, r: ManualRule): HTMLElement {
-    const b = h('button', { class: 'manual-rule-link' }, ruleTitle(r));
+    const b = h('button', { class: 'manual-rule-link' }, this.words(r.id ? `${r.id}: ${r.ref}` : r.ref));
     b.onclick = () => this.go({ k: 'rule', id: r.id });
     return h('li', {}, b);
   }
@@ -229,9 +240,9 @@ export class RulesHelper {
             'div',
             { class: 'manual-now' },
             h('p', {}, h('strong', {}, it.ask), ' ', it.how),
-            rule ? h('p', { class: 'manual-why' }, 'Rule ', this.ruleChip(m, rule.id), ' ', rule.ref) : null,
-            ...ruleInWords(rule && bundled(pack.id)?.learn, rule?.id ?? '').map((t) => h('p', {}, t)),
-            rule?.does.length && !ruleInWords(bundled(pack.id)?.learn, rule.id).length ? h('ul', { class: 'manual-does' }, ...rule.does.slice(0, 6).map((d) => h('li', {}, d))) : null,
+            rule ? h('p', { class: 'manual-why' }, 'Rule ', this.ruleChip(m, rule.id), ' ', this.words(rule.ref)) : null,
+            ...ruleInWords(rule && bundled(pack.id)?.learn, rule?.id ?? '').map((t) => h('p', {}, this.words(t))),
+            rule?.does.length && !ruleInWords(bundled(pack.id)?.learn, rule.id).length ? h('ul', { class: 'manual-does' }, ...rule.does.slice(0, 6).map((d) => h('li', {}, this.words(d)))) : null,
             it.zones.length ? h('p', {}, 'From: ', ...it.zones.map((z) => this.zoneChip(z))) : null,
           ),
         );
@@ -242,10 +253,10 @@ export class RulesHelper {
     if (f.k === 'rule') {
       const r = ruleById(m, f.id);
       if (!r) return h('p', {}, 'That rule is not in this game.');
-      box.append(h('h3', {}, r.id ? `Rule ${r.id}` : 'General flow'), h('p', { class: 'manual-ref' }, r.id ? `Rulebook: ${r.ref}` : 'Blocks of the game’s flow that the pack does not tie to one rulebook section.'));
+      box.append(h('h3', {}, r.id ? `Rule ${r.id}` : 'General flow'), h('p', { class: 'manual-ref' }, r.id ? `Rulebook: ${this.words(r.ref)}` : 'Blocks of the game’s flow that the pack does not tie to one rulebook section.'));
       const said = ruleInWords(bundled(pack.id)?.learn, r.id);
-      if (said.length) box.append(...said.map((t) => h('p', {}, t)));
-      box.append(h('h4', {}, said.length ? 'In the rule pack' : 'What it does'), r.does.length ? h('ul', { class: 'manual-does' }, ...r.does.map((d) => h('li', {}, d))) : h('p', { class: 'manual-none' }, 'The blocks for this rule do not say more than the reference above (it may be worked out inside a script block, or it only limits what other rules allow).'));
+      if (said.length) box.append(...said.map((t) => h('p', {}, this.words(t))));
+      box.append(h('h4', {}, said.length ? 'In the rule pack' : 'What it does'), r.does.length ? h('ul', { class: 'manual-does' }, ...r.does.map((d) => h('li', {}, this.words(d)))) : h('p', { class: 'manual-none' }, 'The blocks for this rule do not say more than the reference above (it may be worked out inside a script block, or it only limits what other rules allow).'));
       if (r.zones.length) box.append(h('h4', {}, 'Where'), h('p', {}, ...r.zones.map((z) => this.zoneChip(z))));
       if (r.counters.length) box.append(h('h4', {}, 'Scores and counters'), h('p', {}, r.counters.map(nice).join(', ')));
       if (r.asks.length) box.append(h('h4', {}, 'Choices it asks for'), h('p', {}, r.asks.map(nice).join(', ')));
@@ -291,7 +302,7 @@ export class RulesHelper {
     if (zoneId) box.append(h('p', {}, 'In ', this.zoneChip(zoneId), a.zone ? ` ${a.zone.what}` : ''));
     const legal = view.prompts.find((p) => p.options.some((o) => o === comp!.id || (Array.isArray(o) && o.includes(comp!.id))));
     if (legal) box.append(h('p', { class: 'manual-why' }, `You can choose it now (${nice(legal.label ?? legal.kind)}), under rule `, this.ruleChip(m, legal.rule), '. Turn off “Click for rules” to play it.'));
-    if (a.does.length) box.append(h('h4', {}, 'Its own effect'), h('ul', { class: 'manual-does' }, ...a.does.map((d) => h('li', {}, d))), a.effect.length ? this.rulesList(m, a.effect.map((r) => r.id), '') : '');
+    if (a.does.length) box.append(h('h4', {}, 'Its own effect'), h('ul', { class: 'manual-does' }, ...a.does.map((d) => h('li', {}, this.words(d)))), a.effect.length ? this.rulesList(m, a.effect.map((r) => r.id), '') : '');
     box.append(h('h4', {}, 'Rules that apply to it'), this.rulesList(m, a.rules.map((r) => r.id), 'No rule names this piece or what is printed on it. The rules don’t say more here.'));
     return box;
   }
