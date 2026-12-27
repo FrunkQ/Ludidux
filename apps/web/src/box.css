@@ -14,3 +14,14 @@ main#app { min-width: 0; width: min(64rem, 100%); max-width: none; box-sizing: b
 .box-cards svg { width: 100%; height: auto; display: block; }
 .box-cards li { font-size: 0.85rem; text-align: center; }
 .box-code { background: #8882; padding: 0.75rem; border-radius: 0.5rem; overflow-x: auto; white-space: pre; }
+/* The figure maker. */
+.fm-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 0.75rem 0; }
+.fm-row button[aria-pressed='true'] { outline: 2px solid currentColor; }
+.fm label { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.fm label[hidden] { display: none; }
+.fm input[type='file'] { max-width: 100%; }
+.fm-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem; max-width: 44rem; align-items: center; }
+.fm-pad { width: 100%; aspect-ratio: 1; box-sizing: border-box; border: 1px solid #888; border-radius: 0.5rem; background: #fff; cursor: crosshair; touch-action: none; }
+.fm-out { aspect-ratio: 1; display: grid; place-items: center; }
+.fm-out svg { width: 75%; height: 75%; }
+.fm-said { min-height: 1.4em; }

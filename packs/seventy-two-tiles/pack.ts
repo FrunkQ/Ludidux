@@ -267,7 +267,7 @@ export default definePack({
     ...Object.entries(COUNTS).map(([slot, n]) => ({
       slot, type: 'tile', count: n, props: {}, shape: 'square' as const, edges: TILES[slot].features, zone: slot === 'tile-start' ? 'start' : 'bag',
     })),
-    ...[1, 2, 3, 4, 5].map((i) => ({ slot: `follower-${i}`, type: 'follower', count: 7, props: { owner: i }, shape: 'piece' as const })),
+    ...[1, 2, 3, 4, 5].map((i) => ({ slot: `follower-${i}`, type: 'follower', count: 7, props: { owner: i }, shape: 'piece' as const, look: { std: 'meeple' as const, colour: 'owner' as const } })),
   ],
   counters: [{ name: 'score', perSeat: true, min: 0 }],
   flow,

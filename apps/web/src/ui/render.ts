@@ -11,6 +11,7 @@ import { cardBackSvg, cardFaceSvg, cardName, deckIndex, isStandardCardSlot, isSt
 import { boardEl } from './board.js';
 import { spreadEl, spreadZones } from './spread.js';
 import { bundled, colourHex, faceSvg, inPlayersColours, numberCardArt, numberCardName, pieceArt, seatColours, sideTitle } from '@ludidux/library';
+import './own-pieces.js';
 import { privateBack, privateFace } from './private-faces.js';
 
 /** The pack being drawn (set by renderView; rendering is synchronous). */
